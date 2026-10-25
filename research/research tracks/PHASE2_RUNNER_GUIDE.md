@@ -1,4 +1,4 @@
-# 🚀 Phase 2 Runner Guide — Product Upgrade Sprint (18 Parallel Orch Executors)
+#  Phase 2 Runner Guide — Product Upgrade Sprint (18 Parallel Orch Executors)
 
 Continues the original `RUNNER_GUIDE.md` (20-track capstone sprint, tracks 01–20, now complete) into a second sprint: tracks 21–38, planning BiasAperture's evolution from capstone to full product.
 
@@ -42,7 +42,7 @@ If an executor is running manually in Claude Desktop instead of via the orchestr
 
 ## Priority order (if reviewing as they finish)
 
-### 🔴 Phase 1 — Critical (read first)
+###  Phase 1 — Critical (read first)
 
 | Track | File | What it unlocks |
 |---|---|---|
@@ -55,7 +55,7 @@ If an executor is running manually in Claude Desktop instead of via the orchestr
 | 35 | `track_35_data_privacy_and_governance_for_third_party_client_audi.md` | Blocking for any real client pilot |
 | 36 | `track_36_regulatory_expansion_map_beyond_eu_ai_act.md` | Blocking for any non-EU client claim |
 
-### 🟡 Phase 2 — Medium
+###  Phase 2 — Medium
 
 | Track | File |
 |---|---|
