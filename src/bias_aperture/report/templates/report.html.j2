@@ -677,7 +677,7 @@
             <!-- How to Read These Metrics Reference Guide -->
             <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;" open>
                 <summary style="cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.88rem; color: var(--structure);">
-                    📖 How to Read These Metrics (In Plain English)
+                     How to Read These Metrics (In Plain English)
                 </summary>
                 <div style="padding: 0 1rem 1rem 1rem;">
                     <div class="metric-guide-grid">
@@ -917,6 +917,16 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+            {% endif %}
+            {% if global_explanation.spatial_visualizations %}
+            <div style="margin: 1.5rem 0;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
+                    Spatial Attribution Heatmaps
+                </h4>
+                {% for visualization in global_explanation.spatial_visualizations %}
+                    <div class="spatial-attribution">{{ visualization | safe }}</div>
+                {% endfor %}
             </div>
             {% endif %}
         </div>
