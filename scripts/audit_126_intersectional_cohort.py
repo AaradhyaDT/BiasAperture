@@ -4,7 +4,7 @@ audit_126_intersectional_cohort.py
 Audits the complete 7 x 9 x 2 = 126 Race x Age x Gender intersectional contingency grid
 on the FairFace validation split (data/processed/fairface_predictions_val.csv, 10,954 records).
 
-Enforces sample size reportability guard (NFR-003, n >= 30) per EU AI Act Article 10(5).
+Enforces sample size reportability guard (NFR-003, n >= 30) per EU AI Act Article 4a (former Article 10(5)).
 Outputs the structured audit dossier to docs/research/INTERSECTIONAL_COHORT_AUDIT_126.md.
 """
 
@@ -136,7 +136,7 @@ def _write_markdown_audit(
     content.append("**Work Package:** WP2 (Stream A: Data Ingestion & Governance) & WP3 (Reporting)  ")
     content.append("**Author:** Tisha Manandhar (`tiixsha`)  ")
     content.append("**Dataset:** FairFace Benchmark Validation Cohort (`data/processed/fairface_predictions_val.csv`)  ")
-    content.append("**Sample Size Threshold:** $n \\ge 30$ (NFR-003, EU AI Act Article 10(5))  ")
+    content.append("**Sample Size Threshold:** $n \\ge 30$ (NFR-003, EU AI Act Article 4a (former 10(5)))  ")
     content.append("**Taxonomy Lock:** Milestone M1 (7 Races × 9 Age Bins × 2 Genders = 126 Cells)  ")
     content.append("")
     content.append("---")
@@ -144,7 +144,7 @@ def _write_markdown_audit(
     content.append("## 1. Executive Summary")
     content.append("")
     content.append(
-        "Under **EU AI Act Article 10(5)** and **NFR-003**, demographic auditing cannot rely exclusively "
+        "Under **EU AI Act Article 4a (former 10(5))** and **NFR-003**, demographic auditing cannot rely exclusively "
         "on 1D marginal distributions (e.g. race alone or gender alone). Deeply marginalized intersectional "
         "subgroups may experience compounding error rates that remain obscured in aggregate performance figures."
     )
