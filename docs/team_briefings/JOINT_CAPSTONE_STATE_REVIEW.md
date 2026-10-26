@@ -333,7 +333,7 @@ To ensure a seamless capstone completion, the remaining milestone work was parti
 | :--- | :--- | :---: | :---: | :--- |
 | **#74** | **[M5 Closeout 1/6] Finalize capstone scope & reconcile requirements** | **CLOSED** | AaradhyaDT | Sealed $N=10,954$, Male positive, race axis, NFR-002 $B \ge 1,000$ reconciled across thesis chapters. |
 | **#76** | **[M5 Closeout 3/6] Establish reproducible model comparisons & manifests** | **CLOSED** | AaradhyaDT | Published canonical 5-model table, checkpoint hashes, parameter counts, and JSON manifests. |
-| **#75** | **[M5 Closeout 2/6] Reproduce and explain one reference audit** | **DELIVERED** | tiixsha / AaradhyaDT | Completed reference trace in [`docs/research/reference_audit_walkthrough.md`](../research/reference_audit_walkthrough.md) with confusion counts, Core Four derivations, and defense Q&A. |
+| **#75** | **[M5 Closeout 2/6] Reproduce and explain one reference audit** | **CLOSED** | tiixsha / AaradhyaDT | Completed reference trace in [`docs/research/reference_audit_walkthrough.md`](../research/reference_audit_walkthrough.md) with confusion counts, Core Four derivations, and defense Q&A. |
 | **#77** | **[M5 Closeout 4/6] Regenerate final audit reports and reconcile claims** | **OPEN** | AaradhyaDT | Batch-run the 5 models via CLI with seed-locked $B=1,000$ runner and freeze companion HTML/PDFs. |
 | **#78** | **[M5 Closeout 5/6] Finalize thesis, defense slides, and contribution statement** | **OPEN** | AaradhyaDT / tiixsha | Update thesis chapters (`report/src/chapters/`) to capstone tense and transfer slides to Canva. |
 | **#79** | **[M5 Closeout 6/6] Verify final release, reproduce results, and complete delivery** | **OPEN** | tiixsha / AaradhyaDT | Independent verification run from a clean environment, tag `v1.0.0`, and finalize delivery. |
@@ -424,7 +424,7 @@ Here is our exact operational roadmap to complete the capstone:
 ```
 [NOW]
   │
-  ├──► 1. Close Issue #75: Draft reference walkthrough note for ResNet-34 on FairFace
+  ├──► [DONE] Issue #75: Reference walkthrough note completed (docs/research/reference_audit_walkthrough.md)
   │
   ├──► 2. Close Issue #77: Re-run batch CLI for the 5 models; freeze final HTML & PDF dossiers
   │
