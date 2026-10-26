@@ -86,6 +86,7 @@ dependencies = [
     { name = "shap", version = "0.52.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "torch" },
     { name = "torchvision" },
+    { name = "tqdm" },
     { name = "transformers" },
 ]
 
@@ -139,6 +140,7 @@ requires-dist = [
     { name = "torch", marker = "extra == 'dev'", specifier = ">=2.0.0" },
     { name = "torchvision", specifier = ">=0.15.0" },
     { name = "torchvision", marker = "extra == 'dev'", specifier = ">=0.15.0" },
+    { name = "tqdm", specifier = ">=4.65.0" },
     { name = "transformers", specifier = ">=5.19.0" },
 ]
 provides-extras = ["fairness", "dev"]
