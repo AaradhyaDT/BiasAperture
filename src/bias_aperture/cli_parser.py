@@ -109,7 +109,6 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         choices=["fairface", "utkface"],
         help="Demographic benchmark dataset: fairface (default) or utkface.",
     )
-    )
     parser.add_argument(
         "--model-name",
         type=str,
