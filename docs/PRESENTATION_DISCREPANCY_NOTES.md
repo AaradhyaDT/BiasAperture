@@ -48,10 +48,10 @@
 ## 5. Article 10 Deadline — Stated as Current
 
 **Slide:** Introduction ("Regulatory Inflection: EU AI Act")
-**Current text:** "The EU AI Act (Article 10) enters into force 2 August 2026... This creates an immediate compliance imperative"
-**Status:** **Flagged, not corrected here** — held separately per the active discrepancy-audit scope (explicitly excluded from the four-track `task_2026-09-04_001` audit).
+**Original text:** "The EU AI Act (Article 10) enters into force 2 August 2026... This creates an immediate compliance imperative"
+**Status:** **RESOLVED** — Synchronized across `presentation/slides/03_regulatory.tex`, `docs/DATA_GOVERNANCE.md`, `docs/PROPOSAL_DEFENSE_MASTER_DOSSIER.md`, and LaTeX literature review (`report/src/chapters/literatureReview.tex`). Accurately frames phased enforcement under Regulation (EU) 2026/1744: Annex III biometric categorization systems apply from **2 December 2027**, with Article 4a governing special-category data processing safeguards.
 
-**Why it matters:** Regulation (EU) 2026/1744 deferred these obligations — Annex III systems to 2 December 2027, Annex I to 2 August 2028 — after this slide's claim was written. This is load-bearing for the novelty/urgency argument in the deck's framing ("immediate compliance imperative"). Needs its own resolution pass across the report and this deck together, not a one-line slide fix, since the urgency argument itself may need reframing. Do not edit this slide until that separate pass happens.
+**Why it matters:** Aligns presentation slide references with the actual phased statutory timetable under Regulation (EU) 2026/1744, framing compliance as an active, proactive preparation window rather than an expired 2026 deadline.
 
 ---
 

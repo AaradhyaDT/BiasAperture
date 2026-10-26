@@ -353,7 +353,7 @@ When examiners ask: _"Aren't you just combining existing toolkits like Fairlearn
 
 **Q22: "How does BiasAperture align with the EU AI Act?"**
 
-> "BiasAperture implements technical audit controls aligned with Article 10 data governance requirements: Article 10(2) design and provenance documentation, Article 10(3) statistical adequacy and representation checks, and Article 10(5) bias examination over demographic categories."
+> "BiasAperture implements technical audit controls aligned with Article 10 data governance requirements: Article 10(2) design and provenance documentation, Article 10(3) statistical adequacy and representation checks, and Article 4a (former 10(5)) bias examination over demographic categories."
 
 **Q23: "Does using BiasAperture certify legal compliance under the EU AI Act?"**
 
