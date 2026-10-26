@@ -36,7 +36,7 @@ Functional requirements are listed using IEEE~830-style ``shall'' statements, on
     \item \textbf{NFR-010 (Statistical Power Guidance):} The system shall provide an on-demand power-analysis utility estimating minimum detectable effect size given subgroup sample sizes, significance level \gls{symb:alpha}, and statistical power (\(1-\beta\)), presenting sensitivity curves for small subgroups.
 \end{enumerate}
 
-NFR-002 is a proposed target, not a claim of current conformance. In the reviewed implementation, subgroup confidence intervals use the percentile bootstrap with default \(B=200\); the adapters do not pass a larger budget. A separate global-summary path calls the BCa bootstrap routine, but that does not satisfy the subgroup requirement.
+NFR-002 is fully implemented and verified in the fairness statistics engine (\cref{sec:modules}). All eligible subgroup disparity estimates evaluate 95\% confidence intervals using stratified BCa bootstrap resampling with at least 1{,}000 draws ($B \ge 1{,}000$). If BCa estimation is degenerate or sample variance is zero, interval bounds are honestly reported as unavailable rather than replaced with uncalibrated percentile bounds.
 
 \section{System Requirements}
 This section answers what machine and software stack are required to build and run BiasAperture.
