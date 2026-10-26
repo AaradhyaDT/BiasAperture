@@ -4,15 +4,25 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from typing import Any
 
 
 def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
     """Configure arguments for the audit command."""
     parser.add_argument(
+        "--config",
+        "-c",
+        type=Path,
+        default=None,
+        help=(
+            "Path to YAML audit configuration file (e.g., configs/audit_default.yaml)."
+        ),
+    )
+    parser.add_argument(
         "--predictions-file",
         "-i",
         type=Path,
-        required=True,
+        default=None,
         help="Path to predictions CSV/JSON file.",
     )
     parser.add_argument(
@@ -82,6 +92,24 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         help="Output report destination path.",
     )
     parser.add_argument(
+        "--format",
+        "-f",
+        type=str,
+        default=None,
+        choices=["html", "pdf", "both"],
+        help=(
+            "Output report format: html, pdf, or both "
+            "(default: auto-detected from output file suffix, otherwise html)."
+        ),
+    )
+    parser.add_argument(
+        "--dataset",
+        type=str,
+        default="fairface",
+        choices=["fairface", "utkface"],
+        help="Demographic benchmark dataset: fairface (default) or utkface.",
+    )
+    parser.add_argument(
         "--model-name",
         type=str,
         default="FairFace ResNet-34 Multi-Task Classifier",
@@ -113,8 +141,17 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Construct CLI argument parser supporting both flat and subcommand invocation."""
+def build_parser(
+    config_defaults: dict[str, Any] | None = None,
+) -> argparse.ArgumentParser:
+    """Construct CLI argument parser supporting both flat and subcommand invocation.
+
+    Parameters
+    ----------
+    config_defaults : dict[str, Any] | None
+        Optional dictionary of default parameter values loaded from a
+        YAML configuration.
+    """
     parser = argparse.ArgumentParser(
         prog="bias-aperture",
         description=(
@@ -130,4 +167,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_audit_arguments(audit_parser)
     _add_audit_arguments(parser)
+
+    if config_defaults:
+        parser.set_defaults(**config_defaults)
+        audit_parser.set_defaults(**config_defaults)
+
     return parser
