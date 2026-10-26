@@ -58,7 +58,7 @@ where = ["src"]
 minversion = "7.0"
 testpaths = ["src/tests"]
 pythonpath = ["src", "."]
-addopts = "-ra -q"
+addopts = "-ra -q -n auto --dist loadfile"
 
 [tool.ruff]
 line-length = 88
