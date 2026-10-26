@@ -141,7 +141,7 @@ Furthermore, our Tier 1 Support Guards successfully flagged sparse conditioning 
 **Speaker: Tisha**
 > *"The output of BiasAperture is a single-file, zero-network HTML compliance dossier synthesizing Model Cards and Datasheets for Datasets conventions.  
 Because auditing biometric models often involves sensitive data and air-gapped security requirements, the dossier contains zero external CDN calls, web fonts, or tracker scripts. All interactive charts and visual distributions are rendered as self-contained inline SVG and base64 assets.  
-Auditors and compliance officers can securely email, inspect, and archive the dossier offline while maintaining complete traceability to Article 10(2), 10(3), and 10(5) of the EU AI Act."*
+Auditors and compliance officers can securely email, inspect, and archive the dossier offline while maintaining complete traceability to Article 10(2), 10(3), and Article 4a (former 10(5)) of the EU AI Act."*
 
 ---
 
