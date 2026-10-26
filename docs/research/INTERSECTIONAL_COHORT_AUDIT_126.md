@@ -4,7 +4,7 @@
 **Work Package:** WP2 (Stream A: Data Ingestion & Governance) & WP3 (Reporting)  
 **Author:** Tisha Manandhar (`tiixsha`)  
 **Dataset:** FairFace Benchmark Validation Cohort (`data/processed/fairface_predictions_val.csv`)  
-**Sample Size Threshold:** $n \ge 30$ (NFR-003, EU AI Act Article 10(5))  
+**Sample Size Threshold:** $n \ge 30$ (NFR-003, EU AI Act Article 4a (former 10(5)))  
 **Taxonomy Lock:** Milestone M1 (7 Races × 9 Age Bins × 2 Genders = 126 Cells)  
 
 ---
@@ -23,7 +23,7 @@
 
 ## 1. Executive Summary
 
-Under **EU AI Act Article 10(5)** and **NFR-003**, demographic auditing cannot rely exclusively on 1D marginal distributions (e.g. race alone or gender alone). Deeply marginalized intersectional subgroups may experience compounding error rates that remain obscured in aggregate performance figures.
+Under **EU AI Act Article 4a (former 10(5))** and **NFR-003**, demographic auditing cannot rely exclusively on 1D marginal distributions (e.g. race alone or gender alone). Deeply marginalized intersectional subgroups may experience compounding error rates that remain obscured in aggregate performance figures.
 
 However, intersectional partitioning rapidly dilutes sample sizes. Measuring performance disparities on undersized subgroups ($n < 30$) introduces statistical noise and invalidates asymptotic assumptions (Claim **R-008**, **R-009**). BiasAperture strictly enforces reportability suppression: cells with $n < 30$ are flagged as `insufficient_sample=True` with metric suppression.
 

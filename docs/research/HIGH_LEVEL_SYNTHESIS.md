@@ -148,7 +148,7 @@ BiasAperture provides technical audit capabilities supporting examination under 
 - **Article 10(2)(f)**: Mandates examination of potential biases in datasets. *Supported via Core Four disparity evaluation across 126 intersectional demographic cells.*
 - **Article 10(2)(g)**: Requires measures to detect, prevent, and mitigate bias. *Explicit Scope Boundary: BiasAperture provides diagnostic **Detection, Measurement, and Documentation**; automated prevention and model mitigation are strictly out of scope.*
 - **Article 10(3)**: Mandates that datasets have appropriate statistical properties. *Directly supported by the $n \ge 30$ screening guard, class support conditions, and 95% bootstrap confidence intervals.*
-- **Article 10(5)**: Processing of special-category demographic data for bias auditing. *Addressed through the explicit Data Governance protocol ([`docs/DATA_GOVERNANCE.md`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/BiasAperture/docs/DATA_GOVERNANCE.md)).*
+- **Article 4a (former 10(5))**: Processing of special-category demographic data for bias auditing under Regulation (EU) 2026/1744. *Addressed through the explicit Data Governance protocol ([`docs/DATA_GOVERNANCE.md`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/BiasAperture/docs/DATA_GOVERNANCE.md)).*
 - **Annex IV §2(g)**: Technical documentation requirements for validation and test procedures.
 
 ### NIST AI Risk Management Framework (NIST AI RMF 1.0, 2023)

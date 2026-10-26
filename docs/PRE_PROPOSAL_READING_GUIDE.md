@@ -205,7 +205,7 @@ Master these 12 questions to defend the proposal from first principles:
 ### 11. Regulatory Alignment
 
 * **Q:** *How does BiasAperture align with the EU AI Act?*
-* **A:** BiasAperture provides **technical audit infrastructure** aligned with Article 10 data governance requirements: Article 10(2) provenance logs, Article 10(3) statistical adequacy and representation guards, and Article 10(5) bias examination over demographic categories. It does not provide legal certification.
+* **A:** BiasAperture provides **technical audit infrastructure** aligned with Article 10 data governance requirements: Article 10(2) provenance logs, Article 10(3) statistical adequacy and representation guards, and Article 4a (former 10(5)) bias examination over demographic categories. It does not provide legal certification.
 
 ### 12. Scope Boundary
 
