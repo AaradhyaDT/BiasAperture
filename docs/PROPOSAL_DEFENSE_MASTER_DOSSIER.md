@@ -122,7 +122,7 @@ Currently, practitioners and auditors face a critical engineering gap:
 
 ### Project Justifications
 
-- **Regulatory Deadline:** The EU AI Act (Regulation 2024/1689) establishes mandatory data governance, representativeness, and bias auditing requirements for high-risk AI systems (Annex III), making automated audit infrastructure an urgent statutory need.
+- **Phased Regulatory Enforcement:** The EU AI Act (Regulation (EU) 2024/1689, amended by Regulation (EU) 2026/1744) establishes mandatory data governance and bias auditing for Annex III biometric categorization systems with phased enforcement taking effect on **2 December 2027**, making reproducible automated audit infrastructure an urgent statutory preparation imperative.
 - **Economic & Reputational De-Risking:** Pre-deployment auditing prevents the catastrophic reputational and legal fallout of deploying discriminatory biometric systems.
 - **Metrological Separation of Concerns:** Decoupling the _auditing platform_ from _model training_ guarantees an objective, uncompromised evaluation.
 
