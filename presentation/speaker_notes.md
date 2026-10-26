@@ -155,8 +155,8 @@ The telemetry provides real-time logging of sample validation, backend parity ch
 
 ### Slide 16: Verification, Contract Testing & Claim Ledger
 **Speaker: Aaradhya**
-> *"Our engineering is backed by a rigorous test suite of 55 passing pytest cases covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
-Furthermore, we maintain an auditable Claim Ledger tracking 20 active literature claims and 5 formally falsified hypotheses — such as proving early that normal approximation intervals fail on bounded ratio metrics, and falsifying UTKFace dataset viability before it could introduce downstream noise."*
+> *"Our engineering is backed by a rigorous test suite of 185 passing pytest cases covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
+Furthermore, we maintain an auditable Claim Ledger tracking 20 active literature claims and 5 formally falsified hypotheses — such as proving early that normal approximation intervals fail on bounded ratio metrics, and formally excluding UTKFace (cut per Cut-List #2) before its label noise could introduce downstream bias."*
 
 ---
 
