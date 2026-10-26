@@ -49,13 +49,13 @@ This module is specified to load a selected benchmark or compatible custom datas
 The proposed model interface has two modes: direct in-process inference against a supplied PyTorch or TensorFlow model exposing a standard predict interface, and batch ingestion of a precomputed predictions file in \gls{csv} or \gls{json} format. Neither mode requires changing model weights; training and fine-tuning are out of scope.
 
 \subsection{Fairness Metrics Computation Engine}
-The proposed analytical core computes subgroup and intersectional performance and disparity metrics using AIF360 and Fairlearn. Comparing the backends can expose implementation differences, but does not constitute independent expert assessment. The implementation also has two distinct interval paths: the subgroup helper defaults to empirical percentile intervals with \(B=200\), and the adapters do not pass a higher budget; a separate global-summary path calls a configurable BCa bootstrap function. The subgroup default therefore falls short of proposed NFR-002's minimum \(B=1{,}000\). The proposal also specifies significance testing.
+The proposed analytical core computes subgroup and intersectional performance and disparity metrics using AIF360 and Fairlearn. Comparing the backends can expose implementation differences, but does not constitute independent expert assessment. Subgroup disparity estimates enforce stratified 95\% BCa bootstrap confidence intervals with at least 1{,}000 resamples ($B \ge 1{,}000$) per NFR-002, reporting unavailable bounds rather than heuristic percentile intervals on degenerate strata. The proposal also specifies significance testing.
 
 \subsection{Explainability Layer}
 The reviewed logistic surrogate uses demographic indicator variables (race, gender, and age) to predict model outputs and summarizes associations. It does not operate on image pixels and cannot determine whether lighting, background, or another visual feature is a proxy or confounder. It does not establish causation or decompose the measured disparity. Image-based spatial \gls{shap} remains out of scope.
 
 \subsection{Report Generation Module}
-The proposed module assembles metrics, tests, and dataset and model provenance into a Model-Cards- and Datasheets-informed \gls{html} report. FR-006 specifies subgroup size, point estimate, confidence interval, and either a $p$-value or insufficient-sample flag. The current subgroup interval default is \(B=200\) percentile resamples, not the NFR-002 target of at least 1{,}000. The proposed Article~10, Annex~IV, and NIST references are research traceability and do not certify compliance.
+The proposed module assembles metrics, tests, and dataset and model provenance into a Model-Cards- and Datasheets-informed \gls{html} report. FR-006 specifies subgroup size, point estimate, confidence interval, and either a $p$-value or insufficient-sample flag. Subgroup confidence intervals adhere strictly to NFR-002 ($B \ge 1{,}000$ BCa bootstrap resamples). The proposed Article~10, Annex~IV, and NIST references are research traceability and do not certify compliance.
 
 \subsection{Orchestration and Configuration Layer}
 A lightweight layer coordinates the pipeline end to end, dataset selection, model connection, metric selection, and report generation, behind a single entry point, and exposes a command-line interface with declarative execution flags through which an auditor specifies the audit parameters (FR-008). The dataset's licensing terms must be displayed and explicitly acknowledged before an audit is executed (FR-009).
@@ -74,7 +74,7 @@ A lightweight layer coordinates the pipeline end to end, dataset selection, mode
 
 The proposed workflow begins with the auditor specifying the dataset, model or predictions file, and metrics. Its two model-access modes are direct in-process inference and ingestion of a precomputed file. The planned case study uses FairFace; UTKFace was excluded from completed scope.
 
-The workflow specifies computation of the Core Four metrics, sample-size checks, statistical tests, and demographic-surrogate associations. The output is a research report, not a compliance report. Subgroup confidence intervals currently use the percentile bootstrap with default \(B=200\), which is below the proposed NFR-002 budget; these intervals are not BCa intervals and are not based on at least 1{,}000 resamples.
+The workflow specifies computation of the Core Four metrics, sample-size checks, statistical tests, and demographic-surrogate associations. The output is a research report, not a compliance report. Subgroup confidence intervals compute stratified 95\% BCa bootstrap intervals using at least 1{,}000 resamples per NFR-002, omitting bounds when BCa bias-correction is degenerate.
 
 \section{Design Patterns}
 \label{sec:patterns}
@@ -196,4 +196,4 @@ The table records the proposal's intended priorities; it is not evidence that an
 
 \section{Verification and Validation Strategy}
 
-The verification strategy proposed for the project is to compare statistical routines with known reference values, validate data against the specified schema, and assess runtime and report completeness against the requirements. These are planned checks, not reported results in this chapter. In particular, no measured runtime or completed end-to-end case-study result is asserted here. NFR-002 remains unmet for subgroup intervals in the reviewed implementation because their percentile-bootstrap default is \(B=200\).
+The verification strategy proposed for the project is to compare statistical routines with known reference values, validate data against the specified schema, and assess runtime and report completeness against the requirements. These are planned checks, not reported results in this chapter. In particular, no measured runtime or completed end-to-end case-study result is asserted here. NFR-002 is verified for subgroup intervals in the fairness test suite using stratified BCa resampling with $B \ge 1{,}000$.

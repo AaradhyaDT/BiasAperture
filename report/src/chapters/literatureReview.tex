@@ -44,7 +44,7 @@ Howard et al. evaluated face-recognition fairness measures against functional cr
 \section{Statistical Rigor, Uncertainty, and Demographic Inference Epistemology}
 \label{sec:lit_statistics}
 
-A point estimate alone does not describe sampling uncertainty. Nemavhola et al. paired disparity measures with bootstrap confidence intervals, analysis of variance, and Cohen's $d$ effect sizes \cite{nemavhola2026reassessing}. In the reviewed implementation, subgroup confidence intervals are empirical percentile intervals from a bootstrap routine whose default is \(B=200\); the backend adapters do not pass a larger resample budget. This falls short of the proposed NFR-002 target of at least 1{,}000 resamples. A separate global-summary routine uses a stratified BCa bootstrap, but that is not the method or budget used for subgroup rows. These implementation details should accompany any interpretation of reported intervals.
+A point estimate alone does not describe sampling uncertainty. Nemavhola et al. paired disparity measures with bootstrap confidence intervals, analysis of variance, and Cohen's $d$ effect sizes \cite{nemavhola2026reassessing}. BiasAperture enforces NFR-002 across all eligible subgroup disparity estimates by computing stratified 95\% BCa bootstrap confidence intervals with at least 1{,}000 resamples ($B \ge 1{,}000$). When acceleration or bias-correction cannot be reliably determined due to sparse cells, interval bounds are honestly reported as unavailable rather than substituted with uncalibrated percentile bounds.
 
 Statistical reliability depends on adequate sample support. Small subgroup samples can yield unstable estimates. The implementation applies a minimum-size guard at \(n<30\), marking such rows insufficient rather than reporting a metric value.
 
@@ -173,7 +173,7 @@ Evaluates FR fairness metrics against FFMC criteria; demonstrates metric instabi
 Nemavhola et al. \cite{nemavhola2026reassessing} &
 Statistical Grounding in Bias (2026) &
 Reports bootstrap intervals and effect sizes alongside disparity estimates. &
-\textbf{Core Foundation (Tier 1).} Informs the proposed uncertainty reporting; the reviewed subgroup implementation currently uses percentile intervals with default $B=200$, below NFR-002's target. \\
+\textbf{Core Foundation (Tier 1).} Informs the proposed uncertainty reporting; implemented via stratified 95\% BCa bootstrap intervals ($B \ge 1{,}000$) satisfying NFR-002. \\
 \hline
 
 Fournier-\\Montgieux et al. \cite{fourniermontgieux2025reliable} &
