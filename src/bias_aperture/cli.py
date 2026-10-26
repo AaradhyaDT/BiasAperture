@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
             dataset_name=args.dataset_name,
             explain=args.explain,
             model_description=getattr(args, "model_description", None),
+            report_format=getattr(args, "format", None),
             dataset=getattr(args, "dataset", "fairface"),
         )
     except (ValueError, RuntimeError) as exc:
