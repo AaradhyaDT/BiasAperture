@@ -4,10 +4,16 @@ Updated: 29 October 2026. Implementation issue: #86, under report closeout #77.
 
 The current dossier pairs [HTML](../report/audit_report_val_resnet_race.html) with
 [A4 PDF](../report/audit_report_val_resnet_race.pdf). Its visual hierarchy builds on
-Tisha's supplied redesign, using system sans-serif type and a findings-first
+Tisha Manandhar's supplied `sample_redesign_mobilenet_race.html`, the format
+reference for clearer typography, spacing and visual hierarchy. The final report
+uses system sans-serif type and a findings-first
 reading path. It separates tolerance breaches from statistical significance and
 evidence availability, and explains global comparisons versus cohort-to-mean
 comparisons. It retains the full statistical tables and exact embedded evidence.
+
+The reference supplied presentation ideas; its historical MobileNet figures and
+legal-compliance wording were not adopted as validated findings. Numerical claims
+in the final format come from the retained reference evidence described below.
 
 Composition and conditional error-rate charts have text equivalents. A worked
 example traces retained confusion counts to the global EOP result. Individual
