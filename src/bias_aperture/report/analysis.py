@@ -44,6 +44,25 @@ def is_threshold_breach(metric_name: str, value: float | None) -> bool:
     return value > cfg["threshold"]
 
 
+def metric_status(metric: MetricResult) -> str:
+    """Separate incomplete evidence, statistical evidence and practical tolerance."""
+    if (
+        metric.insufficient_sample
+        or metric.metric_value is None
+        or metric.p_value is None
+        or metric.ci_lower is None
+        or metric.ci_upper is None
+    ):
+        return "GUARD"
+    significant = metric.p_value < ALPHA
+    breached = is_threshold_breach(metric.metric_name, metric.metric_value)
+    if significant and breached:
+        return "FAIL"
+    if significant or breached:
+        return "WARN"
+    return "PASS"
+
+
 def _build_subgroup_matrix(
     subgroup_metrics: Sequence[MetricResult],
 ) -> dict[str, dict[str, Any]]:
@@ -66,9 +85,26 @@ def _build_subgroup_matrix(
                 "eop": "—",
                 "dir": "—",
                 "metric_bars": [],
+                "evidence": [],
                 "max_deviation": 0.0,
                 "min_p_value": None,
             }
+        groups[g]["evidence"].append(
+            {
+                "name": m.metric_name,
+                "label": _METRIC_SHORT_LABELS[m.metric_name][1],
+                "value": m.metric_value,
+                "ci_lower": m.ci_lower,
+                "ci_upper": m.ci_upper,
+                "p_value": m.p_value,
+                "raw_p_value": m.raw_p_value,
+                "adjusted_p_value": m.adjusted_p_value,
+                "adjustment_method": m.adjustment_method,
+                "hypothesis_family": m.hypothesis_family,
+                "n": m.subgroup_sample_size,
+                "status": metric_status(m),
+            }
+        )
         if m.metric_value is not None:
             val_str = f"{m.metric_value:.3f}"
             short_info = _METRIC_SHORT_LABELS.get(m.metric_name)
@@ -82,12 +118,7 @@ def _build_subgroup_matrix(
             deviation = abs(m.metric_value - null_point)
             significant = m.p_value is not None and m.p_value < ALPHA
             breached = is_threshold_breach(m.metric_name, m.metric_value)
-            if significant and breached:
-                status = "FAIL"
-            elif significant:
-                status = "WARN"
-            else:
-                status = "PASS"
+            status = metric_status(m)
 
             groups[g]["metric_bars"].append(
                 {
@@ -96,6 +127,8 @@ def _build_subgroup_matrix(
                     "null_point": null_point,
                     "deviation": deviation,
                     "p_value": m.p_value,
+                    "ci_lower": m.ci_lower,
+                    "ci_upper": m.ci_upper,
                     "significant": significant,
                     "breached": breached,
                     "status": status,
@@ -207,6 +240,8 @@ def _build_executive_summary(
         "flagged_metric_instances_count": flagged_metric_instances,
         "flagged_metric_breach_count": flagged_metric_breach_count,
         "worst_group_label": worst_group_label,
+        "subgroup_worst_metric_label": worst_metric_label,
+        "subgroup_worst_metric_value": worst_metric_value,
         "worst_metric_label": display_metric_label,
         "worst_metric_value": display_metric_value,
         "worst_is_overall": worst_is_overall,

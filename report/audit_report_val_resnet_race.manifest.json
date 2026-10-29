@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "evidence_sha256": "f006d10fd6a3c06231a4b9647c28329429c64f2243e33e08b023cdac282fef12",
+  "numerical_manifest_sha256": "bc5564863fca7a8b847d445fb6894f7656400b38bcf76b27372a25eee72a02be",
+  "scope": "numerical reference audit; historical checkpoint lineage unverified",
+  "outputs": {
+    "report/audit_report_val_resnet_race.html": {
+      "sha256": "373fa2be7c84873ee3c932cf9c25d248db326f3a83d14dedb66239adcb257e84",
+      "bytes": 133729
+    },
+    "report/audit_report_val_resnet_race.pdf": {
+      "sha256": "5869a07d986fb6f3d3fe56a96bc11c4ef5e79cd4a128c4d2a3c72b4785cd7d94",
+      "bytes": 422224
+    },
+    "report/audit_report_val_resnet_race.pdf.provenance.json": {
+      "sha256": "113050e76b48c1d4c25ac7412dfdacd23d14f0606cbb999f6f2e830f33192add",
+      "bytes": 188
+    }
+  }
+}

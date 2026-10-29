@@ -1,0 +1,10 @@
+# These generated artifact hashes identify literal bytes across platforms.
+docs/research/reference_audit_*.json text eol=lf
+docs/research/reference_audit_*.csv text eol=lf
+report/audit_report_val_resnet_race.html text eol=lf
+report/*.manifest.json text eol=lf
+report/*.pdf.provenance.json text eol=lf
+
+# Preserve original historical output bytes, including their line endings.
+report/historical/*.html -text
+report/historical/*.pdf -text

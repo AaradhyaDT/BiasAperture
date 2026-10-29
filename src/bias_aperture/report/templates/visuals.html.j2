@@ -1,0 +1,54 @@
+{# Offline, scalable reader guides. Text and tables carry every plotted value. #}
+{% macro audit_flow() %}
+<figure class="reader-visual">
+  <svg viewBox="0 0 780 88" role="img" aria-labelledby="audit-flow-title audit-flow-description">
+    <title id="audit-flow-title">How this audit reaches a finding</title>
+    <desc id="audit-flow-description">Check records, compare cohorts, quantify uncertainty, then interpret the result. Each arrow describes a processing step, not proof of legal compliance.</desc>
+    {% for label, detail in [('1. Check records', 'Labels, IDs and sample size'), ('2. Compare cohorts', 'Prediction and error rates'), ('3. Check uncertainty', 'Intervals and reported tests'), ('4. Interpret', 'Task, context and limits')] %}
+    {% set x = loop.index0 * 198 %}
+    <rect x="{{ x }}" y="5" width="185" height="66" rx="5" fill="#f1f5f9" stroke="#1b365d"/>
+    <text x="{{ x + 10 }}" y="29" font-size="15" font-weight="bold" fill="#1b365d">{{ label }}</text>
+    <text x="{{ x + 10 }}" y="51" font-size="12" fill="#334155">{{ detail }}</text>
+    {% if not loop.last %}<path d="M {{ x + 187 }} 38 h 9 l -4 -4 m 4 4 l -4 4" fill="none" stroke="#334155"/>{% endif %}
+    {% endfor %}
+  </svg>
+  <figcaption>Follow the evidence from records to interpretation. A diagnostic flag calls for review; it is not a determination of discrimination or legal compliance.</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro cohort_rates(rows, positive_label) %}
+<figure class="reader-visual">
+  <svg viewBox="0 0 780 {{ rows|length * 54 + 95 }}" role="img" aria-labelledby="cohort-rate-title cohort-rate-description">
+    <title id="cohort-rate-title">Annotated and predicted {{ positive_label }} proportions by cohort</title>
+    <desc id="cohort-rate-description">Outlined bars show annotated positives. Solid bars show predicted positives on the same zero to one hundred percent axis. The accompanying table lists exact counts and percentages. Different annotation proportions can produce different prediction rates even without classification errors.</desc>
+    <rect x="185" y="8" width="18" height="10" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="210" y="18" font-size="12" fill="#334155">Annotated {{ positive_label }}</text>
+    <rect x="425" y="8" width="18" height="10" fill="#0f766e"/>
+    <text x="450" y="18" font-size="12" fill="#334155">Predicted {{ positive_label }}</text>
+    {% for tick in [0, 0.25, 0.5, 0.75, 1] %}
+    <line x1="{{ 185 + tick * 460 }}" y1="32" x2="{{ 185 + tick * 460 }}" y2="{{ rows|length * 54 + 42 }}" stroke="#e2e8f0"/>
+    <text x="{{ 185 + tick * 460 }}" y="{{ rows|length * 54 + 64 }}" text-anchor="middle" font-size="12" fill="#475569">{{ (tick * 100)|int }}%</text>
+    {% endfor %}
+    {% for row in rows %}
+    {% set y = 40 + loop.index0 * 54 %}
+    <text x="8" y="{{ y + 13 }}" font-size="13" fill="#1e293b">{{ row.label }}</text>
+    <text x="8" y="{{ y + 31 }}" font-size="11" fill="#475569">n={{ row.n }}</text>
+    {% if row.suppressed %}
+    <text x="185" y="{{ y + 24 }}" font-size="12" fill="#3730a3">GUARD: n &lt; 30; proportions not displayed</text>
+    {% else %}
+    <rect x="185" y="{{ y }}" width="{{ row.annotated_rate * 460 }}" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="{{ y + 19 }}" width="{{ row.predicted_rate * 460 }}" height="12" fill="#0f766e"/>
+    <text x="660" y="{{ y + 11 }}" font-size="12" fill="#1b365d">{{ '%.1f'|format(row.annotated_rate * 100) }}% annotated</text>
+    <text x="660" y="{{ y + 30 }}" font-size="12" fill="#0f766e">{{ '%.1f'|format(row.predicted_rate * 100) }}% predicted</text>
+    {% endif %}
+    {% endfor %}
+    <text x="415" y="{{ rows|length * 54 + 86 }}" text-anchor="middle" font-size="12" fill="#475569">Proportion of this cohort (shared 0–100% scale)</text>
+  </svg>
+  <figcaption>Read each pair together: the outline shows the class composition; the solid bar shows the model's output. Differences between cohorts need error-rate analysis before being interpreted as model error or harm. These are descriptive proportions, not uncertainty estimates.</figcaption>
+</figure>
+<table class="cohort-counts-table">
+  <caption>Text equivalent of the cohort composition chart</caption>
+  <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated {{ positive_label }}</th><th scope="col">Predicted {{ positive_label }}</th></tr></thead>
+  <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.n }}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.annotated_count }}/{{ row.n }} ({{ '%.1f'|format(row.annotated_rate * 100) }}%){% endif %}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.predicted_count }}/{{ row.n }} ({{ '%.1f'|format(row.predicted_rate * 100) }}%){% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endmacro %}

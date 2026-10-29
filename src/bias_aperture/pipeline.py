@@ -14,6 +14,7 @@ from bias_aperture.fairness import (
     CrossValidationOrchestrator,
     FairlearnBackend,
 )
+from bias_aperture.fairness.base import encode_binary_labels
 from bias_aperture.report import HTMLReportGenerator, PDFReportGenerator, ReportContext
 from bias_aperture.schema import MetricResult
 
@@ -243,7 +244,6 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
-
     ) -> Path:
         """Compile and save compliance reports in HTML, PDF, or both formats."""
         logger.info("Compiling offline compliance report to: %s...", output_report)
@@ -259,6 +259,56 @@ class AuditPipeline:
             "backend_status": backend_status,
             "dataset_limitations": dataset_limitations,
         }
+        truth, predictions = encode_binary_labels(
+            [record.true_label for record in records],
+            [record.predicted_label for record in records],
+        )
+        cohort_counts: dict[str, dict[str, int]] = {}
+        for record, actual, predicted in zip(records, truth, predictions, strict=True):
+            if hasattr(record, protected_attr):
+                label = str(getattr(record, protected_attr))
+            else:
+                label = "_".join(
+                    str(getattr(record, axis)) for axis in protected_attr.split("_")
+                )
+            counts = cohort_counts.setdefault(
+                label, {"n": 0, "tp": 0, "fn": 0, "fp": 0, "tn": 0}
+            )
+            counts["n"] += 1
+            outcome = (
+                "tp"
+                if actual and predicted
+                else "fn"
+                if actual
+                else "fp"
+                if predicted
+                else "tn"
+            )
+            counts[outcome] += 1
+        labels = sorted(
+            {record.true_label for record in records}
+            | {record.predicted_label for record in records}
+        )
+        positive_label = labels[-1] if len(labels) == 2 else "unobserved positive class"
+        negative_label = labels[0] if labels else "unobserved negative class"
+        if len(labels) == 1 and labels[0] in ("1", "True", "true"):
+            positive_label, negative_label = labels[0], "unobserved negative class"
+        context_kwargs.update(
+            cohort_counts=cohort_counts,
+            subgroup_support={
+                label: {
+                    "positive_n": counts["tp"] + counts["fn"],
+                    "negative_n": counts["tn"] + counts["fp"],
+                }
+                for label, counts in cohort_counts.items()
+            },
+            provenance={
+                "positive_label": positive_label,
+                "negative_label": negative_label,
+                "task_name": "binary classification on supplied task labels",
+                "scope": "validated input records; inference lineage not supplied",
+            },
+        )
         if model_description:
             context_kwargs["model_description"] = model_description
 

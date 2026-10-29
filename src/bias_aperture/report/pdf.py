@@ -8,11 +8,14 @@ native C graphics dependencies.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 import platform
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from bias_aperture.report.generator import HTMLReportGenerator, ReportContext
@@ -140,45 +143,78 @@ def convert_html_to_pdf(
     target_pdf.parent.mkdir(parents=True, exist_ok=True)
     browser_bin = find_blink_browser()
 
-    base_args = [
-        "--disable-gpu",
-        "--run-all-compositor-stages-before-draw",
-        "--no-pdf-header-footer",
-        "--generate-pdf-document-outline",
-        "--allow-file-access-from-files",
-        # Container / headless flags
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        f"--print-to-pdf={target_pdf}",
-        str(html_file),
-    ]
-
-    # Try modern headless first (--headless=new), with legacy fallback
-    cmd = [str(browser_bin), "--headless=new", *base_args]
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    needs_legacy_fallback = (
-        result.returncode != 0 or not target_pdf.exists()
-    ) and "unknown flag" in result.stderr.lower()
-    if needs_legacy_fallback:
-        cmd_legacy = [str(browser_bin), "--headless", *base_args]
-        result = subprocess.run(
-            cmd_legacy,
-            capture_output=True,
-            text=True,
-            check=False,
+    with tempfile.TemporaryDirectory(
+        prefix="bias-aperture-pdf-",
+        dir=target_pdf.parent,
+        ignore_cleanup_errors=True,
+    ) as temp_dir:
+        fresh_pdf = Path(temp_dir) / "render.pdf"
+        base_args = [
+            "--disable-gpu",
+            "--run-all-compositor-stages-before-draw",
+            "--no-pdf-header-footer",
+            "--generate-pdf-document-outline",
+            "--allow-file-access-from-files",
+            # Container / headless flags
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--disable-dev-shm-usage",
+            f"--user-data-dir={Path(temp_dir) / 'profile'}",
+            f"--print-to-pdf={fresh_pdf}",
+            str(html_file),
+        ]
+        try:
+            result = subprocess.run(
+                [str(browser_bin), "--headless=new", *base_args],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            if result.returncode != 0 and "unknown flag" in result.stderr.lower():
+                if fresh_pdf.exists():
+                    fresh_pdf.unlink()
+                result = subprocess.run(
+                    [str(browser_bin), "--headless", *base_args],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                "PDF compilation timed out; existing PDF preserved"
+            ) from exc
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"PDF compilation failed (exit code {result.returncode}):\n"
+                f"{result.stderr}"
+            )
+        if not fresh_pdf.is_file():
+            raise RuntimeError(
+                "PDF compilation produced no new output; existing PDF preserved"
+            )
+        data = fresh_pdf.read_bytes()
+        if (
+            len(data) < 100
+            or not data.startswith(b"%PDF-")
+            or b"%%EOF" not in data[-2048:]
+        ):
+            raise RuntimeError(
+                "PDF compilation produced an invalid PDF; existing PDF preserved"
+            )
+        fresh_pdf.replace(target_pdf)
+        provenance = {
+            "version": 1,
+            "html_sha256": hashlib.sha256(html_file.read_bytes()).hexdigest(),
+            "pdf_sha256": hashlib.sha256(data).hexdigest(),
+        }
+        sidecar = target_pdf.with_suffix(".pdf.provenance.json")
+        fresh_sidecar = Path(temp_dir) / "provenance.json"
+        fresh_sidecar.write_text(
+            json.dumps(provenance, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
-
-    if result.returncode != 0 and not target_pdf.exists():
-        raise RuntimeError(
-            f"PDF compilation failed (exit code {result.returncode}):\n{result.stderr}"
-        )
+        fresh_sidecar.replace(sidecar)
 
     return target_pdf
 

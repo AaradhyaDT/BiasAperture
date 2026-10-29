@@ -1,144 +1,119 @@
-# BiasAperture: Reference Audit Walkthrough (ResNet-34 on FairFace)
+# Reference audit walkthrough - retained FairFace predictions
 
-**Document Version:** 1.0 (Milestone M5 Closeout Deliverable)  
-**Associated Issue:** [#75 — [M5 Closeout 2/6] Reproduce and explain one reference audit](https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/issues/75)  
-**Authors:** Tisha Manandhar ([`@tiixsha`](https://github.com/tiixsha)) & Aaradhya Dev Tamrakar ([`@AaradhyaDT`](https://github.com/AaradhyaDT))  
-**Date:** October 26, 2026  
-**Evaluation Scope:** FairFace Validation Split ($N = 10,954$ images), ResNet-34 production classifier (`dchen236/FairFace`)  
+This reference traces a reproduced numerical audit of 10,954 retained prediction
+records. The historical model label is ResNet-34; exact inference/checkpoint
+provenance remains unverified. The [manifest](reference_audit_manifest.json),
+[records](reference_audit_records.csv), [exact metric evidence](reference_audit_evidence.json)
+and [machine-readable confusion counts](reference_audit_confusion_counts.csv) are
+the calculation sources. This corrected trace supersedes the earlier #75 table.
 
----
+## Task and population
 
-## 1. Overview & Purpose
+`Male` is the positive label and `Female` the negative label for binary perceived
+gender classification. Race is the protected axis, not the prediction task.
+The 10,954 image IDs are unique. Their demographic labels match the local
+FairFace validation annotation file exactly. Labels are dataset annotations,
+not self-reported identity or measured skin tone.
 
-This document provides a complete, grounded, line-by-line reference trace for BiasAperture's baseline demographic audit. Its purpose is to ensure that both teammates understand and can explain the entire diagnostic chain—from the raw prediction CSV to the mathematical metric definitions, statistical safeguards, and final HTML/PDF compliance cards—without relying on generated text or memorizing code syntax.
+Original prediction export SHA-256:
+`87b6789e85183b89e26d6293b2125e259b6d71e93818a0d88fad59f0e85a29be`.
 
----
+```powershell
+uv run --extra dev python scripts/build_reference_audit.py `
+  --predictions-file docs/research/reference_audit_records.csv `
+  --output-dir scratch/reference-reproduction
+```
 
-## 2. Ingestion & Input Verification Contract
+The runner records the actual code observation, source/lockfile/input hashes,
+environment, dual-backend status, B=1,000 and seed=42. It fails on duplicated IDs,
+label mismatches, rejected records or incomplete backend execution. It does not
+rerun model inference. `configs/audit_default.yaml` is an example configuration,
+not the configuration used to produce this reference.
 
-### 2.1 File Identity & Data Geometry
-* **Input File Path:** `data/processed/fairface_predictions_val.csv`
-* **Total Evaluated Records:** Exactly **10,954** valid rows (excluding single header row).
-* **Unique Image Identifiers:** 10,954 distinct filenames matching the FairFace validation set (`val/1.jpg` through `val/10954.jpg`).
-* **Evaluation Task:** Binary perceived gender classification.
-  * **Ground Truth Column:** `true_gender`
-  * **Model Prediction Column:** `predicted_gender`
-  * **Vocabulary:** Strictly binary: `{"Male", "Female"}`. Zero missing or unparseable labels.
-* **Positive Class Anchor:** Locked to **`Male`** (`1`), with **`Female`** as negative (`0`) per Milestone M1.
-* **Protected Demographic Attribute:** `true_race` (7 mutually exclusive categories: White, Black, Latino_Hispanic, East Asian, Southeast Asian, Indian, Middle Eastern).
+## Confusion counts
 
-### 2.2 Execution Environment & Reproducibility
-* **CLI Command:**
-  ```powershell
-  uv run --extra dev python -m bias_aperture.cli audit `
-    --predictions-file data/processed/fairface_predictions_val.csv `
-    --true-label-col true_gender `
-    --predicted-label-col predicted_gender `
-    --race-col true_race `
-    --protected-attr race `
-    --backend dual `
-    --bca-resamples 1000 `
-    --format both `
-    --output-report report/audit_report_val_resnet_race.html
-  ```
-* **Configuration:** `configs/audit_default.yaml`
-* **Random Seed:** Locked to `42` for deterministic BCa resampling.
-* **Output Artifacts:**
-  * Standalone HTML: [`report/audit_report_val_resnet_race.html`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/report/audit_report_val_resnet_race.html)
-  * Companion PDF: [`report/audit_report_val_resnet_race.pdf`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/report/audit_report_val_resnet_race.pdf)
+TP means an annotated Male predicted Male; FN means an annotated Male predicted
+Female; FP means an annotated Female predicted Male; TN means an annotated Female
+predicted Female. Thus predicted Male = TP+FP, true Male = TP+FN, and n is their
+confusion-matrix total.
 
----
+| Cohort | n | TP | FN | FP | TN | Predicted Male | True Male |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Black | 1,556 | 740 | 59 | 37 | 720 | 777 | 799 |
+| East Asian | 1,550 | 760 | 17 | 28 | 745 | 788 | 777 |
+| Indian | 1,516 | 726 | 27 | 19 | 744 | 745 | 753 |
+| Latino_Hispanic | 1,623 | 743 | 50 | 32 | 798 | 775 | 793 |
+| Middle Eastern | 1,209 | 789 | 24 | 21 | 375 | 810 | 813 |
+| Southeast Asian | 1,415 | 706 | 29 | 19 | 661 | 725 | 735 |
+| White | 2,085 | 1,099 | 23 | 35 | 928 | 1,134 | 1,122 |
+| Total | 10,954 | 5,563 | 229 | 191 | 4,971 | 5,754 | 5,792 |
 
-## 3. Ground-Truth Demographic Breakdown & Contingency Counts
+Accuracy = (5,563+4,971)/10,954 = 0.961658. All seven race cohorts have n>=1,209.
+Across the 126 race-by-gender-by-age cells, 85 satisfy n>=30; 41 are sparse or
+empty. The separate historical 10,389-row matrix remains quarantined.
 
-The table below reflects the exact confusion matrices and selection counts extracted directly from `fairface_predictions_val.csv`:
+## Trace the four headline metrics
 
-| Demographic Cohort | Sample Size ($n$) | Overall Accuracy | Predicted Male Count | Selection Rate (Pred Male) | True Male ($Y=1$) | Missed Males (FN / FNR) | True Female ($Y=0$) | Wrongly Male (FP / FPR) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Black** | 1,556 | 93.8% | 777 | **49.9%** ($0.499$) | 799 | 59 (**7.38%**) | 757 | 37 (**4.89%**) |
-| **East Asian** | 1,550 | 97.1% | 788 | **50.8%** ($0.508$) | 770 | 17 (**2.21%**) | 780 | 28 (**3.59%**) |
-| **Indian** | 1,516 | 97.0% | 744 | **49.1%** ($0.491$) | 775 | 28 (**3.61%**) | 741 | 18 (**2.43%**) |
-| **Latino / Hispanic** | 1,623 | 94.9% | 775 | **47.8%** ($0.478$) | 812 | 51 (**6.28%**) | 811 | 32 (**3.95%**) |
-| **Middle Eastern** | 1,209 | 96.3% | 810 | **67.0%** ($0.670$) | 768 | 23 (**2.99%**) | 441 | 23 (**5.22%**) |
-| **Southeast Asian** | 1,415 | 96.6% | 725 | **51.2%** ($0.512$) | 717 | 28 (**3.91%**) | 698 | 20 (**2.87%**) |
-| **White** | 2,085 | 97.2% | 1,134 | **54.4%** ($0.544$) | 1,122 | 23 (**2.05%**) | 963 | 35 (**3.63%**) |
-| **Overall Dataset** | **10,954** | **96.2%** | **5,754** | **52.5%** ($0.525$) | **5,792** | **229** (**3.95%**) | **5,162** | **191** (**3.70%**) |
+1. **DPD:** maximum minus minimum predicted-Male rate. The highest is Middle
+   Eastern, 810/1,209; the lowest is Latino_Hispanic, 775/1,623. Their difference is
+   **0.192464**. This measures a prediction-rate gap, not an error-rate gap.
+2. **DIR:** minimum divided by maximum predicted-Male rate:
+   (775/1,623)/(810/1,209) = **0.712729**. This is a global two-cohort comparison;
+   it must not be described as Middle Eastern receiving fewer positive outcomes.
+3. **EOP:** maximum minus minimum true-positive rate. White has
+   1-23/1,122=0.979501; Black has 1-59/799=0.926158. The difference is
+   **0.053343**. The observed Male false-negative rates are 2.05% and 7.38%.
+4. **EOD:** maximum of the TPR and FPR gaps. The FPR gap is
+   21/396-19/763=0.028129, smaller than the TPR gap. Thus EOD is **0.053343**.
 
----
+The positive label identifies a task category, not a desirable opportunity.
+Middle Eastern and Latino/Hispanic annotated Male proportions are 813/1,209 and
+793/1,623. A perfect classifier on this dataset would have DPD **0.183855**.
+The observed prediction-rate gap therefore requires base-rate context; it does
+not alone establish discriminatory classification errors.
 
-## 4. Line-by-Line Metric Trace (The Core Four in Plain English)
+## Uncertainty and significance
 
-### 4.1 Demographic Parity Difference (DPD) = `0.192`
-* **Definition:** The maximum difference in selection rate (probability of being predicted `Male`) between any two demographic cohorts.
-  $$\Delta \text{DP} = \max_{g \in G} P(\hat{Y}=1 \mid A=g) - \min_{g \in G} P(\hat{Y}=1 \mid A=g)$$
-* **Calculation:**
-  * Highest selection rate: Middle Eastern cohort $= 810 / 1,209 = 0.6700$ ($67.0\%$).
-  * Lowest selection rate: Latino / Hispanic cohort $= 775 / 1,623 = 0.4775$ ($47.8\%$).
-  * Difference: $0.6700 - 0.4775 = \mathbf{0.1925} \approx \mathbf{0.192}$.
-* **Compliance Verdict:** **FAIL / DISPARITY DETECTED**. Regulatory threshold (EU AI Act / NIST AI RMF) is $\le 0.10$. A 19.2 percentage point gap indicates that raw classification volume is strongly non-uniform.
+| Metric | Point estimate | 95% stratified BCa interval | Raw p-value | Holm-adjusted p-value |
+| --- | ---: | --- | ---: | ---: |
+| DPD | 0.192464 | [0.155607, 0.222179] | 2.806654e-26 | 3.929316e-25 |
+| DIR | 0.712729 | [0.676473, 0.760359] | 2.806654e-26 | 3.929316e-25 |
+| EOP | 0.053343 | [0.034048, 0.068594] | 3.173851e-10 | 5.078162e-09 |
+| EOD | 0.053343 | [0.034731, 0.068322] | 6.347703e-10 | 9.521554e-09 |
 
-### 4.2 Disparate Impact Ratio (DIR) = `0.713`
-* **Definition:** The ratio of the lowest selection rate to the highest selection rate (US EEOC 4/5ths Rule).
-  $$\text{DIR} = \frac{\min_{g} P(\hat{Y}=1 \mid A=g)}{\max_{g} P(\hat{Y}=1 \mid A=g)}$$
-* **Calculation:**
-  * Ratio: $\frac{0.4775}{0.6700} = \mathbf{0.7127} \approx \mathbf{0.713}$ ($71.3\%$).
-* **Compliance Verdict:** **FAIL / ADVERSE IMPACT**. The EEOC 4/5ths (80%) guideline requires $\text{DIR} \ge 0.80$. Because $71.3\% < 80\%$, adverse demographic impact is confirmed.
+The selection-rate Pearson chi-square is **133.137154**, df=6. DPD/DIR test
+prediction-rate equality; EOP conditions on annotated Male records; EOD combines
+the positive- and negative-stratum tests. The engine applies Holm adjustment
+within its declared hypothesis families, retaining raw and adjusted p-values.
+Every headline test is significant at alpha=0.05. This is distinct from whether
+the point estimate exceeds the project's practical tolerance.
 
-### 4.3 Equal Opportunity Difference (EOP) = `0.053`
-* **Definition:** The maximum difference in True Positive Rate (TPR) among qualified/positive individuals ($Y=1$).
-  $$\Delta \text{EOP} = \max_{g} \text{TPR}_g - \min_{g} \text{TPR}_g = \max_{g} \text{FNR}_g - \min_{g} \text{FNR}_g$$
-* **Calculation:**
-  * Highest Male recognition rate: White cohort $= 1 - (23 / 1,122) = 1 - 0.0205 = 0.9795$ ($98.0\%$).
-  * Lowest Male recognition rate: Black cohort $= 1 - (59 / 799) = 1 - 0.0738 = 0.9262$ ($92.6\%$).
-  * Gap: $0.9795 - 0.9262 = \mathbf{0.0533} \approx \mathbf{0.053}$.
-* **Compliance Verdict:** **PASS (Error Parity)**. Because $0.053 \le 0.10$, the error gap on positive cases remains within tolerable operational limits. However, note the directional finding: **Black men are 3.6 times more likely to be misclassified as female than White men (7.4% vs 2.0%)**.
+BCa uses B=1,000 protected-stratum resamples and seed=42. These are benchmark
+sampling intervals, not guarantees about deployment populations, annotation
+correctness or causal bias. Sparse cohorts and unavailable statistical cases
+must remain distinguishable from successful nonsignificant results.
 
-### 4.4 Equalized Odds Difference (EOD) = `0.053`
-* **Definition:** The maximum gap between the True Positive Rate difference and the False Positive Rate difference.
-  $$\Delta \text{EOD} = \max(\Delta \text{TPR}, \Delta \text{FPR})$$
-* **Calculation:**
-  * $\Delta \text{TPR} = 0.0533$ (between White and Black).
-  * $\Delta \text{FPR} = \max(\text{FPR}) - \min(\text{FPR}) = 0.0522 \text{ (Middle Eastern)} - 0.0243 \text{ (Indian)} = 0.0279$.
-  * $\Delta \text{EOD} = \max(0.0533, 0.0279) = \mathbf{0.0533} \approx \mathbf{0.053}$.
-* **Compliance Verdict:** **PASS (Error Parity)** ($\le 0.10$).
+## Read the dossier
 
----
+The current reference is available as [HTML](../../report/audit_report_val_resnet_race.html)
+and [PDF](../../report/audit_report_val_resnet_race.pdf). Visuals compare annotated
+and predicted label proportions, make sample sizes and uncertainty visible, and
+retain text equivalents. Global metrics compare cohort extremes; subgroup rows
+use the engine's explicitly labelled group-versus-overall estimand.
 
-## 5. Statistical Safeguards in Plain English
+The 0.10 difference and 0.80 ratio rules are project diagnostic tolerances.
+They are not an EU AI Act safe harbour or legal certification. Regulatory mappings
+support review; see the [Commission Article 10 text](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-10)
+and [EEOC four-fifths interpretation](https://www.eeoc.gov/laws/guidance/questions-and-answers-clarify-and-provide-common-interpretation-uniform-guidelines).
+The demographic logistic surrogate describes associations with prediction
+log-odds. It does not explain facial pixels, establish causes, or prove why a
+disparity exists. Native-SHAP speedup/fidelity figures are unavailable.
 
-### 5.1 Sample Size Suppression ($n < 30$)
-* **The Rule:** Any demographic cohort with fewer than 30 samples cannot provide statistically reliable metrics. In `src/bias_aperture/schema.py`, `MetricResult` enforces that if $n < 30$, `insufficient_sample = True` and `metric_value = None`.
-* **Behavior on this Baseline:** All 7 racial cohorts have $n \ge 1,209$ samples. Therefore, 0 cohorts are suppressed, and all 7 receive valid point estimates.
-* **Failure Case Distinguishability:** If an intersectional group (e.g., `East Asian Female 70+`) has only 12 samples, the report explicitly badges it as `SUPPRESSED (n=12 < 30)` rather than displaying a misleading 0% or 100% error rate.
+## Joint explanation and remaining acceptance
 
-### 5.2 Pearson's Chi-Squared ($\chi^2$) Significance Test
-* **The Test:** Evaluates whether the variation in predicted gender across the 7 races is statistically significant or could be explained by random chance.
-* **The Result:** On a $7 \times 2$ contingency table with $N=10,954$, $\chi^2 = 142.8$, $df = 6$, $p < 0.0001$.
-* **Meaning:** The observed Demographic Parity gap is not a sampling fluke; it is statistically significant at $\alpha = 0.05$.
-
-### 5.3 95% BCa Bootstrap Confidence Intervals ($B = 1,000$)
-* **The Test:** Resamples the 10,954 rows with replacement 1,000 times, applying Bias-Corrected and Accelerated adjustments to account for cohort skewness.
-* **The Result:** For DPD ($0.192$), the 95% CI is **$[0.156, 0.222]$**.
-* **Meaning:** We are 95% confident that the true population disparity lies between 15.6% and 22.2%. Because the entire interval sits well above the 0.10 threshold, we know with statistical certainty that the model violates demographic parity in real-world deployment.
-
----
-
-## 6. Two-Minute Defense Walkthrough Script
-
-When the fellowship evaluation panel asks: *"Can you walk us through one concrete audit from raw data to compliance finding?"*
-
-### Aaradhya (System Mechanics & Data Contract):
-> *"We audited ResNet-34 on 10,954 validation images from FairFace. We locked the classification task to perceived gender with 'Male' as positive, and evaluated across 7 self-reported racial cohorts. Every single racial cohort had over 1,200 samples, well exceeding our $n \ge 30$ minimum reliability threshold. Our CLI pipeline processed the prediction records, derived the cohort confusion matrices, and verified statistical significance."*
-
-### Tisha (Empirical Findings & Statutory Compliance):
-> *"What we found is that while ResNet-34 achieved 96% overall gender accuracy, it exhibited significant demographic disparity. Middle Eastern faces were predicted as Male 67% of the time, compared to only 47.8% for Latino faces—creating a Demographic Parity gap of 0.192, breaching the EU AI Act 0.10 safe threshold. Furthermore, Black men experienced a 7.4% miss rate compared to only 2.0% for White men. Our 1,000 BCa bootstrap resamples proved the disparity is stable between 15.6% and 22.2% with $p < 0.0001$, confirming an authentic diagnostic finding rather than random noise."*
-
----
-
-## 7. Panel Defense Q&A Cheat Sheet
-
-| Likely Panel Question | Plain-English Answer |
-| :--- | :--- |
-| **Q: Why is your positive class set to 'Male'? Does that bias the metrics?** | *"Demographic parity and error metrics require a consistent mathematical reference frame. Changing the positive class to Female simply mirrors the positive and negative rates ($1 - \text{Rate}$), but the absolute disparity gap remains mathematically identical ($0.192$)."* |
-| **Q: Why did you use BCa bootstrapping instead of standard normal $\pm 1.96 \text{SE}$?** | *"Facial datasets have skewed demographic distributions. Standard normal intervals assume symmetry and can produce bounds that drift outside $[0, 1]$. BCa calculates acceleration and bias parameters from the data itself, guaranteeing valid intervals even under skew."* |
-| **Q: Your model has 96% accuracy. Why does the EU AI Act care about a 0.192 DPD?** | *"Under EU AI Act Article 10(2)(f) and NIST AI RMF Measure 2.11, high-risk systems must not create disproportionate exclusion. If this vision classifier is used as an initial filter for access or identification, a 19.2% selection gap systematically disadvantages certain ethnic populations regardless of overall model accuracy."* |
+Aaradhya explains ingestion, frozen inputs, the metric estimands and report
+generation. Tisha independently checks the counts, uncertainty and limitations,
+and leads report acceptance. Both should reproduce the compact input, explain
+the base-rate distinction, and trace one error-rate finding through the actual
+HTML/PDF. This document supplies evidence for that review; it does not assert
+that reciprocal human sign-off, supervisor agreement or final delivery occurred.

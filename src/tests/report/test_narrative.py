@@ -74,14 +74,25 @@ def test_synthesize_narrative_fail_severe_disparity() -> None:
     assert summary.verdict_badge_class == "badge-fail"
     assert "Demographic Disparity Flagged" in summary.verdict_title
     assert "72.0%" in summary.worst_offender_narrative
-    assert "80% legal threshold" in summary.worst_offender_narrative
+    assert "project uses the 80% guideline" in summary.worst_offender_narrative
+    assert "does not say whether" in summary.worst_offender_narrative
     assert "marked 'N/A' (Suppressed)" in summary.sample_guard_narrative
     assert summary.has_disparities is True
 
 
 def test_synthesize_narrative_warn_minor_disparity() -> None:
     context = ReportContext(
-        metrics=[],
+        metrics=[
+            MetricResult(
+                "disparate_impact_ratio",
+                "gender=Female",
+                600,
+                0.85,
+                0.82,
+                0.90,
+                0.01,
+            )
+        ],
         model_name="FairFace ResNet-34",
         protected_axis="gender",
         total_subjects=600,
@@ -103,7 +114,7 @@ def test_synthesize_narrative_warn_minor_disparity() -> None:
     assert summary.verdict_badge == "WARN"
     assert summary.verdict_badge_class == "badge-warn"
     assert "Marginal Disparity Observed" in summary.verdict_title
-    assert "within the 80% guideline" in summary.worst_offender_narrative
+    assert "80% guideline" in summary.worst_offender_narrative
     assert (
         "All evaluated demographic cohorts met or exceeded"
         in summary.sample_guard_narrative
@@ -112,7 +123,17 @@ def test_synthesize_narrative_warn_minor_disparity() -> None:
 
 def test_synthesize_narrative_pass_no_disparities() -> None:
     context = ReportContext(
-        metrics=[],
+        metrics=[
+            MetricResult(
+                "demographic_parity_difference",
+                "ALL",
+                1000,
+                0.02,
+                0.0,
+                0.06,
+                0.40,
+            )
+        ],
         model_name="FairFace ResNet-34",
         protected_axis="race",
         total_subjects=1000,

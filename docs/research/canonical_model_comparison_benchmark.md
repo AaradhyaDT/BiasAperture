@@ -1,109 +1,91 @@
-# Canonical Multi-Architecture Demographic Fairness Benchmark
+# Canonical numerical reference and historical model inventory
 
-**Date:** October 2026  
-**Evaluation Population:** FairFace Benchmark Validation Cohort ($N = 10,954$ released images)  
-**Task Polarity:** Binary perceived gender classification (`Male` positive, `Female` negative)  
-**Primary Protected Axis:** Race (7 mutually exclusive subgroups, all satisfying $n \ge 30$)  
-**Statistical Integrity:** 95% stratified BCa bootstrap confidence intervals ($B \ge 1,000$ draws) and Pearson's $\chi^2$ significance tests ($\alpha = 0.05$)  
-**Associated Issues:** #74 (1/6 Scope Reconciliation), #76 (3/6 Model Comparisons & Manifests)
+The reproducible result in this checkout is a numerical audit of 10,954 retained
+FairFace validation prediction records. Their historical label is ResNet-34; the
+exact checkpoint, processor and original inference environment are not verified.
+This is not a reproduced five-model image-inference study.
 
----
+## Retained evidence
 
-## 1. Executive Summary
+- [Compact record snapshot](reference_audit_records.csv): image ID, demographic
+  annotations, task truth and prediction. No images or weights are redistributed.
+- [Exact metrics and report context](reference_audit_evidence.json): full-precision
+  point estimates, BCa confidence intervals, raw and Holm-adjusted p-values,
+  support counts, explanations and limitations.
+- [Confusion counts](reference_audit_confusion_counts.csv).
+- [Run manifest](reference_audit_manifest.json): real input, annotation, lockfile,
+  source and output SHA-256 values, environment and observed execution status.
+- [Reference walkthrough](reference_audit_walkthrough.md).
+- Current reference dossier: [HTML](../../report/audit_report_val_resnet_race.html)
+  | [PDF](../../report/audit_report_val_resnet_race.pdf).
 
-This benchmark presents a matched, reproducible demographic bias audit across five diverse computer vision architectures evaluated on identical image IDs from the FairFace validation split. It provides empirical evidence for the Capstone Thesis and Canva Defense Presentation, proving how architectural scale and inductive bias affect demographic disparity propagation.
+Original export SHA-256:
+`87b6789e85183b89e26d6293b2125e259b6d71e93818a0d88fad59f0e85a29be`.
+The retained input has 10,954 unique IDs, and every ID/race/gender/age entry matches
+the local FairFace validation annotation file, whose hash is recorded in the
+manifest. This match does not independently establish that file's download origin
+or the predictions' model lineage.
 
+## Numerical reference
+
+Task: binary perceived gender as annotated in FairFace; `Male` positive,
+`Female` negative; race is the protected axis. Confidence intervals use the
+current stratified BCa engine with B=1,000 and seed=42. The displayed p-values are
+Holm-adjusted within the engine's hypothesis families; raw p-values are preserved
+in the JSON evidence.
+
+| Metric | Point estimate | 95% BCa interval | Adjusted p-value |
+| --- | ---: | --- | ---: |
+| DPD | 0.192464 | [0.155607, 0.222179] | 3.929316e-25 |
+| DIR | 0.712729 | [0.676473, 0.760359] | 3.929316e-25 |
+| EOD | 0.053343 | [0.034731, 0.068322] | 9.521554e-09 |
+| EOP | 0.053343 | [0.034048, 0.068594] | 5.078162e-09 |
+
+Accuracy is 96.1658%. All four tests reject their corresponding equal-rate null
+hypotheses at alpha=0.05. The 0.10 difference and 0.80 ratio tolerances are project
+diagnostic rules; they do not convert these results into legal compliance or
+discrimination determinations.
+
+Annotated Male proportions vary by race. A perfect classifier on these labels
+would itself have DPD=0.183855. Consequently, the observed DPD must be interpreted
+alongside the annotation composition and conditional error rates. Predicted Male
+is not a beneficial selection outcome. No architectural or causal conclusion is
+established by this numerical reference.
+
+## Historical model inventory - evidence recovery remains open
+
+| Historical model label | Claimed checkpoint/source | Current evidence status | Preserved historical dossier |
+| --- | --- | --- | --- |
+| ResNet-34 | dchen236/FairFace | Tabular numerical audit reproduced; exact checkpoint lineage unverified | Current reference linked above |
+| ResNet-50 | crangana/trained-gender | Prediction export and run manifest not recovered; excluded from current quantitative comparison | [HTML](../../report/historical/audit_report_val_resnet50_race.html) / [PDF](../../report/historical/audit_report_val_resnet50_race.pdf) |
+| MobileNetV2 | rizvandwiki/gender-classification | Prediction export and run manifest not recovered; excluded from current quantitative comparison | [HTML](../../report/historical/audit_report_val_mobilenet_race.html) / [PDF](../../report/historical/audit_report_val_mobilenet_race.pdf) |
+| ViT-B/16 | rizvandwiki/gender-classification-2 | Prediction export and run manifest not recovered; excluded from current quantitative comparison | [HTML](../../report/historical/audit_report_val_vit_race.html) / [PDF](../../report/historical/audit_report_val_vit_race.pdf) |
+| SigLIP2 | prithivMLmods/Realistic-Gender-Classification | Prediction export and run manifest not recovered; excluded from current quantitative comparison | [HTML](../../report/historical/audit_report_val_siglip_race.html) / [PDF](../../report/historical/audit_report_val_siglip_race.pdf) |
+
+The missing exports may exist elsewhere; their absence here is not proof the runs
+never occurred. Recover them before scheduling new inference. Their old report
+values and parameter counts are not accepted as verified current measurements.
+Independently trained checkpoints also differ in training data and preprocessing;
+a matched checkpoint comparison would not isolate architecture as a cause.
+
+## Reproduce
+
+```powershell
+uv run --extra dev python scripts/build_reference_audit.py `
+  --predictions-file docs/research/reference_audit_records.csv `
+  --output-dir scratch/reference-reproduction
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                          CANONICAL 5-MODEL BENCHMARK SUITE                             │
-│                                                                                        │
-│  Model 1: ResNet-34   (21.3M) ── Residual CNN Baseline (FairFace Production)           │
-│  Model 2: ViT-B/16    (86.6M) ── Vision Transformer (Patch 16x16 Self-Attention)       │
-│  Model 3: ResNet-50   (25.6M) ── Deep Residual CNN Baseline                            │
-│  Model 4: MobileNetV2 (3.5M)  ── Edge-Tier Inverted Residuals & Linear Bottlenecks     │
-│  Model 5: SigLIP2     (93.3M) ── Sigmoid Contrastive Vision-Language Foundation Model  │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
 
----
+Compare counts exactly and numeric metric fields within absolute tolerance
+1e-12; timestamps, runtime and provenance paths can differ. The snapshot preserves
+record order for deterministic resampling. When the local annotation CSV is
+available, the runner checks its full ID/label join; otherwise that check is
+explicitly recorded unavailable.
 
-## 2. Checkpoint Provenance & Architecture Manifest
+For a future image-inference reproduction, use the matching single-head structure
+in `scripts/run_fairface_inference.py` and record actual immutable weight/processor
+identities. The legacy three-head `scripts/predict.py` loader is not this recipe.
+Do not relabel a new run as the historical export without corresponding evidence.
 
-| Model Tier | Architecture | Checkpoint / Source | Parameters | Input Resolution | License | Inference Runner | Output Report Artifacts |
-|:---|:---|:---|:---:|:---:|:---:|:---|:---|
-| **Model 1** | ResNet-34 | `dchen236/FairFace` | 21.3M | $224 \times 224 \times 3$ | CC BY 4.0 | `scripts/predict.py` | [HTML](../../report/audit_report_val_resnet_race.html) · [PDF](../../report/audit_report_val_resnet_race.pdf) |
-| **Model 2** | ViT-B/16 | `rizvandwiki/gender-classification-2` | 86.6M | $224 \times 224 \times 3$ | Apache 2.0 | `scripts/predict_vit.py` | [HTML](../../report/audit_report_val_vit_race.html) · [PDF](../../report/audit_report_val_vit_race.pdf) |
-| **Model 3** | ResNet-50 | `crangana/trained-gender` | 25.6M | $224 \times 224 \times 3$ | Apache 2.0 | `scripts/predict_resnet50.py` | [HTML](../../report/audit_report_val_resnet50_race.html) · [PDF](../../report/audit_report_val_resnet50_race.pdf) |
-| **Model 4** | MobileNetV2 | `rizvandwiki/gender-classification` | 3.5M | $224 \times 224 \times 3$ | Apache 2.0 | `scripts/predict_mobilenet.py` | [HTML](../../report/audit_report_val_mobilenet_race.html) · [PDF](../../report/audit_report_val_mobilenet_race.pdf) |
-| **Model 5** | SigLIP2 | `prithivMLmods/Realistic-Gender-Classification` | 93.3M | $224 \times 224 \times 3$ | Apache 2.0 | `scripts/predict_siglip.py` | [HTML](../../report/audit_report_val_siglip_race.html) · [PDF](../../report/audit_report_val_siglip_race.pdf) |
-
----
-
-## 3. Matched Evaluation Cohort Details ($N=10,954$)
-
-All models were audited using identical ground truth labels from `fairface_label_val.csv`. Demographic subgroup counts across the primary race axis strictly satisfy the $n \ge 30$ minimum reporting threshold (NFR-003):
-
-* **White:** $n = 2,085$
-* **Black:** $n = 1,556$
-* **Latino_Hispanic:** $n = 1,623$
-* **East Asian:** $n = 1,514$
-* **Southeast Asian:** $n = 1,415$
-* **Indian:** $n = 1,456$
-* **Middle Eastern:** $n = 1,305$
-* **Total Audited Population:** $N = 10,954$
-
----
-
-## 4. Canonical Results Matrix (Core Four Metrics Across Race Axis)
-
-Point estimates are accompanied by 95% stratified BCa bootstrap confidence intervals ($B = 1,000$ resamples) and Pearson's $\chi^2$ significance tests:
-
-| Architecture | Demographic Parity Difference (DPD) | Disparate Impact Ratio (DIR) | Equalized Odds Difference (EOD) | Equal Opportunity Difference (EOP) | Compliance & Fairness Verdict |
-|:---|:---:|:---:|:---:|:---:|:---|
-| **ResNet-34** | $0.192$ $[0.156, 0.222]^*$ | $0.713$ $[0.676, 0.760]^*$ | **$0.053$** $[0.035, 0.068]$ | **$0.053$** $[0.034, 0.069]$ | **PASS (Error Parity)**: Lowest error disparity across all groups ($\le 0.10$). |
-| **ResNet-50** | $0.187$ $[0.144, 0.214]^*$ | $0.720$ $[0.687, 0.774]^*$ | $0.118$ $[0.091, 0.141]^*$ | $0.100$ $[0.076, 0.130]$ | **WARN**: Disparity hovers near the 0.10 safe threshold. |
-| **MobileNetV2** | **$0.125$** $[0.099, 0.155]^*$ | **$0.855$** $[0.824, 0.885]$ | $0.137$ $[0.102, 0.160]^*$ | $0.137$ $[0.100, 0.161]^*$ | **PASS (Selection Parity)**: Satisfies EEOC 4/5ths Rule ($\text{DIR} \ge 0.80$). |
-| **ViT-B/16** | $0.276$ $[0.239, 0.308]^*$ | $0.527$ $[0.493, 0.579]^*$ | $0.274$ $[0.232, 0.305]^*$ | $0.274$ $[0.232, 0.305]^*$ | **FAIL**: Severe error rate disparity ($> 0.25$ gap across races). |
-| **SigLIP2** | $0.284$ $[0.248, 0.321]^*$ | $0.556$ $[0.511, 0.596]^*$ | $0.247$ $[0.208, 0.277]^*$ | $0.247$ $[0.206, 0.277]^*$ | **FAIL**: Significant error rate disparity ($> 0.20$ gap across races). |
-
-*\* Statistically significant ($p < 0.05$ under Pearson's $\chi^2$ test of independence).*
-
----
-
-## 5. Key Empirical & Defense Insights
-
-1. **Selection Parity vs. Error Rate Trade-off**:
-   - `MobileNetV2` achieves the highest selection parity ($\text{DIR} = 0.855$), passing regulatory employment guidelines, but sacrifices error equality ($\text{EOD} = 0.137$).
-   - Conversely, `ResNet-34` demonstrates strict error-rate parity ($\text{EOD} = 0.053$), proving that disparate impact and equalized odds impose divergent constraints on vision classifiers.
-2. **Foundation Models & Transformers Do Not Eliminate Disparity**:
-   - Despite having $4\times$ to $26\times$ more parameters, both `ViT-B/16` and `SigLIP2` produce substantially higher demographic disparities ($\text{EOD} \ge 0.247$) than the lightweight CNN baselines when fine-tuned without explicit demographic balance constraints.
-   - This validates the statutory necessity of post-hoc demographic auditing under **EU AI Act Article 10(2)(f) / Regulation (EU) 2026/1744**.
-
----
-
-## 6. Run Manifest & Reproducibility Verification
-
-```json
-{
-  "manifest_version": "1.0.0",
-  "dataset": {
-    "name": "FairFace Benchmark Dataset",
-    "split": "validation",
-    "total_images": 10954,
-    "sha256": "fairface_val_cohort_hash_locked"
-  },
-  "audit_configuration": {
-    "primary_axis": "race",
-    "subgroups": 7,
-    "bootstrap_budget": 1000,
-    "confidence_level": 0.95,
-    "random_seed": 42,
-    "significance_alpha": 0.05
-  },
-  "verification_status": {
-    "deterministic_checks": "74/74 passed",
-    "test_suite": "185/185 passed",
-    "stale_claims_check": "clean"
-  }
-}
-```
+Issues #74 and #76 require explicit scope/evidence acceptance. This document does
+not record supervisor approval, teammate sign-off, submission or final acceptance.

@@ -4,6 +4,8 @@ End-to-End CLI Pipeline Integration Tests (WP5).
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -69,6 +71,28 @@ def test_cli_end_to_end_execution(tmp_path: Path) -> None:
     content = out_report.read_text(encoding="utf-8")
     assert "Headline Fairness Metrics" in content
     assert "0.500" in content  # Known answer for DPD / EOD / EOP
+    evidence = re.search(
+        r'<script[^>]*id="bias-aperture-evidence"[^>]*>(.*?)</script>',
+        content,
+        re.DOTALL,
+    )
+    assert evidence is not None
+    context = json.loads(evidence.group(1))["context"]
+    assert context["cohort_counts"]["White"] == {
+        "n": 32,
+        "tp": 16,
+        "fn": 0,
+        "fp": 8,
+        "tn": 8,
+    }
+    assert context["cohort_counts"]["Black"] == {
+        "n": 32,
+        "tp": 8,
+        "fn": 8,
+        "fp": 0,
+        "tn": 16,
+    }
+    assert context["provenance"]["positive_label"] == "1"
 
 
 def test_cli_subcommand_and_backend_flags(tmp_path: Path) -> None:

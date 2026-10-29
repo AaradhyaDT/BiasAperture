@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from bias_aperture.schema import SubjectRecord
 from scripts.export_report_pdf import convert_html_to_pdf, find_blink_browser
 
 
@@ -170,6 +171,17 @@ def test_pipeline_generate_report_format_resolution(
         )
     ]
 
+    records = [
+        SubjectRecord(
+            image_id=f"format-fixture-{index}",
+            race="White",
+            gender="Male",
+            age="20-29",
+            true_label="Male" if index % 2 else "Female",
+            predicted_label="Male" if index % 2 else "Female",
+        )
+        for index in range(100)
+    ]
     saved_calls = []
 
     def mock_pdf_save(self, ctx, out_path, *, keep_html=False):
@@ -195,7 +207,7 @@ def test_pipeline_generate_report_format_resolution(
     pdf_target = tmp_path / "report_auto.pdf"
     res1 = AuditPipeline._generate_report(
         metrics=metrics,
-        records=[1] * 100,
+        records=records,
         output_report=pdf_target,
         model_name="TestModel",
         dataset_name="TestDataset",
@@ -213,7 +225,7 @@ def test_pipeline_generate_report_format_resolution(
     both_target = tmp_path / "report_dual.html"
     res2 = AuditPipeline._generate_report(
         metrics=metrics,
-        records=[1] * 100,
+        records=records,
         output_report=both_target,
         model_name="TestModel",
         dataset_name="TestDataset",
@@ -231,7 +243,7 @@ def test_pipeline_generate_report_format_resolution(
     html_target = tmp_path / "report_explicit.html"
     res3 = AuditPipeline._generate_report(
         metrics=metrics,
-        records=[1] * 100,
+        records=records,
         output_report=html_target,
         model_name="TestModel",
         dataset_name="TestDataset",

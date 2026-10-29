@@ -8,6 +8,8 @@ dependencies (zero third-party HTML parser dependencies).
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 from pathlib import Path
@@ -96,17 +98,58 @@ class ReportReconciler:
                     )
                 )
             else:
-                # Page count sanity check (guards against the 17-page duplication bug)
+                # A detailed report can legitimately exceed eight pages.
                 pages = count_pdf_pages(pdf_path)
-                if pages > 8:
+                if pages < 1:
                     issues.append(
                         ReconciliationIssue(
                             name,
-                            "PAGE_BLOAT",
-                            f"PDF page count exceeds 8 pages ({pages} pages); "
-                            "likely duplicate explainability sections",
+                            "CORRUPT_PDF",
+                            "No PDF page objects found",
                         )
                     )
+
+            context = extract_metrics_and_context_from_html(html_path)
+            if context is None:
+                issues.append(
+                    ReconciliationIssue(
+                        name,
+                        "MISSING_EVIDENCE",
+                        "Lossless evidence is missing or invalid; regenerate from "
+                        "source records or archive this historical report.",
+                    )
+                )
+            else:
+                from bias_aperture.report.generator import HTMLReportGenerator
+
+                if HTMLReportGenerator().generate(context).strip() != html_text.strip():
+                    issues.append(
+                        ReconciliationIssue(
+                            name,
+                            "RENDER_DRIFT",
+                            "Displayed report differs from its evidence/current "
+                            "template.",
+                        )
+                    )
+            sidecar = pdf_path.with_suffix(".pdf.provenance.json")
+            try:
+                identity = json.loads(sidecar.read_text(encoding="utf-8"))
+                if (
+                    identity.get("version") != 1
+                    or identity.get("html_sha256")
+                    != hashlib.sha256(html_path.read_bytes()).hexdigest()
+                    or identity.get("pdf_sha256")
+                    != hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+                ):
+                    raise ValueError("HTML/PDF hashes do not match")
+            except (OSError, ValueError, TypeError, AttributeError) as exc:
+                issues.append(
+                    ReconciliationIssue(
+                        name,
+                        "UNVERIFIED_PDF_PAIR",
+                        f"Cannot verify paired export identity: {exc}",
+                    )
+                )
 
             # 2. Strict R-015 Offline Contract (Zero external network resources)
             external_scripts = re.findall(
@@ -202,78 +245,39 @@ class ReportReconciler:
     ) -> ReconciliationSummary:
         """Self-heal all reports in report_dir: regenerate HTML, re-export PDFs."""
         target_dir = Path(report_dir) if report_dir is not None else Path("report")
-        if predictions_csv is None:
-            default_csv = Path("data/processed/fairface_predictions_val.csv")
-            if default_csv.exists():
-                predictions_csv = default_csv
-
-        from bias_aperture.cli import AuditPipeline
         from bias_aperture.report.generator import HTMLReportGenerator
 
+        if predictions_csv is not None:
+            logger.info(
+                "Healing re-renders retained evidence; use the audit pipeline "
+                "to recompute predictions-file statistics."
+            )
         healed: list[str] = []
+        export_issues: list[ReconciliationIssue] = []
         html_files = sorted(target_dir.glob("*.html"))
-
         for html_path in html_files:
             name = html_path.name
-            logger.info("Healing compliance report: %s", name)
-
-            # Case A: Binary tasks regenerable from live FairFace validation CSV
-            if (
-                predictions_csv
-                and predictions_csv.exists()
-                and name == "audit_report_val_gender.html"
-            ):
-                pipeline = AuditPipeline()
-                pipeline.run(
-                    predictions_file=predictions_csv,
-                    true_label_col="true_gender",
-                    predicted_label_col="predicted_gender",
-                    protected_attr="gender",
-                    output_report=html_path,
-                    model_name="ResNet-34 (FairFace Baseline)",
-                    dataset_name="FairFace Benchmark Dataset",
-                    explain=True,
+            context = cls.extract_metrics_and_context_from_html(html_path)
+            if context is None:
+                logger.warning(
+                    "Refusing legacy report healing for %s: "
+                    "source regeneration required.",
+                    name,
                 )
-                healed.append(name)
-            elif (
-                predictions_csv
-                and predictions_csv.exists()
-                and name == "audit_report_val_race_gender_shap.html"
-            ):
-                pipeline = AuditPipeline()
-                pipeline.run(
-                    predictions_file=predictions_csv,
-                    true_label_col="true_gender",
-                    predicted_label_col="predicted_gender",
-                    protected_attr="race_gender",
-                    race_col="subgroup_race",
-                    gender_col="subgroup_gender",
-                    age_col="subgroup_age",
-                    output_report=html_path,
-                    model_name="FairFace ResNet-34 Multi-Task Classifier",
-                    dataset_name="FairFace Benchmark Dataset",
-                    explain=True,
-                )
-                healed.append(name)
-
-            # Case B: Multi-backbone/multiclass reports (ViT, ResNet-50, MobileNetV2,
-            # race_verified, ...) re-rendered from embedded metrics
-            else:
-                ctx = cls.extract_metrics_and_context_from_html(html_path)
-                if ctx is not None:
-                    generator = HTMLReportGenerator()
-                    generator.save(ctx, html_path)
-                    healed.append(name)
-
-            # Re-export companion PDF
-            pdf_path = html_path.with_suffix(".pdf")
+                continue
             try:
-                _convert_pdf(html_path, pdf_path)
-            except Exception as e:
-                logger.error("Failed to export PDF for %s: %s", name, e)
+                HTMLReportGenerator().save(context, html_path)
+                _convert_pdf(html_path, html_path.with_suffix(".pdf"))
+            except Exception as exc:
+                logger.error("Failed to render/export %s: %s", name, exc)
+                export_issues.append(
+                    ReconciliationIssue(name, "EXPORT_FAILED", str(exc))
+                )
+            else:
+                healed.append(name)
 
         # Run final audit
-        issues = cls.audit_dossiers(report_dir)
+        issues = export_issues + cls.audit_dossiers(target_dir)
         return ReconciliationSummary(
             total_scanned=len(html_files),
             clean_count=len(html_files) - len({i.report_name for i in issues}),

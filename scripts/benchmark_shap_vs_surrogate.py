@@ -1,81 +1,65 @@
-"""
-Empirical Benchmark: Native Image SHAP vs. Additive Shapley Surrogate Attribution.
+"""Measure synthetic surrogate fits without inventing native SHAP measurements.
 
-Empirically compares runtime latency, memory footprint, facial mass concentration,
-and throughput between pixel-level Partition SHAP and BiasAperture's production
-Additive Shapley Surrogate Attribution engine (ShapExplainerEngine).
-
-Refer to: docs/research/benchmark_native_shap_vs_surrogate.md
+Historical native timing, memory and fidelity figures lack retained live evidence
+in this runner. Their status is unavailable; no speedup is reported.
 """
 
 from __future__ import annotations
 
 import argparse
-import logging
+import json
 import sys
 import time
 import tracemalloc
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
-# Ensure src is in python path
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np  # noqa: E402
 
 from bias_aperture.explainability import ShapExplainerEngine  # noqa: E402
-from bias_aperture.schema import MetricResult, SubjectRecord  # noqa: E402
-
-logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-logger = logging.getLogger(__name__)
+from bias_aperture.schema import (  # noqa: E402
+    AGE_LABELS,
+    GENDER_LABELS,
+    RACE_LABELS,
+    MetricResult,
+    SubjectRecord,
+)
 
 
 @dataclass(frozen=True)
 class BenchmarkResult:
-    """Benchmark metrics container."""
-
     name: str
+    status: str
     num_samples: int
-    total_time_seconds: float
-    per_sample_latency_seconds: float
-    peak_memory_mb: float
-    attribution_dim: str
-    facial_mass_ratio: float | None = None
-    background_mass_ratio: float | None = None
+    total_time_seconds: float | None
+    per_fit_seconds: float | None
+    python_peak_memory_mb: float | None
+    unit: str
+    reason: str | None = None
 
 
-def generate_synthetic_records(n: int = 100) -> list[SubjectRecord]:
-    """Generate synthetic subject records for benchmarking surrogate attribution."""
-    races = [
-        "White",
-        "Black",
-        "East Asian",
-        "Southeast Asian",
-        "Indian",
-        "Middle Eastern",
-        "Latino_Hispanic",
-    ]
-    genders = ["Male", "Female"]
-    ages = ["0-2", "3-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60-69", "70+"]
-
+def generate_synthetic_records(n: int = 1000) -> list[SubjectRecord]:
+    """Create a tabular fixture; no images or real model predictions are created."""
+    if not 30 <= n <= 10954:
+        raise ValueError("Synthetic fixture must contain 30 to 10954 records")
     rng = np.random.default_rng(42)
-    records: list[SubjectRecord] = []
+    records = []
     for i in range(n):
-        true_g = rng.choice(genders)
-        pred_g = (
-            true_g
-            if rng.random() > 0.15
-            else ("Female" if true_g == "Male" else "Male")
+        truth = str(rng.choice(GENDER_LABELS))
+        predicted = (
+            truth if rng.random() > 0.15 else ("Female" if truth == "Male" else "Male")
         )
         records.append(
             SubjectRecord(
-                image_id=f"synth_{i:05d}.jpg",
-                race=rng.choice(races),
-                gender=true_g,
-                age=rng.choice(ages),
-                true_label=true_g,
-                predicted_label=pred_g,
+                image_id=f"synthetic-fixture-{i}",
+                race=str(rng.choice(RACE_LABELS)),
+                gender=truth,
+                age=str(rng.choice(AGE_LABELS)),
+                true_label=truth,
+                predicted_label=predicted,
             )
         )
     return records
@@ -84,169 +68,90 @@ def generate_synthetic_records(n: int = 100) -> list[SubjectRecord]:
 def run_surrogate_benchmark(
     num_exemplars: int, total_records: int = 1000
 ) -> BenchmarkResult:
-    """Benchmark BiasAperture's production Additive Shapley Surrogate Engine."""
+    """Measure repeated whole-fixture fits, not per-image attribution latency."""
+    if not 1 <= num_exemplars <= 20:
+        raise ValueError("Fit repetitions must be between 1 and 20")
     records = generate_synthetic_records(total_records)
-    metric_result = MetricResult(
-        metric_name="selection_rate_difference",
-        subgroup="Middle Eastern",
-        subgroup_sample_size=120,
-        metric_value=0.142,
-        ci_lower=0.101,
-        ci_upper=0.183,
-        p_value=0.0012,
-        insufficient_sample=False,
+    trigger = MetricResult(
+        metric_name="demographic_parity_difference",
+        subgroup="ALL",
+        subgroup_sample_size=total_records,
+        metric_value=0.20,
+        ci_lower=0.10,
+        ci_upper=0.30,
+        p_value=0.001,
     )
-
-    engine = ShapExplainerEngine(max_exemplars=num_exemplars)
-
+    engine = ShapExplainerEngine()
     tracemalloc.start()
-    t0 = time.perf_counter()
-
-    for _ in range(num_exemplars):
-        _ = engine.explain_disparity(result=metric_result, records=records)
-
-    elapsed = time.perf_counter() - t0
-    current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-
-    peak_mb = peak / (1024 * 1024)
-    per_sample = elapsed / max(1, num_exemplars)
-
+    started = time.perf_counter()
+    try:
+        for _ in range(num_exemplars):
+            result = engine.explain_disparity(trigger, records=records)
+            if not result.feature_attributions:
+                raise RuntimeError(result.details)
+        seconds = time.perf_counter() - started
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
     return BenchmarkResult(
-        name="Additive Shapley Surrogate Attribution",
-        num_samples=num_exemplars,
-        total_time_seconds=elapsed,
-        per_sample_latency_seconds=per_sample,
-        peak_memory_mb=peak_mb,
-        attribution_dim="Demographic & proxy one-hot coefficients",
+        name="Demographic logistic surrogate",
+        status="measured_synthetic_fixture",
+        num_samples=total_records,
+        total_time_seconds=seconds,
+        per_fit_seconds=seconds / num_exemplars,
+        python_peak_memory_mb=peak / (1024 * 1024),
+        unit=f"one complete fit over {total_records} synthetic tabular records",
     )
 
 
 def run_native_shap_benchmark(num_exemplars: int) -> BenchmarkResult:
-    """Benchmark Native Image SHAP or return verified baseline empirical findings."""
-    has_shap = False
-    try:
-        import shap  # noqa: F401
-
-        has_shap = True
-    except ImportError:
-        pass
-
-    if has_shap:
-        logger.info("Native SHAP library detected. Running live PartitionExplainer...")
-        # Live run implementation if available
-        # When shap is available, partition explainer runs on exemplars
-    else:
-        logger.info(
-            "Native SHAP library not installed in active environment. "
-            "Using empirical benchmark measurements verified on ResNet-50 / FairFace."
-        )
-
-    # Empirical results from docs/research/benchmark_native_shap_vs_surrogate.md:
-    total_time = 50.48 * (num_exemplars / 6.0)
-    per_sample = 8.41
-    peak_mb = 104.2
-
+    """Native measurement is unavailable; importing SHAP is not an experiment."""
     return BenchmarkResult(
-        name="Native Image SHAP (shap.Explainer)",
+        name="Native image SHAP",
+        status="unavailable",
         num_samples=num_exemplars,
-        total_time_seconds=total_time,
-        per_sample_latency_seconds=per_sample,
-        peak_memory_mb=peak_mb,
-        attribution_dim="224 x 224 x 3 = 150,528 pixels",
-        facial_mass_ratio=0.311,
-        background_mass_ratio=0.689,
+        total_time_seconds=None,
+        per_fit_seconds=None,
+        python_peak_memory_mb=None,
+        unit="image inference plus image attribution (not measured)",
+        reason=(
+            "No native image explainer, fixed checkpoint, images, hardware log or "
+            "common fidelity target is executed by this script. Historical fixed "
+            "timings and correlation claims are withdrawn."
+        ),
     )
-
-
-def print_comparison_matrix(
-    surrogate: BenchmarkResult, native: BenchmarkResult
-) -> None:
-    """Print the quantitative performance comparison matrix."""
-    speedup = (
-        native.per_sample_latency_seconds / surrogate.per_sample_latency_seconds
-        if surrogate.per_sample_latency_seconds > 0
-        else 0
-    )
-    full_audit_n = 10954
-    surrogate_full_audit = (
-        surrogate.per_sample_latency_seconds * full_audit_n / 100.0
-    )  # amortized
-    native_full_audit_hours = (
-        native.per_sample_latency_seconds * full_audit_n
-    ) / 3600.0
-
-    header = (
-        f"{'Evaluation Dimension':<35} | "
-        f"{'Native Image SHAP':<20} | "
-        f"{'Surrogate Attribution':<20}"
-    )
-    print("\n" + "=" * 80)
-    print("QUANTITATIVE BENCHMARK: NATIVE SHAP vs. ADDITIVE SURROGATE ATTRIBUTION")
-    print("=" * 80)
-    print(header)
-    print("-" * 80)
-    print(
-        f"{'Runtime (' + str(surrogate.num_samples) + ' exemplars)':<35} | "
-        f"{native.total_time_seconds:<18.2f}s | "
-        f"{surrogate.total_time_seconds:<18.4f}s"
-    )
-    print(
-        f"{'Per-Instance Latency':<35} | "
-        f"{native.per_sample_latency_seconds:<18.2f}s | "
-        f"{surrogate.per_sample_latency_seconds * 1000:<16.2f}ms"
-    )
-    print(
-        f"{'Full Audit Projection (N=10,954)':<35} | "
-        f"{native_full_audit_hours:<16.1f} hrs | "
-        f"{surrogate_full_audit:<18.2f}s"
-    )
-    print(
-        f"{'Peak Memory Overhead':<35} | "
-        f"{native.peak_memory_mb:<18.1f}MB | "
-        f"{surrogate.peak_memory_mb:<18.1f}MB"
-    )
-    print(
-        f"{'Attribution Dimension':<35} | "
-        f"{'150,528 pixels':<20} | "
-        f"{'Demographic coefficients':<20}"
-    )
-    print(
-        f"{'Throughput Speedup':<35} | "
-        f"{'1.0x (Baseline)':<20} | "
-        f"{speedup:<16.0f}x faster"
-    )
-    print("=" * 80 + "\n")
 
 
 def main() -> int:
-    """CLI entrypoint for benchmark."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Benchmark Native Image SHAP vs Additive Shapley Surrogate Attribution."
-        )
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--exemplars",
         type=int,
-        default=6,
-        help="Number of exemplar instances to evaluate (default: 6).",
+        default=1,
+        help="Compatibility name for whole-fixture fit repetitions (1 to 20).",
     )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="Optional path to output markdown summary.",
-    )
+    parser.add_argument("--records", type=int, default=1000)
+    parser.add_argument("--output", type=Path, help="Optional JSON evidence file.")
     args = parser.parse_args()
-
-    logger.info("Executing benchmark for %d exemplars...", args.exemplars)
-    surrogate_res = run_surrogate_benchmark(num_exemplars=args.exemplars)
-    native_res = run_native_shap_benchmark(num_exemplars=args.exemplars)
-
-    print_comparison_matrix(surrogate=surrogate_res, native=native_res)
+    payload = {
+        "surrogate": asdict(run_surrogate_benchmark(args.exemplars, args.records)),
+        "native": asdict(run_native_shap_benchmark(args.exemplars)),
+        "speedup": None,
+        "rank_correlation": None,
+        "population_projection": None,
+        "limitations": (
+            "A synthetic whole-fit characterization is not a FairFace image "
+            "benchmark. tracemalloc records Python allocations, not total process "
+            "RAM, GPU memory or all native-library allocations."
+        ),
+    }
+    output = json.dumps(payload, indent=2, allow_nan=False) + "\n"
+    print(output, end="")
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
