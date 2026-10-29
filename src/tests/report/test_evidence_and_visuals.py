@@ -214,13 +214,10 @@ def test_reconciliation_detects_display_tampering_and_stale_pdf_pair(tmp_path):
         encoding="utf-8",
     )
     assert ReportReconciler.audit_dossiers(tmp_path) == []
-    source.write_text(
-        source.read_text(encoding="utf-8").replace(
-            "Start here: what does this audit tell us?",
-            "Tampered finding",
-        ),
-        encoding="utf-8",
-    )
+    original = source.read_text(encoding="utf-8")
+    tampered = original.replace("How to read this audit", "Tampered finding")
+    assert tampered != original, "The fixture must actually change visible content"
+    source.write_text(tampered, encoding="utf-8")
     kinds = {issue.issue_type for issue in ReportReconciler.audit_dossiers(tmp_path)}
     assert "RENDER_DRIFT" in kinds and "UNVERIFIED_PDF_PAIR" in kinds
 

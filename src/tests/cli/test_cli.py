@@ -254,7 +254,7 @@ def test_cli_end_to_end_renders_targeted_disparity_explainability(
     assert rc == 0
     assert out_report.exists()
     content = out_report.read_text(encoding="utf-8")
-    assert "3. Targeted Disparity Explainability &amp; Proxy Attributions" in content
+    assert "3. Demographic associations with predictions" in content
     assert "Non-Causal Disclaimer" in content
     assert "Bilodeau et al." in content
     assert '<svg class="inline-chart"' in content
@@ -276,4 +276,4 @@ def test_cli_end_to_end_renders_targeted_disparity_explainability(
     )
     assert rc_no == 0
     content_no = out_no_explain.read_text(encoding="utf-8")
-    assert "Targeted Disparity Explainability" not in content_no
+    assert "Demographic associations with predictions" not in content_no

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 METRIC_GLOSSARY: dict[str, dict[str, str]] = {
     "disparate_impact_ratio": {
         "title": "Disparate Impact Ratio (DIR)",
-        "plain_name": "Selection Rate Ratio / 80% Rule",
+        "plain_name": "Lowest / highest positive-prediction rate",
         "plain_question": (
             "Are different groups selected or predicted positively at similar rates?"
         ),
@@ -76,6 +76,103 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
         "regulatory": "EU AI Act Art. 10(3) / NIST AI RMF Measure 2.11",
     },
 }
+
+
+def build_reader_findings(
+    context: ReportContext, headline_evidence: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Give a short entry point while retaining detailed tests elsewhere."""
+    complete = [row for row in headline_evidence if row["complete"]]
+    breaches = [row for row in complete if row["threshold_breached"]]
+    subgroup_breaches = sum(
+        metric.subgroup != "ALL" and metric_status(metric) == "FAIL"
+        for metric in context.metrics
+    )
+    if complete:
+        by_label = {row["label"]: row for row in complete}
+        observations = []
+        if "DPD" in by_label:
+            observations.append(
+                "Positive-prediction rates differ by "
+                f"{by_label['DPD']['value'] * 100:.1f} percentage points across "
+                "cohorts (project tolerance: 10 points)."
+            )
+        if "DIR" in by_label:
+            observations.append(
+                f"The lowest rate is {by_label['DIR']['value'] * 100:.1f}% "
+                "of the highest (tolerance: at least 80%)."
+            )
+        if "EOD" in by_label:
+            observations.append(
+                "The largest conditional error-rate gap is "
+                f"{by_label['EOD']['value'] * 100:.1f} points "
+                "(tolerance: 10 points)."
+            )
+        elif "EOP" in by_label:
+            observations.append(
+                "Correct identification of annotated positive cases differs by "
+                f"{by_label['EOP']['value'] * 100:.1f} percentage points "
+                "(tolerance: 10 points)."
+            )
+        observations.append(
+            "Read prediction-rate differences alongside class composition and "
+            "classification errors before interpreting harm."
+        )
+        summary = " ".join(observations)
+    else:
+        summary = (
+            "No complete global measure is available. Review the supplied subgroup "
+            "evidence and resolve missing estimates, intervals or tests before "
+            "drawing an overall conclusion."
+        )
+    labels = {
+        "DPD": "Positive-prediction rate gap",
+        "EOD": "Conditional error-rate gap",
+        "EOP": "True-positive rate gap",
+        "DIR": "Lowest-to-highest positive-prediction rate ratio",
+    }
+    findings = []
+    for row in headline_evidence:
+        if row["value"] is None:
+            detail = "No supported point estimate is available."
+        elif row["label"] == "DIR":
+            detail = (
+                f"The lowest cohort rate is {row['value'] * 100:.1f}% of the "
+                "highest cohort rate; the project tolerance is at least 80%."
+            )
+        else:
+            detail = (
+                f"{row['value'] * 100:.1f} percentage points; the project "
+                "tolerance is at most 10 percentage points."
+            )
+        findings.append(
+            {
+                "label": row["label"],
+                "title": labels.get(row["label"], row["label"]),
+                "text": detail,
+                "status": row["status"],
+            }
+        )
+    return {
+        "summary": summary,
+        "headline_findings": findings,
+        "global_breach_count": len(breaches),
+        "global_complete_count": len(complete),
+        "subgroup_breach_count": subgroup_breaches,
+        "comparison_note": (
+            "Global results compare the highest and lowest eligible cohort rates. "
+            "Subgroup results compare each cohort with the population mean, so "
+            "they can remain within tolerance while the global spread exceeds it. "
+            "Overall is a comparison, not a demographic cohort. Multiple metric "
+            "flags are not independent counts of people or harms."
+        ),
+        "error_rate_note": (
+            "The error-rate chart and worked example are descriptive counts and "
+            "rates, without individual-rate confidence intervals or significance "
+            "claims. Rates are hidden when their annotated-class denominator is "
+            "below 30. Use the disparity tables for bootstrap intervals and tests."
+        ),
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,6 +302,13 @@ def synthesize_plain_language_narrative(
             "These are associations with predictions, not causes of disparity "
             "or explanations of image pixels."
         )
+        if "gender" in context.provenance.get("task_name", "").lower() and any(
+            raw.lower().startswith("gender_") for raw, _, _ in top
+        ):
+            surrogate += (
+                " Gender association is expected when the task itself predicts "
+                "gender; it does not explain why error rates differ across cohorts."
+            )
     else:
         surrogate = (
             "No demographic surrogate attribution was supplied for this report. "

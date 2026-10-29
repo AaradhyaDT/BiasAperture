@@ -204,7 +204,7 @@ def test_pipeline_retains_attributions_in_generated_report(tmp_path):
     report = tmp_path / "out.html"
     assert main(["-i", str(source), "--backend", "fairlearn", "-o", str(report)]) == 0
     html = report.read_text(encoding="utf-8")
-    assert "Demographic Surrogate Associations" in html
+    assert "Demographic associations with predictions" in html
     assert "race_White" in html
     assert "surrogate log-odds" in html
 

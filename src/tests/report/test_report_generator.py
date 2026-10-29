@@ -57,8 +57,8 @@ def test_html_report_generator_offline_compliance(
     assert "Headline Fairness Metrics" in html_out
     assert "FairFace ResNet-34" in html_out
     assert "Flagged: n &lt; 30 (NFR-003)" in html_out or "n < 30" in html_out
-    assert "Executive Translation • Non-Technical Review" in html_out
-    assert "Disparity Impact" in html_out
+    assert "Findings at a glance" in html_out
+    assert "Global results exceeding tolerance" in html_out
     assert "How to Read These Metrics (In Plain English)" in html_out
     assert "Disparate Impact Ratio (DIR)" in html_out
 
@@ -101,8 +101,10 @@ def test_executive_summary_card3_sources_from_summary_metrics(
     html_out = generator.generate(context)
 
     # Executive Summary Card 3 must display EOD = 0.244 as worst overall headline metric
-    assert "Worst headline metric (Overall)" in html_out
-    assert "EOD = 0.244" in html_out
+    # The summary now reports counts; the actual global result remains explicit
+    # in the evidence table rather than being labelled a demographic cohort.
+    assert "Global results exceeding tolerance" in html_out
+    assert "0.244" in html_out
 
 
 def test_canonical_metric_bar_order(mock_core_four_results: list[MetricResult]) -> None:

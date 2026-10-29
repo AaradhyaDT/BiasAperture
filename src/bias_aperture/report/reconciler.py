@@ -214,8 +214,11 @@ class ReportReconciler:
                     )
                 )
 
-            # Check that Plain-Language Executive Translation is present
-            if "Executive Translation • Non-Technical Review" not in html_text:
+            # Presentation wording may change; the findings section is the contract.
+            if not re.search(
+                r'<(?:section|div)\b[^>]*class="[^"]*\bplain-narrative-card\b',
+                html_text,
+            ):
                 issues.append(
                     ReconciliationIssue(
                         name,

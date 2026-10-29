@@ -3,10 +3,19 @@
 Updated: 29 October 2026. Implementation issue: #86, under report closeout #77.
 
 The current dossier pairs [HTML](../report/audit_report_val_resnet_race.html) with
-[A4 PDF](../report/audit_report_val_resnet_race.pdf). The upgrade retains useful
-report sections and adds a reader flow, annotated-versus-predicted cohort chart,
-interval explanations, and readable detailed statistical tables. SVG graphics,
-text equivalents and all resources are embedded for offline use.
+[A4 PDF](../report/audit_report_val_resnet_race.pdf). Its visual hierarchy builds on
+Tisha's supplied redesign, using system sans-serif type and a findings-first
+reading path. It separates tolerance breaches from statistical significance and
+evidence availability, and explains global comparisons versus cohort-to-mean
+comparisons. It retains the full statistical tables and exact embedded evidence.
+
+Composition and conditional error-rate charts have text equivalents. A worked
+example traces retained confusion counts to the global EOP result. Individual
+error rates are descriptive; no new uncertainty estimates are invented, and a
+conditional denominator below 30 withholds the corresponding rate. The report
+states task polarity, annotation/coverage limits, surrogate interpretation limits,
+and concrete peer-review closure actions. The MobileNet example's unresolved
+historical numbers are not promoted into the current reference.
 
 The reference uses 10,954 unique prediction records, with an exact ID/demographic
 join to the local validation labels. A compact snapshot, confusion table, metrics
@@ -23,13 +32,19 @@ claiming a fresh export. The verifier now propagates failed lint/format checks.
 
 ## Verification
 
-- Full local suite: 207 passed, 4 existing AIF360 conditional-support warnings.
+- Full local suite: 217 passed, including 10 new reader-evidence regression cases;
+  4 existing AIF360 conditional-support warnings remain.
 - Explicit Ruff lint and format checks pass.
-- Deterministic verification and current report reconciliation pass.
-- Desktop and 390-pixel browser checks: zero external requests, no page overflow,
+- Deterministic verification: 80 passed; current report reconciliation passes.
+- Browser checks at 320, 390, 768 and 1,365 pixels, plus enlarged text:
+  zero external requests, no page-wide overflow,
   duplicate IDs, broken accessibility references, unlabelled SVGs or clipped SVG text.
-- A4 PDF inspected across all nine pages; detailed intervals/tests remain legible,
-  charts retain labels, and no page contains only the footer.
+- Wide charts/tables use labelled focusable scroll regions; keyboard table scrolling
+  was checked. These checks do not establish complete accessibility conformance.
+- A4 PDF inspected across all 10 pages, with page numbers. Detailed intervals/tests
+  remain legible, charts retain labels, and no isolated final row, stranded heading
+  or footer-only page remains.
+- Numerical evidence, the locked schema and historical dossiers are unchanged.
 
 The exported PDF identity is recorded by its adjacent `.pdf.provenance.json`;
 the rendering manifest links the numerical evidence to both output files.

@@ -22,12 +22,16 @@ from bias_aperture.report.analysis import (
     _METRIC_SHORT_LABELS,
     _build_executive_summary,
     _build_subgroup_matrix,
+    build_cohort_chart,
+    build_worked_example,
+    metric_evidence,
     metric_status,
 )
 from bias_aperture.report.metadata_registry import ModelMetadataRegistry
 from bias_aperture.report.narrative import (
     METRIC_GLOSSARY,
     PlainLanguageSummary,
+    build_reader_findings,
     synthesize_plain_language_narrative,
 )
 from bias_aperture.schema import MetricResult
@@ -191,32 +195,8 @@ class HTMLReportGenerator:
         plain_summary = synthesize_plain_language_narrative(context, exec_summary)
         resolved_attributions = list(context.attributions or context.explanations)
         global_explanation = context.get_global_explanation()
-        cohort_chart = []
-        for label, counts in sorted(context.cohort_counts.items()):
-            if not all(
-                isinstance(counts.get(k), int) for k in ("n", "tp", "fn", "fp", "tn")
-            ):
-                raise ValueError(f"Incomplete confusion counts for {label}")
-            n = counts["n"]
-            if any(counts[k] < 0 for k in ("n", "tp", "fn", "fp", "tn")) or n != sum(
-                counts[k] for k in ("tp", "fn", "fp", "tn")
-            ):
-                raise ValueError(f"Inconsistent confusion counts for {label}")
-            cohort_chart.append(
-                {
-                    "label": label,
-                    "n": n,
-                    "suppressed": n < 30,
-                    "annotated_count": counts["tp"] + counts["fn"] if n >= 30 else None,
-                    "predicted_count": counts["tp"] + counts["fp"] if n >= 30 else None,
-                    "annotated_rate": (counts["tp"] + counts["fn"]) / n
-                    if n >= 30
-                    else None,
-                    "predicted_rate": (counts["tp"] + counts["fp"]) / n
-                    if n >= 30
-                    else None,
-                }
-            )
+        cohort_chart = build_cohort_chart(context.cohort_counts)
+        headline_evidence = [metric_evidence(metric) for metric in summary_metrics]
 
         return {
             "context": context,
@@ -232,6 +212,9 @@ class HTMLReportGenerator:
             "dataset_limitations": context.dataset_limitations,
             "report_evidence": {"version": 1, "context": asdict(context)},
             "cohort_chart": cohort_chart,
+            "worked_example": build_worked_example(cohort_chart, summary_metrics),
+            "headline_evidence": headline_evidence,
+            "reader_findings": build_reader_findings(context, headline_evidence),
             "metric_status": metric_status,
         }
 

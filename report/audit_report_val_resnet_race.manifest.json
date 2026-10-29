@@ -5,15 +5,15 @@
   "scope": "numerical reference audit; historical checkpoint lineage unverified",
   "outputs": {
     "report/audit_report_val_resnet_race.html": {
-      "sha256": "373fa2be7c84873ee3c932cf9c25d248db326f3a83d14dedb66239adcb257e84",
-      "bytes": 133729
+      "sha256": "42c41565d6be19c04320601dc08db836e929a3bb4ae2dd80b8e5557b6cdc56ee",
+      "bytes": 131325
     },
     "report/audit_report_val_resnet_race.pdf": {
-      "sha256": "5869a07d986fb6f3d3fe56a96bc11c4ef5e79cd4a128c4d2a3c72b4785cd7d94",
-      "bytes": 422224
+      "sha256": "35cf20e531f0966a8cc1df14f9f8e0f3193becf9fd6018e64c1c6c3fafb9cd5c",
+      "bytes": 327581
     },
     "report/audit_report_val_resnet_race.pdf.provenance.json": {
-      "sha256": "113050e76b48c1d4c25ac7412dfdacd23d14f0606cbb999f6f2e830f33192add",
+      "sha256": "0138b94370217f1fc7fa54056d40727e9a4cb03239d6e790b3795e47ed58e82e",
       "bytes": 188
     }
   }

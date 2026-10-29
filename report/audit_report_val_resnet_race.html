@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BiasAperture — Demographic Bias Audit & Compliance Dossier</title>
+    <title>BiasAperture — Demographic fairness audit</title>
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -25,514 +25,177 @@
     </script>
     <style>
         :root {
-            /* 60-30-10 LaTeX palette: 60% canvas/charcoal, 30% navy structure, 10% gem accents */
-            --bg-primary: #f8fafc;
+            --bg-primary: #f6f8fb;
             --bg-card: #ffffff;
             --text-main: #1e293b;
-            --text-muted: #64748b;
+            --text-muted: #475569;
             --border-color: #cbd5e1;
             --structure: #1b365d;
             --brand-blue: #1b365d;
             --accent-teal: #0f766e;
             --accent-green: #166534;
             --accent-red: #991b1b;
-            --accent-amber: #b45309;
+            --accent-amber: #92400e;
             --accent-indigo: #3730a3;
             --tint-green: #ecfdf3;
             --tint-red: #fdf2f2;
-            --tint-amber: #fef9e7;
+            --tint-amber: #fff7e6;
             --tint-indigo: #eef2ff;
             --tint-navy: #f1f5f9;
             --tint-highlight: #fef9c3;
-            --font-stack: "Latin Modern Roman", "CMU Serif", "Computer Modern Roman", "TeX Gyre Termes", "Times New Roman", "Nimbus Roman No9 L", Times, serif;
-            --font-mono: "Latin Modern Mono", "CMU Typewriter Text", "Courier New", Courier, monospace;
+            --font-stack: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            --font-mono: Consolas, "Courier New", monospace;
         }
-
-        body {
-            font-family: var(--font-stack);
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            margin: 0;
-            padding: 2rem;
-            line-height: 1.6;
-            text-rendering: optimizeLegibility;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        header {
-            background-color: var(--bg-card);
-            padding: 2rem;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        h1, h2, h3, h4 {
-            font-family: var(--font-stack);
-            color: var(--structure);
-            font-weight: 700;
-            font-variant: small-caps;
-            letter-spacing: 0.04em;
-        }
-
-        h1 {
-            margin: 0 0 0.5rem 0;
-            font-size: 1.8rem;
-            border-bottom: 1.5px solid var(--structure);
-            padding-bottom: 0.5rem;
-        }
-
-        .meta-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1rem;
-            margin-top: 1rem;
-            font-size: 0.9rem;
-        }
-
-        .meta-item {
-            background: var(--tint-navy);
-            padding: 0.75rem;
-            border-radius: 6px;
-        }
-
-        .meta-label {
-            font-weight: 600;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            display: block;
-            font-variant: small-caps;
-            letter-spacing: 0.05em;
-        }
-
-        .section-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        h2 {
-            border-bottom: 1.5px solid var(--structure);
-            padding-bottom: 0.5rem;
-            margin-top: 0;
-            font-size: 1.3rem;
-        }
-
-        code, pre {
-            font-family: var(--font-mono);
-        }
-
-        /* --- LaTeX booktabs Table Styling --- */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-            border-top: 1.5px solid var(--structure);
-            border-bottom: 1.5px solid var(--structure);
-        }
-
-        th, td {
-            padding: 0.75rem 1rem;
-            text-align: left;
-            vertical-align: top;
-        }
-
-        th {
-            border-top: 1.5px solid var(--structure);
-            border-bottom: 1px solid var(--structure);
-            font-weight: 700;
-            font-variant: small-caps;
-            letter-spacing: 0.03em;
-            color: var(--structure);
-            background: none;
-        }
-
-        td {
-            border-top: 0.5px solid #e2e8f0;
-            border-bottom: 0.5px solid #e2e8f0;
-        }
-
-        tr:last-child td {
-            border-bottom: 1.5px solid var(--structure);
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 0.25rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-
-        .badge-pass {
-            background-color: var(--tint-green);
-            color: var(--accent-green);
-        }
-
-        .badge-warn {
-            background-color: var(--tint-amber);
-            color: var(--accent-amber);
-        }
-
-        .badge-fail {
-            background-color: var(--tint-red);
-            color: var(--accent-red);
-        }
-
-        .badge-guard {
-            background-color: var(--tint-indigo);
-            color: var(--accent-indigo);
-        }
-
-        .regulatory-box {
-            background-color: var(--tint-navy);
-            border-left: 4px solid var(--brand-blue);
-            padding: 1rem;
-            margin: 1rem 0;
-            border-radius: 0 6px 6px 0;
-            font-size: 0.85rem;
-        }
-
-        footer {
-            text-align: center;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 3rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-color);
-        }
-
-        /* --- Executive Summary Strip --- */
-        .exec-summary {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-
-        .exec-stat {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-left: 4px solid var(--brand-blue);
-            border-radius: 6px;
-            padding: 1rem 1.25rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        .exec-stat.exec-stat-alert {
-            border-left-color: var(--accent-red);
-        }
-
-        .exec-stat-value {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: var(--text-main);
-            display: block;
-            line-height: 1.2;
-        }
-
-        .exec-stat-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        /* --- Inline SVG bar charts (offline-contract safe: no external
-           assets, pure inline <svg> emitted by Jinja) --- */
-        .ci-bar-cell {
-            min-width: 220px;
-        }
-
-        .metric-bars-cell {
-            min-width: 200px;
-        }
-
-        svg.inline-chart {
-            display: block;
-        }
-
-        svg.inline-chart text {
-            font-family: var(--font-stack);
-        }
-
-        /* --- Collapsed insufficient-sample summary block --- */
-        details.insufficient-block {
-            margin-top: 1rem;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background-color: #f8fafc;
-        }
-
-        details.insufficient-block summary {
-            cursor: pointer;
-            padding: 0.75rem 1rem;
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            list-style: none;
-        }
-
-        details.insufficient-block summary::-webkit-details-marker {
-            display: none;
-        }
-
-        details.insufficient-block summary::before {
-            content: "▸ ";
-        }
-
-        details.insufficient-block[open] summary::before {
-            content: "▾ ";
-        }
-
-        .insufficient-list {
-            padding: 0 1rem 1rem 1rem;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .insufficient-list span.subgroup-chip {
-            display: inline-block;
-            background: #e2e8f0;
-            border-radius: 4px;
-            padding: 0.15rem 0.5rem;
-            margin: 0.15rem 0.25rem 0.15rem 0;
-        }
-
-        /* --- Plain-Language Executive Translation Card --- */
-        .plain-narrative-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-left: 5px solid var(--brand-blue);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        .plain-narrative-card.verdict-FAIL {
-            border-left-color: var(--accent-red);
-        }
-        .plain-narrative-card.verdict-WARN {
-            border-left-color: var(--accent-amber);
-        }
-        .plain-narrative-card.verdict-PASS {
-            border-left-color: var(--accent-green);
-        }
-        .plain-pillar-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1.25rem;
-            margin-top: 1.25rem;
-        }
-        .plain-pillar {
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 1rem;
-            font-size: 0.88rem;
-        }
-        .plain-pillar-header {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.5rem;
-            font-weight: 700;
-            color: var(--structure);
-            font-size: 0.92rem;
-        }
-        .plain-pillar-num {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--brand-blue);
-            color: #ffffff;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .plain-pillar-text {
-            color: var(--text-main);
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        /* --- Metric Explanations Guide (2x2 Grid) --- */
-        .metric-guide-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1rem;
-            margin: 1rem 0;
-        }
-        .metric-guide-card {
-            background: var(--tint-navy);
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 0.85rem 1rem;
-            font-size: 0.85rem;
-        }
-        .metric-guide-card h4 {
-            margin: 0 0 0.2rem 0;
-            font-size: 0.92rem;
-            color: var(--structure);
-        }
-        .metric-guide-card .metric-plain-name {
-            font-weight: 600;
-            color: var(--accent-teal);
-            font-size: 0.8rem;
-            margin-bottom: 0.35rem;
-            display: block;
-        }
-        .metric-guide-card .metric-desc {
-            margin: 0 0 0.5rem 0;
-            color: var(--text-main);
-            line-height: 1.45;
-        }
-        .metric-guide-card .metric-target {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            border-top: 1px dashed #cbd5e1;
-            padding-top: 0.35rem;
-            display: block;
-        }
-
-        /* --- Print & Headless PDF Compilation Standards --- */
-        @media print {
-            @page {
-                size: A4;
-                margin: 12mm 15mm;
-            }
-            body {
-                padding: 0;
-                background: #ffffff;
-                color: var(--structure);
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .container {
-                max-width: 100%;
-                margin: 0;
-            }
-            header, .section-card, .exec-summary, .scope-card, .plain-narrative-card, .metric-guide-card, .plain-pillar {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            .exec-summary, .scope-card, .plain-narrative-card, .metric-guide-card, .plain-pillar {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            .section-headline {
-                break-before: page !important;
-                page-break-before: always !important;
-            }
-            .section-subgroups {
-                break-before: page !important;
-                page-break-before: always !important;
-            }
-            .section-explainability, .section-governance {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            /* Auto-expand collapsed details blocks so suppressed cohorts and metric guide print fully */
-            details.insufficient-block,
-            details.insufficient-block > *,
-            details.metric-guide-details,
-            details.metric-guide-details > * {
-                display: block !important;
-            }
-            details.insufficient-block summary,
-            details.metric-guide-details summary {
-                font-weight: 700;
-                margin-bottom: 0.5rem;
-            }
-            details.insufficient-block summary::before,
-            details.metric-guide-details summary::before {
-                content: "▼ " !important;
-            }
-            table {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            tr {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-                page-break-after: auto;
-            }
-            thead {
-                display: table-header-group;
-            }
-        }
-            a { color: var(--accent-teal); text-decoration-thickness: 0.5px; text-underline-offset: 2px; }
-
-        mark { background-color: var(--tint-highlight); color: inherit; padding: 0 0.15em; }
-
-
-        .reader-visual { margin: 0.8rem 0; }
+        * { box-sizing: border-box; }
+        html { scroll-padding-top: 1rem; }
+        body { font-family: var(--font-stack); background: var(--bg-primary); color: var(--text-main); margin: 0; padding: 2rem; line-height: 1.6; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header, .section-card, .plain-narrative-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.75rem; margin-bottom: 1.5rem; }
+        header { border-top: 4px solid var(--structure); }
+        h1, h2, h3, h4 { font-family: var(--font-stack); color: var(--structure); line-height: 1.3; letter-spacing: normal; font-variant: normal; }
+        h1 { margin: 0 0 0.6rem; font-size: 1.9rem; }
+        h2 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem; margin-top: 0; font-size: 1.35rem; }
+        h3 { font-size: 1.05rem; }
+        h4 { font-size: 1rem; }
+        p { margin: 0.6rem 0 0.9rem; }
+        p, li { overflow-wrap: anywhere; }
+        li + li { margin-top: 0.4rem; }
+        a { color: var(--accent-teal); text-underline-offset: 3px; }
+        a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--structure); outline-offset: 4px; }
+        code, pre { font-family: var(--font-mono); }
+        code { background: var(--tint-navy); padding: 0.1rem 0.25rem; overflow-wrap: anywhere; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.2rem; margin-top: 1.2rem; font-size: 0.88rem; }
+        .meta-item { min-width: 0; }
+        .meta-item strong { font-weight: 600; overflow-wrap: anywhere; }
+        .meta-label { color: var(--text-muted); font-size: 0.78rem; display: block; margin-bottom: 0.2rem; }
+        .scope-card, .reader-key, .regulatory-box { background: var(--tint-navy); border-left: 3px solid var(--structure); padding: 0.85rem 1rem; margin: 1rem 0; font-size: 0.88rem; }
+        .scope-card { margin-bottom: 1.5rem; }
+        .plain-narrative-card { border-top: 4px solid var(--structure); }
+        .plain-narrative-card.verdict-FAIL { border-top-color: var(--accent-red); }
+        .plain-narrative-card.verdict-WARN { border-top-color: var(--accent-amber); }
+        .plain-narrative-card.verdict-PASS { border-top-color: var(--accent-green); }
+        .verdict-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .verdict-heading h2 { border: 0; margin: 0 0 0.75rem; }
+        .eyebrow { display: block; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .finding-lead { font-size: 1.05rem; line-height: 1.55; max-width: 80ch; }
+        .plain-pillar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        .plain-pillar { background: var(--tint-navy); border-radius: 5px; padding: 0.9rem; font-size: 0.88rem; }
+        .plain-pillar-header { color: var(--structure); font-weight: 700; margin-bottom: 0.4rem; }
+        .plain-pillar-text { margin: 0; }
+        .plain-pillar-num { display: none; }
+        .exec-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; }
+        .exec-stat { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.8rem; min-width: 0; }
+        .exec-stat-value { display: block; font-size: 1.5rem; font-weight: 700; color: var(--structure); line-height: 1.25; }
+        .exec-stat-label { font-size: 0.8rem; display: block; margin-top: 0.3rem; }
+        .badge { display: inline-block; padding: 0.2rem 0.45rem; border-radius: 4px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+        .badge-pass { background: var(--tint-green); color: var(--accent-green); }
+        .badge-warn { background: var(--tint-amber); color: var(--accent-amber); }
+        .badge-fail { background: var(--tint-red); color: var(--accent-red); }
+        .badge-guard { background: var(--tint-indigo); color: var(--accent-indigo); }
+        table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+        caption { text-align: left; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        th, td { padding: 0.65rem 0.5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        thead th { background: var(--tint-navy); border-top: 1px solid var(--structure); border-bottom: 1px solid var(--structure); color: var(--structure); }
+        tbody th { color: var(--structure); font-weight: 600; }
+        .table-wrapper { max-width: 100%; overflow: auto; container-type: inline-size; }
+        .table-wrapper:focus-visible { outline-offset: -3px; }
+        .table-wrapper tbody th { position: sticky; inset-inline-start: 0; background: white; z-index: 1; }
+        .table-wrapper thead { position: sticky; inset-block-start: 0; z-index: 2; }
+        .table-hint, .evidence-note { font-size: 0.82rem; color: var(--text-muted); }
+        .reader-visual { margin: 0.8rem 0; max-width: 100%; overflow: auto; }
         .reader-visual svg { width: 100%; height: auto; display: block; }
-        .reader-visual figcaption, table caption { text-align: left; font-size: 0.82rem; line-height: 1.45; color: #475569; margin: 0.4rem 0; }
-        .cohort-counts-table { font-size: 0.8rem; }
-        .cohort-evidence { margin: 1rem 0; break-inside: avoid; }
-        .cohort-evidence h3 { margin-bottom: 0.3rem; }
-        .cohort-evidence table { font-size: 0.78rem; }
-        .cohort-evidence th, .cohort-evidence td { padding: 0.45rem 0.35rem; overflow-wrap: normal; }
-        .cohort-evidence td { white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .cohort-evidence .badge { white-space: nowrap; }
-        .cohort-evidence .evidence-note { font-size: 0.8rem; color: #475569; line-height: 1.4; }
-        .section-headline th, .section-headline td { padding: 0.5rem 0.4rem; }
-        .section-headline .inline-chart { max-width: 170px; height: auto; }
-        .reader-key { line-height: 1.55; font-size: 0.85rem; border-left: 3px solid #1b365d; padding: 0.7rem 1rem; background: #f8fafc; }
-        @media print {
-            html { font-size: 14px; }
-            body { line-height: 1.4; }
-            header { padding: 1.15rem; margin-bottom: 1rem; }
+        svg text { font-family: var(--font-stack); }
+        .reader-visual figcaption { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.5rem; }
+        .chart-scroll { max-width: 100%; overflow: auto; }
+        .cohort-evidence { margin: 1.2rem 0; }
+        .cohort-evidence h3 { margin: 0.4rem 0; }
+        .cohort-evidence table { font-size: 0.8rem; }
+        .cohort-evidence td { white-space: nowrap; }
+        .cohort-evidence .evidence-note { margin: 0.4rem 0; }
+        .inline-chart { max-width: 100%; height: auto; display: block; }
+        .ci-bar-cell { min-width: 180px; }
+        .interval-note { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem; }
+        .metric-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+        .metric-guide-card { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.9rem; font-size: 0.85rem; }
+        .metric-guide-card h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+        .metric-plain-name { font-weight: 600; color: var(--structure); }
+        .metric-desc { margin: 0.5rem 0; }
+        .metric-target { display: block; color: var(--text-muted); font-size: 0.82rem; }
+        details { border: 1px solid var(--border-color); border-radius: 5px; margin: 1rem 0; }
+        summary { padding: 0.75rem 1rem; cursor: pointer; color: var(--structure); font-weight: 600; }
+        .insufficient-list { padding: 0 1rem 1rem; }
+        .subgroup-chip { display: inline-block; margin: 0.3rem; }
+        .audit-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; padding-left: 0; list-style: none; }
+        .audit-steps li { background: var(--tint-navy); border: 1px solid var(--border-color); padding: 0.7rem; font-size: 0.85rem; margin: 0; }
+        .audit-steps strong { display: block; color: var(--structure); }
+        .worked-example { border-left: 3px solid var(--accent-teal); background: #f0fdfa; padding: 0.8rem 1rem; font-size: 0.9rem; margin: 1rem 0; }
+        .worked-example h3 { margin: 0 0 0.4rem; }
+        .worked-example p:last-child { margin-bottom: 0; }
+        .report-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin-top: 1rem; }
+        .technical-note { color: var(--text-muted); font-size: 0.85rem; }
+        .closure-list { padding-left: 1.2rem; }
+        footer { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.8rem; padding-top: 0.7rem; margin-top: 1.2rem; }
+        @media screen and (max-width: 700px) {
+            body { padding: 0.65rem; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; }
             h1 { font-size: 1.55rem; }
-            .section-card { padding: 1rem; margin-bottom: 1rem; }
-            .meta-grid { gap: 0.5rem; grid-template-columns: 1fr 1fr; }
-            .meta-item { padding: 0.5rem; }
-            .section-headline, .section-subgroups { break-before: auto !important; page-break-before: auto !important; }
-            .section-headline { break-inside: avoid; }
-            .metric-guide-card { padding: 0.65rem; }
-            .metric-guide-card .metric-target { font-family: var(--font-stack); }
-            .reader-visual { break-inside: avoid; }
-            .section-subgroups { break-inside: auto; }
-            .section-reader { break-inside: avoid; }
-            .section-composition { break-inside: avoid; }
-            .cohort-evidence { break-inside: avoid; }
-            .cohort-evidence table { font-size: 12px; }
-            .section-explainability { break-inside: auto !important; page-break-inside: auto !important; }
-            .section-explainability table { margin-top: 0.6rem !important; }
-            .section-explainability td, .section-explainability th { padding: 0.35rem 0.5rem; }
-            footer { margin-top: 0.6rem; padding-top: 0.4rem; break-inside: avoid; }
-            footer p { margin: 0; }
+            h2 { font-size: 1.2rem; }
+            .meta-grid, .exec-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .plain-pillar-grid, .metric-guide-grid, .audit-steps { grid-template-columns: 1fr; }
+            .reader-visual svg { min-width: 660px; }
+            .table-hint { display: block; }
+            .verdict-heading { flex-wrap: wrap; }
         }
-        @media (max-width: 700px) {
-            body { padding: 0.75rem; }
-            header, .section-card { padding: 1rem; }
-            .section-card { overflow-x: auto; }
-            .reader-visual { overflow-x: auto; }
-            .reader-visual svg { min-width: 620px; }
-            .cohort-evidence { overflow-x: auto; }
+        @media screen and (max-width: 360px) {
+            .meta-grid { grid-template-columns: 1fr; }
+        }
+        @media print {
+            @page { size: A4; margin: 13mm 13mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt "Segoe UI", Arial, sans-serif; color: #475569; } }
+            html { font-size: 14px; }
+            body { background: white; padding: 0; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .container { max-width: none; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
+            header { break-inside: avoid; }
+            h1 { font-size: 1.5rem; }
+            h2 { font-size: 1.2rem; break-after: avoid; }
+            h3, h4, caption { break-after: avoid; }
+            p { orphans: 3; widows: 3; }
+            .meta-grid { gap: 0.6rem 1rem; font-size: 0.82rem; }
+            .plain-narrative-card, .section-reader, .section-composition, .section-errors, .section-closure { break-inside: avoid; }
+            .section-headline { break-before: page; }
+            .plain-pillar-grid { gap: 0.6rem; }
+            .plain-pillar { padding: 0.6rem; font-size: 0.82rem; }
+            .exec-summary { gap: 0.5rem; }
+            .exec-stat { padding: 0.6rem; }
+            .exec-stat-value { font-size: 1.3rem; }
+            .scope-card { margin: 0.6rem 0 1rem; padding: 0.6rem 0.8rem; }
+            .reader-visual, .cohort-evidence, .worked-example, .metric-guide-card { break-inside: avoid; }
+            .reader-visual svg { min-width: 0; }
+            table { break-inside: auto; font-size: 0.8rem; }
+            .section-headline table, .cohort-evidence table { break-inside: avoid; }
+            th, td { padding: 0.45rem 0.35rem; }
+            tr { break-inside: avoid; }
+            thead { display: table-header-group; }
+            .cohort-evidence table { font-size: 12px; }
+            .table-wrapper, .chart-scroll { overflow: visible; }
+            .table-wrapper thead, .table-wrapper tbody th { position: static; }
+            .table-hint, .report-nav { display: none; }
+            details, details > * { display: block !important; }
+            summary { padding: 0.6rem; }
+            .metric-guide-grid { gap: 0.5rem; }
+            .metric-guide-details { break-inside: avoid; }
+            .metric-guide-card { padding: 0.6rem; }
+            .section-explainability td, .section-explainability th { padding: 0.3rem 0.5rem; }
+            footer { break-inside: avoid; }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>BiasAperture — Demographic Fairness Audit Dossier</h1>
-            <p style="color: var(--text-muted); margin: 0;">Diagnostic Demographic Bias Evaluation & Regulatory Traceability Report</p>
+            <h1>BiasAperture demographic fairness audit</h1>
+            <p style="color: var(--text-muted); margin: 0;">Demographic bias audit · findings, evidence and review actions</p>
             <div class="meta-grid">
                 <div class="meta-item">
                     <span class="meta-label">Audited Model</span>
@@ -556,62 +219,50 @@
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">Baseline comparison</span>
-                    <strong>Group vs Global Mean (T2) / Pairwise Extremes (T1)</strong>
+                    <strong>Global: highest vs lowest cohort; subgroup: cohort vs population mean</strong>
                 </div>
             </div>
         </header>
 
-        <!-- Diagnostic Scope & Boundary Assertion -->
-        <div class="scope-card" style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--brand-blue); border-radius: 6px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--text-main); line-height: 1.5;">
-            <strong style="color: #1e293b; display: block; margin-bottom: 0.25rem;">Diagnostic Scope & Non-Intervention Guarantee:</strong>
-            BiasAperture is engineered exclusively as an external diagnostic auditing, statistical significance testing, and regulatory traceability platform. It does <strong>not</strong> perform model retraining, in-processing debiasing, or synthetic image generation. In adherence to statistical integrity safeguards (NFR-003), demographic subgroups with fewer than 30 samples (<em>n &lt; 30</em>) have point estimates suppressed to prevent unreliable compliance claims.
-        </div>
 
-        <!-- 0. Executive Summary Strip -->
+        <section class="plain-narrative-card verdict-FAIL" aria-labelledby="findings-title">
+            <span class="eyebrow">Findings at a glance</span>
+            <div class="verdict-heading">
+                <h2 id="findings-title">Demographic Disparity Flagged: Diagnostic Review Required</h2>
+                <span class="badge badge-fail">FAIL · diagnostic status</span>
+            </div>
+            <p class="finding-lead">Positive-prediction rates differ by 19.2 percentage points across cohorts (project tolerance: 10 points). The lowest rate is 71.3% of the highest (tolerance: at least 80%). The largest conditional error-rate gap is 5.3 points (tolerance: 10 points). Read prediction-rate differences alongside class composition and classification errors before interpreting harm.</p>
+            <div class="exec-summary" aria-label="Audit coverage and findings">
+                <div class="exec-stat"><span class="exec-stat-value">2 / 4</span><span class="exec-stat-label">Global results exceeding tolerance</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">7</span><span class="exec-stat-label">Cohorts evaluated in this dossier</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">1</span><span class="exec-stat-label">Cohorts flagged against the mean</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">0</span><span class="exec-stat-label">Cohorts suppressed in this comparison</span></div>
+            </div>
+            <p class="technical-note">Model identity: historical label only; checkpoint lineage unverified.</p>
+            <nav class="report-nav" aria-label="Report reading path"><a href="#composition-title">Class composition</a><a href="#errors-title">Classification errors</a><a href="#headline-title">Metric evidence</a><a href="#closure-title">Review actions</a></nav>
+        </section>
+
+        <aside class="scope-card" aria-label="Diagnostic scope">
+            <strong>Diagnostic scope.</strong> Findings require contextual review; they do not establish discrimination or legal compliance. No model retraining, weight changes or synthetic images. Unsupported results are withheld.
+        </aside>
         <section class="section-card section-reader" aria-labelledby="reader-guide-title">
-            <h2 id="reader-guide-title">Start here: what does this audit tell us?</h2>
-            <p>The audit compares model predictions across demographic cohorts. The positive class is <strong>Male</strong>. A positive label describes the task; it does not automatically mean a benefit.</p>
+            <h2 id="reader-guide-title">How to read this audit</h2>
+            <p>The task is <strong>perceived gender classification</strong>. Positive means <strong>Male</strong>; negative means <strong>Female</strong>. A positive label is a task category, not automatically a benefit. These are benchmark annotations, not self-reported identities.</p>
 
-<figure class="reader-visual">
-  <svg viewBox="0 0 780 88" role="img" aria-labelledby="audit-flow-title audit-flow-description">
-    <title id="audit-flow-title">How this audit reaches a finding</title>
-    <desc id="audit-flow-description">Check records, compare cohorts, quantify uncertainty, then interpret the result. Each arrow describes a processing step, not proof of legal compliance.</desc>
+<ol class="audit-steps" aria-label="How this audit reaches a finding">
+  <li><strong>1. Check records</strong>Labels, IDs and sample size</li>
+  <li><strong>2. Compare cohorts</strong>Prediction and error rates</li>
+  <li><strong>3. Check uncertainty</strong>Intervals and reported tests</li>
+  <li><strong>4. Interpret</strong>Task, context and limits</li>
+</ol>
 
-
-    <rect x="0" y="5" width="185" height="66" rx="5" fill="#f1f5f9" stroke="#1b365d"/>
-    <text x="10" y="29" font-size="15" font-weight="bold" fill="#1b365d">1. Check records</text>
-    <text x="10" y="51" font-size="12" fill="#334155">Labels, IDs and sample size</text>
-    <path d="M 187 38 h 9 l -4 -4 m 4 4 l -4 4" fill="none" stroke="#334155"/>
-
-
-    <rect x="198" y="5" width="185" height="66" rx="5" fill="#f1f5f9" stroke="#1b365d"/>
-    <text x="208" y="29" font-size="15" font-weight="bold" fill="#1b365d">2. Compare cohorts</text>
-    <text x="208" y="51" font-size="12" fill="#334155">Prediction and error rates</text>
-    <path d="M 385 38 h 9 l -4 -4 m 4 4 l -4 4" fill="none" stroke="#334155"/>
-
-
-    <rect x="396" y="5" width="185" height="66" rx="5" fill="#f1f5f9" stroke="#1b365d"/>
-    <text x="406" y="29" font-size="15" font-weight="bold" fill="#1b365d">3. Check uncertainty</text>
-    <text x="406" y="51" font-size="12" fill="#334155">Intervals and reported tests</text>
-    <path d="M 583 38 h 9 l -4 -4 m 4 4 l -4 4" fill="none" stroke="#334155"/>
-
-
-    <rect x="594" y="5" width="185" height="66" rx="5" fill="#f1f5f9" stroke="#1b365d"/>
-    <text x="604" y="29" font-size="15" font-weight="bold" fill="#1b365d">4. Interpret</text>
-    <text x="604" y="51" font-size="12" fill="#334155">Task, context and limits</text>
-
-
-  </svg>
-  <figcaption>Follow the evidence from records to interpretation. A diagnostic flag calls for review; it is not a determination of discrimination or legal compliance.</figcaption>
-</figure>
-
-            <p class="reader-key"><strong>Read the evidence, not just the badge.</strong> FAIL = a complete result exceeds the project tolerance and is significant. WARN = a significant result within tolerance, or a threshold breach without significant evidence. PASS = complete evidence within tolerance without a significant test result. GUARD = suppressed or missing evidence. A dot is the estimate; the line shows its 95% bootstrap interval. The dashed line is a project tolerance, not a statutory safe limit.</p>
+            <p class="reader-key"><strong>Three separate questions:</strong> Is the estimate supported? Does it exceed the project tolerance? Is its reported test significant? FAIL = complete evidence with both a tolerance breach and p &lt; 0.05. WARN = only one of those conditions. PASS = complete evidence with neither. GUARD = suppressed or missing evidence. These are diagnostic statuses.</p>
         </section>
         <section class="section-card section-composition" aria-labelledby="composition-title">
-
             <h2 id="composition-title">First compare class composition with predictions</h2>
 
-<figure class="reader-visual">
+
+<figure class="reader-visual" tabindex="0" role="region" aria-label="Cohort composition chart; scroll horizontally on a narrow screen">
   <svg viewBox="0 0 780 473" role="img" aria-labelledby="cohort-rate-title cohort-rate-description">
     <title id="cohort-rate-title">Annotated and predicted Male proportions by cohort</title>
     <desc id="cohort-rate-description">Outlined bars show annotated positives. Solid bars show predicted positives on the same zero to one hundred percent axis. The accompanying table lists exact counts and percentages. Different annotation proportions can produce different prediction rates even without classification errors.</desc>
@@ -710,115 +361,477 @@
   </svg>
   <figcaption>Read each pair together: the outline shows the class composition; the solid bar shows the model's output. Differences between cohorts need error-rate analysis before being interpreted as model error or harm. These are descriptive proportions, not uncertainty estimates.</figcaption>
 </figure>
+<div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
 <table class="cohort-counts-table">
   <caption>Text equivalent of the cohort composition chart</caption>
   <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated Male</th><th scope="col">Predicted Male</th></tr></thead>
   <tbody><tr><th scope="row">Black</th><td>1556</td><td>799/1556 (51.3%)</td><td>777/1556 (49.9%)</td></tr><tr><th scope="row">East Asian</th><td>1550</td><td>777/1550 (50.1%)</td><td>788/1550 (50.8%)</td></tr><tr><th scope="row">Indian</th><td>1516</td><td>753/1516 (49.7%)</td><td>745/1516 (49.1%)</td></tr><tr><th scope="row">Latino_Hispanic</th><td>1623</td><td>793/1623 (48.9%)</td><td>775/1623 (47.8%)</td></tr><tr><th scope="row">Middle Eastern</th><td>1209</td><td>813/1209 (67.2%)</td><td>810/1209 (67.0%)</td></tr><tr><th scope="row">Southeast Asian</th><td>1415</td><td>735/1415 (51.9%)</td><td>725/1415 (51.2%)</td></tr><tr><th scope="row">White</th><td>2085</td><td>1122/2085 (53.8%)</td><td>1134/2085 (54.4%)</td></tr></tbody>
 </table>
+</div>
 
 
         </section>
+        <section class="section-card section-errors" aria-labelledby="errors-title">
+            <h2 id="errors-title">Where does the classifier make mistakes?</h2>
 
-        <div class="exec-summary">
-            <div class="exec-stat exec-stat-alert">
-                <span class="exec-stat-value">1 / 7</span>
-                <span class="exec-stat-label">Subgroups breaching tolerance (p &lt; 0.05)</span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">
-
-                        Middle Eastern
-
-                </span>
-                <span class="exec-stat-label">
-
-                        Worst disparity cohort (2 metric breaches)
-
-                </span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">
-
-                        DIR = 0.713
-
-                </span>
-                <span class="exec-stat-label">
-
-                        Worst headline metric (Overall)
-
-                </span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">0</span>
-                <span class="exec-stat-label">Subgroups flagged n &lt; 30 (NFR-003)</span>
-            </div>
-        </div>
+            <p>A false negative misses an annotated Male case. A false positive assigns that label to an annotated Female case. Read the two rates with their separate denominators.</p>
 
 
-        <!-- Plain-Language Executive Summary (For Non-Technical Reviewers) -->
-        <div class="plain-narrative-card verdict-FAIL">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
-                <div>
-                    <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">
-                        Executive Translation • Non-Technical Review
-                    </span>
-                    <h2 style="border-bottom: none; margin: 0.25rem 0 0 0; font-size: 1.35rem;">
-                        Demographic Disparity Flagged: Diagnostic Review Required
-                    </h2>
-                </div>
-                <div>
-                    <span class="badge badge-fail" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
-                        FAIL
-                    </span>
-                </div>
-            </div>
-            <p style="font-size: 0.92rem; color: var(--text-main); line-height: 1.6; margin: 0 0 1rem 0;">
-                For Retained FairFace baseline predictions (historical ResNet-34 label) (N=10954), 32 metric results have a point estimate, interval and test; 0 are suppressed or incomplete. 16 reported tests have p &lt; 0.05 and 4 estimates exceed project tolerances. At least one complete result exceeds the project tolerance and is statistically significant under its reported test. Global and subgroup results are different comparisons and are not independent counts of affected people.
-            </p>
 
-            <div class="plain-pillar-grid">
-                <!-- Pillar 1: Disparity Impact -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">1</span>
-                        <span>Disparity Impact</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        The global DIR is 0.713: the lowest cohort positive prediction rate is 71.3% of the highest cohort rate. This cross-group ratio does not identify a single worst cohort.
-                    </p>
-                </div>
 
-                <!-- Pillar 2: Proxy Drivers -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">2</span>
-                        <span>Underlying Drivers</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        The demographic logistic surrogate Shapley attribution ranks Gender (Male), Gender (Female), Age (10-19) highest by mean absolute contribution to surrogate log-odds. These are associations with predictions, not causes of disparity or explanations of image pixels.
-                    </p>
-                </div>
 
-                <!-- Pillar 3: Sample Reliability -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">3</span>
-                        <span>Sample Reliability</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        All evaluated demographic cohorts met or exceeded the n ≥ 30 size floor. This floor alone does not ensure reliable estimates. Conditional support, confidence intervals and available tests must also be checked.
-                    </p>
-                </div>
-            </div>
-        </div>
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<figure class="reader-visual" tabindex="0" role="region" aria-label="Classification error chart; scroll horizontally on a narrow screen">
+  <svg viewBox="0 0 780 374" role="img" aria-labelledby="error-rate-title error-rate-description">
+    <title id="error-rate-title">Missed-positive and false-positive rates by cohort</title>
+    <desc id="error-rate-description">Outlined navy bars show false negatives among annotated positives. Solid teal bars show false positives among annotated negatives. The shared axis starts at zero and ends at 10 percent. Rates with fewer than thirty cases in their denominator are withheld. Exact counts and rates follow in the table.</desc>
+    <rect x="185" y="7" width="18" height="10" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="211" y="17" font-size="12" fill="#1b365d">Missed positives (FN rate)</text>
+    <rect x="440" y="7" width="18" height="10" fill="#0f766e"/>
+    <text x="466" y="17" font-size="12" fill="#0f766e">False positives (FP rate)</text>
+
+    <line x1="185" y1="29" x2="185" y2="324" stroke="#e2e8f0"/>
+    <text x="185" y="343" text-anchor="middle" font-size="12" fill="#475569">0%</text>
+
+    <line x1="415.0" y1="29" x2="415.0" y2="324" stroke="#e2e8f0"/>
+    <text x="415.0" y="343" text-anchor="middle" font-size="12" fill="#475569">5%</text>
+
+    <line x1="645" y1="29" x2="645" y2="324" stroke="#e2e8f0"/>
+    <text x="645" y="343" text-anchor="middle" font-size="12" fill="#475569">10%</text>
+
+
+
+    <text x="8" y="53" font-size="13" fill="#1e293b">Black</text>
+
+    <rect x="185" y="36" width="339.6745932415519" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="46" font-size="12" fill="#1b365d">7.38% FN</text>
+
+
+    <rect x="185" y="53" width="224.8348745046235" height="11" fill="#0f766e"/>
+    <text x="660" y="63" font-size="12" fill="#0f766e">4.89% FP</text>
+
+
+
+    <text x="8" y="95" font-size="13" fill="#1e293b">East Asian</text>
+
+    <rect x="185" y="78" width="100.64350064350063" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="88" font-size="12" fill="#1b365d">2.19% FN</text>
+
+
+    <rect x="185" y="95" width="166.62354463130657" height="11" fill="#0f766e"/>
+    <text x="660" y="105" font-size="12" fill="#0f766e">3.62% FP</text>
+
+
+
+    <text x="8" y="137" font-size="13" fill="#1e293b">Indian</text>
+
+    <rect x="185" y="120" width="164.9402390438247" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="130" font-size="12" fill="#1b365d">3.59% FN</text>
+
+
+    <rect x="185" y="137" width="114.54783748361729" height="11" fill="#0f766e"/>
+    <text x="660" y="147" font-size="12" fill="#0f766e">2.49% FP</text>
+
+
+
+    <text x="8" y="179" font-size="13" fill="#1e293b">Latino_Hispanic</text>
+
+    <rect x="185" y="162" width="290.03783102143757" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="172" font-size="12" fill="#1b365d">6.31% FN</text>
+
+
+    <rect x="185" y="179" width="177.34939759036146" height="11" fill="#0f766e"/>
+    <text x="660" y="189" font-size="12" fill="#0f766e">3.86% FP</text>
+
+
+
+    <text x="8" y="221" font-size="13" fill="#1e293b">Middle Eastern</text>
+
+    <rect x="185" y="204" width="135.79335793357933" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="214" font-size="12" fill="#1b365d">2.95% FN</text>
+
+
+    <rect x="185" y="221" width="243.93939393939394" height="11" fill="#0f766e"/>
+    <text x="660" y="231" font-size="12" fill="#0f766e">5.30% FP</text>
+
+
+
+    <text x="8" y="263" font-size="13" fill="#1e293b">Southeast Asian</text>
+
+    <rect x="185" y="246" width="181.49659863945575" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="256" font-size="12" fill="#1b365d">3.95% FN</text>
+
+
+    <rect x="185" y="263" width="128.52941176470588" height="11" fill="#0f766e"/>
+    <text x="660" y="273" font-size="12" fill="#0f766e">2.79% FP</text>
+
+
+
+    <text x="8" y="305" font-size="13" fill="#1e293b">White</text>
+
+    <rect x="185" y="288" width="94.29590017825312" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="298" font-size="12" fill="#1b365d">2.05% FN</text>
+
+
+    <rect x="185" y="305" width="167.18587746625127" height="11" fill="#0f766e"/>
+    <text x="660" y="315" font-size="12" fill="#0f766e">3.63% FP</text>
+
+
+    <text x="415" y="366" text-anchor="middle" font-size="12" fill="#475569">Error rate (shared 0–10% scale; see separate denominators)</text>
+  </svg>
+  <figcaption>These are descriptive error rates, not disparity estimates or significance flags. Rates with an annotated-class denominator below 30 are withheld. Outline and fill identify the error type; colour does not imply failure. Cross-cohort disparity intervals and tests appear below.</figcaption>
+</figure>
+<div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
+<table class="error-counts-table">
+  <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
+  <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
+  <tbody><tr>
+    <th scope="row">Black</th>
+    <td>59 / 799 (7.38%)</td>
+    <td>37 / 757 (4.89%)</td>
+  </tr><tr>
+    <th scope="row">East Asian</th>
+    <td>17 / 777 (2.19%)</td>
+    <td>28 / 773 (3.62%)</td>
+  </tr><tr>
+    <th scope="row">Indian</th>
+    <td>27 / 753 (3.59%)</td>
+    <td>19 / 763 (2.49%)</td>
+  </tr><tr>
+    <th scope="row">Latino_Hispanic</th>
+    <td>50 / 793 (6.31%)</td>
+    <td>32 / 830 (3.86%)</td>
+  </tr><tr>
+    <th scope="row">Middle Eastern</th>
+    <td>24 / 813 (2.95%)</td>
+    <td>21 / 396 (5.30%)</td>
+  </tr><tr>
+    <th scope="row">Southeast Asian</th>
+    <td>29 / 735 (3.95%)</td>
+    <td>19 / 680 (2.79%)</td>
+  </tr><tr>
+    <th scope="row">White</th>
+    <td>23 / 1122 (2.05%)</td>
+    <td>35 / 963 (3.63%)</td>
+  </tr></tbody>
+</table>
+</div>
+
+            <aside class="worked-example"><h3>A worked example: Black</h3><p>In Black, 59 / (740 + 59) = 7.38% of annotated positive cases were predicted negative. Among annotated negatives, 37 / (720 + 37) = 4.89% were predicted positive. Across these cohorts, missed-positive rates range from 2.05% (White) to 7.38% (Black). Their 5.33-point gap matches global EOP 0.053343; its uncertainty and test appear below.</p></aside>
+
+        </section>
 
         <!-- 1. Executive Summary & Core Four Headline Metrics -->
         <div class="section-card section-headline">
-            <h2>1. Headline Fairness Metrics (Core Four Across Eligible Cohorts)</h2>
+            <h2 id="headline-title">1. Headline Fairness Metrics (Core Four Across Eligible Cohorts)</h2>
+            <p class="reader-key">Global results compare the highest and lowest eligible cohort rates. Subgroup results compare each cohort with the population mean, so they can remain within tolerance while the global spread exceeds it. Overall is a comparison, not a demographic cohort. Multiple metric flags are not independent counts of people or harms.</p>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
                 Summary metrics evaluating the overall demographic spread across all eligible cohorts (n ≥ 30 per NFR-003). For difference metrics, this measures the maximum pairwise difference between the highest- and lowest-performing groups. Confidence intervals use 95% stratified BCa bootstrap resampling with at least 1,000 draws. If BCa estimation is degenerate or unsupported, interval bounds are omitted rather than replaced with percentile or zero-width bounds. Statistical tests are shown separately. Plotted on a calibrated [0.0, 1.0] domain with null-point reference and threshold lines.
             </p>
+
+            <p class="table-hint">On a narrow screen, focus the table and scroll horizontally to read all evidence.</p>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Global metric estimates, uncertainty, tolerance and statistical tests">
+            <table class="headline-table">
+                <caption>Global comparisons: highest versus lowest cohort, with separate practical and statistical decisions</caption>
+                <thead><tr><th scope="col">Metric</th><th scope="col">Estimate (n)</th><th scope="col">95% bootstrap interval</th><th scope="col">Diagnostic decision</th><th scope="col">Reported test</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <th scope="row"><abbr title="Demographic Parity Difference">DPD</abbr></th>
+                        <td>0.192<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.156, 0.222]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="demographic_parity_difference-title demographic_parity_difference-description" aria-label="Point estimate 0.192 with 95% CI [0.156, 0.222]">
+                    <title id="demographic_parity_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="demographic_parity_difference-description">The point is 0.192 and the interval is 0.156 to 0.222. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="41.12137655784503" y1="14" x2="54.43576840838458" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="41.12137655784503" y1="10" x2="41.12137655784503" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="54.43576840838458" y1="10" x2="54.43576840838458" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Crimson Diamond for Practical Breach + Significance -->
+                        <rect x="44.4928807205356" y="10" width="8" height="8" transform="rotate(45 48.4928807205356 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval exceeds tolerance</span>
+                        </td>
+                        <td><span class="badge badge-fail">FAIL</span><span class="interval-note">Exceeds tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=3.93e-25<small class="interval-note">raw p=2.81e-26</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Equalized Odds Difference">EOD</abbr></th>
+                        <td>0.053<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.035, 0.068]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="equalized_odds_difference-title equalized_odds_difference-description" aria-label="Point estimate 0.053 with 95% CI [0.035, 0.068]">
+                    <title id="equalized_odds_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="equalized_odds_difference-description">The point is 0.053 and the interval is 0.035 to 0.068. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="16.946220696855484" y1="14" x2="23.66448961017501" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="16.946220696855484" y1="10" x2="16.946220696855484" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="23.66448961017501" y1="10" x2="23.66448961017501" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Amber Triangle for Significant but Within Tolerance -->
+                        <polygon points="20.668638828839082,9 16.668638828839082,17 24.668638828839082,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval within tolerance</span>
+                        </td>
+                        <td><span class="badge badge-warn">WARN</span><span class="interval-note">Within tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=9.52e-09<small class="interval-note">raw p=6.35e-10</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Equal Opportunity Difference">EOP</abbr></th>
+                        <td>0.053<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.034, 0.069]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="equal_opportunity_difference-title equal_opportunity_difference-description" aria-label="Point estimate 0.053 with 95% CI [0.034, 0.069]">
+                    <title id="equal_opportunity_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="equal_opportunity_difference-description">The point is 0.053 and the interval is 0.034 to 0.069. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="16.8095055569282" y1="14" x2="23.71878511217825" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="16.8095055569282" y1="10" x2="16.8095055569282" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="23.71878511217825" y1="10" x2="23.71878511217825" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Amber Triangle for Significant but Within Tolerance -->
+                        <polygon points="20.668638828839082,9 16.668638828839082,17 24.668638828839082,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval within tolerance</span>
+                        </td>
+                        <td><span class="badge badge-warn">WARN</span><span class="interval-note">Within tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=5.08e-09<small class="interval-note">raw p=3.17e-10</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Disparate Impact Ratio">DIR</abbr></th>
+                        <td>0.713<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.676, 0.760]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="disparate_impact_ratio-title disparate_impact_ratio-description" aria-label="Point estimate 0.713 with 95% CI [0.676, 0.760]">
+                    <title id="disparate_impact_ratio-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="disparate_impact_ratio-description">The point is 0.713 and the interval is 0.676 to 0.760. The axis runs from zero to one. The dashed line is the project tolerance of 0.80.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Ratio Metric (DIR): 0.80 EEOC 4/5ths Rule (Long-Dash Amber) & 1.0 Parity Line (Solid Green) -->
+                        <line x1="170.0" y1="4" x2="170.0" y2="30" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,2" />
+                        <line x1="210.0" y1="4" x2="210.0" y2="30" stroke="#166534" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="145.29468886461024" y1="14" x2="162.071789539725" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="145.29468886461024" y1="10" x2="145.29468886461024" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="162.071789539725" y1="10" x2="162.071789539725" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Crimson Diamond for Practical Breach + Significance -->
+                        <rect x="148.54581136897835" y="10" width="8" height="8" transform="rotate(45 152.54581136897835 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval exceeds tolerance</span>
+                        </td>
+                        <td><span class="badge badge-fail">FAIL</span><span class="interval-note">Exceeds tolerance · ≥ 0.80</span><span class="interval-note">Significant</span></td>
+                        <td>p=3.93e-25<small class="interval-note">raw p=2.81e-26</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="technical-note">A dot is the estimate; the whisker is its 95% bootstrap interval. The dashed line marks the project tolerance. A crossing interval means the interval includes values on both sides of that tolerance. A p-value tests a stated statistical comparison; it does not measure harm or establish the cause.</p>
+            <p class="technical-note">Bootstrap draws: 1000; seed: 42. Reported p-values drive the badges; raw values appear before multiple-testing adjustment. Embedded evidence preserves the fields supplied for this run; missing provenance remains unavailable.</p>
 
 
             <!-- How to Read These Metrics Reference Guide -->
@@ -831,7 +844,7 @@
 
                         <div class="metric-guide-card">
                             <h4>Disparate Impact Ratio (DIR)</h4>
-                            <span class="metric-plain-name">Selection Rate Ratio / 80% Rule</span>
+                            <span class="metric-plain-name">Lowest / highest positive-prediction rate</span>
                             <p class="metric-desc">Compares the lowest positive-prediction rate with the highest. A ratio of 0.80 means the lower rate is 80% of the higher rate.</p>
                             <span class="metric-target">Ideal = 1.00; Project tolerance ≥ 0.80</span>
                         </div>
@@ -861,339 +874,20 @@
                 </div>
             </details>
 
-
-            <table>
-                <thead>
-                    <tr>
-                        <th title="Statistical disparity measure evaluated across demographic cohorts">Metric Name</th>
-                        <th title="Observed calculation value for this audit run">Point Estimate (n)</th>
-                        <th title="95% Bootstrap Confidence Interval: A bootstrap uncertainty interval under the stated sampling method; not a deployment guarantee">95% Bootstrap CI</th>
-                        <th class="ci-bar-cell" title="Visual comparison of confidence band against ideal fairness null line">Estimate and interval</th>
-                        <th title="Chi-squared p-value: Values under 0.05 mean the difference is statistically significant under the reported hypothesis test">Significance (p-value)</th>
-                    </tr>
-                </thead>
-                <tbody>
-
-                    <tr>
-                        <td><abbr title="Demographic Parity Difference"><strong>DPD</strong></abbr></td>
-                        <td>
-
-                                0.192 <small>(n=10954)</small>
-
-                        </td>
-                        <td>
-
-                                [0.156, 0.222]
-
-                        </td>
-                        <td class="ci-bar-cell">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                <svg class="inline-chart" width="220" height="38" viewBox="0 0 220 38" role="img" aria-labelledby="demographic_parity_difference-title demographic_parity_difference-description" aria-label="Point estimate 0.192 with 95% CI [0.156, 0.222]">
-                    <title id="demographic_parity_difference-title">Point estimate and 95% bootstrap interval</title>
-                    <desc id="demographic_parity_difference-description">The point is 0.192 and the interval is 0.156 to 0.222. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
-                    <!-- Base Axis Line [0.0, 1.0] -->
-                    <line x1="10" y1="25" x2="210" y2="25" stroke="#cbd5e1" stroke-width="1" />
-
-                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
-                    <line x1="10" y1="23" x2="10" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="10" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
-
-                    <line x1="110.0" y1="23" x2="110.0" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="110.0" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.5</text>
-
-                    <line x1="210" y1="23" x2="210" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="210" y="35" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
-
-
-                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
-                        <line x1="30.0" y1="4" x2="30.0" y2="26" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
-
-
-                    <!-- CI Whisker Bar and End Caps -->
-                    <line x1="41.12137655784503" y1="14" x2="54.43576840838458" y2="14" stroke="#64748b" stroke-width="2" />
-                    <line x1="41.12137655784503" y1="10" x2="41.12137655784503" y2="18" stroke="#64748b" stroke-width="2" />
-                    <line x1="54.43576840838458" y1="10" x2="54.43576840838458" y2="18" stroke="#64748b" stroke-width="2" />
-
-                    <!-- Point Estimate: Calibrated 3-state encoding -->
-
-
-
-                        <!-- Crimson Diamond for Practical Breach + Significance -->
-                        <rect x="44.4928807205356" y="10" width="8" height="8" transform="rotate(45 48.4928807205356 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
-
-                </svg>
-
-
-                        </td>
-                        <td>
-
-                                p=3.93e-25
-                                <small style="display:block">raw p=2.81e-26</small>
-                                <small style="display:block">holm bonferroni</small>
-                                <span class="badge badge-fail">FAIL</span>
-
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <td><abbr title="Equalized Odds Difference"><strong>EOD</strong></abbr></td>
-                        <td>
-
-                                0.053 <small>(n=10954)</small>
-
-                        </td>
-                        <td>
-
-                                [0.035, 0.068]
-
-                        </td>
-                        <td class="ci-bar-cell">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                <svg class="inline-chart" width="220" height="38" viewBox="0 0 220 38" role="img" aria-labelledby="equalized_odds_difference-title equalized_odds_difference-description" aria-label="Point estimate 0.053 with 95% CI [0.035, 0.068]">
-                    <title id="equalized_odds_difference-title">Point estimate and 95% bootstrap interval</title>
-                    <desc id="equalized_odds_difference-description">The point is 0.053 and the interval is 0.035 to 0.068. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
-                    <!-- Base Axis Line [0.0, 1.0] -->
-                    <line x1="10" y1="25" x2="210" y2="25" stroke="#cbd5e1" stroke-width="1" />
-
-                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
-                    <line x1="10" y1="23" x2="10" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="10" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
-
-                    <line x1="110.0" y1="23" x2="110.0" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="110.0" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.5</text>
-
-                    <line x1="210" y1="23" x2="210" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="210" y="35" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
-
-
-                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
-                        <line x1="30.0" y1="4" x2="30.0" y2="26" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
-
-
-                    <!-- CI Whisker Bar and End Caps -->
-                    <line x1="16.946220696855484" y1="14" x2="23.66448961017501" y2="14" stroke="#64748b" stroke-width="2" />
-                    <line x1="16.946220696855484" y1="10" x2="16.946220696855484" y2="18" stroke="#64748b" stroke-width="2" />
-                    <line x1="23.66448961017501" y1="10" x2="23.66448961017501" y2="18" stroke="#64748b" stroke-width="2" />
-
-                    <!-- Point Estimate: Calibrated 3-state encoding -->
-
-
-
-                        <!-- Amber Triangle for Significant but Within Tolerance -->
-                        <polygon points="20.668638828839082,9 16.668638828839082,17 24.668638828839082,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
-
-                </svg>
-
-
-                        </td>
-                        <td>
-
-                                p=9.52e-09
-                                <small style="display:block">raw p=6.35e-10</small>
-                                <small style="display:block">holm bonferroni</small>
-                                <span class="badge badge-warn">WARN</span>
-
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <td><abbr title="Equal Opportunity Difference"><strong>EOP</strong></abbr></td>
-                        <td>
-
-                                0.053 <small>(n=10954)</small>
-
-                        </td>
-                        <td>
-
-                                [0.034, 0.069]
-
-                        </td>
-                        <td class="ci-bar-cell">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                <svg class="inline-chart" width="220" height="38" viewBox="0 0 220 38" role="img" aria-labelledby="equal_opportunity_difference-title equal_opportunity_difference-description" aria-label="Point estimate 0.053 with 95% CI [0.034, 0.069]">
-                    <title id="equal_opportunity_difference-title">Point estimate and 95% bootstrap interval</title>
-                    <desc id="equal_opportunity_difference-description">The point is 0.053 and the interval is 0.034 to 0.069. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
-                    <!-- Base Axis Line [0.0, 1.0] -->
-                    <line x1="10" y1="25" x2="210" y2="25" stroke="#cbd5e1" stroke-width="1" />
-
-                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
-                    <line x1="10" y1="23" x2="10" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="10" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
-
-                    <line x1="110.0" y1="23" x2="110.0" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="110.0" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.5</text>
-
-                    <line x1="210" y1="23" x2="210" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="210" y="35" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
-
-
-                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
-                        <line x1="30.0" y1="4" x2="30.0" y2="26" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
-
-
-                    <!-- CI Whisker Bar and End Caps -->
-                    <line x1="16.8095055569282" y1="14" x2="23.71878511217825" y2="14" stroke="#64748b" stroke-width="2" />
-                    <line x1="16.8095055569282" y1="10" x2="16.8095055569282" y2="18" stroke="#64748b" stroke-width="2" />
-                    <line x1="23.71878511217825" y1="10" x2="23.71878511217825" y2="18" stroke="#64748b" stroke-width="2" />
-
-                    <!-- Point Estimate: Calibrated 3-state encoding -->
-
-
-
-                        <!-- Amber Triangle for Significant but Within Tolerance -->
-                        <polygon points="20.668638828839082,9 16.668638828839082,17 24.668638828839082,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
-
-                </svg>
-
-
-                        </td>
-                        <td>
-
-                                p=5.08e-09
-                                <small style="display:block">raw p=3.17e-10</small>
-                                <small style="display:block">holm bonferroni</small>
-                                <span class="badge badge-warn">WARN</span>
-
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <td><abbr title="Disparate Impact Ratio"><strong>DIR</strong></abbr></td>
-                        <td>
-
-                                0.713 <small>(n=10954)</small>
-
-                        </td>
-                        <td>
-
-                                [0.676, 0.760]
-
-                        </td>
-                        <td class="ci-bar-cell">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                <svg class="inline-chart" width="220" height="38" viewBox="0 0 220 38" role="img" aria-labelledby="disparate_impact_ratio-title disparate_impact_ratio-description" aria-label="Point estimate 0.713 with 95% CI [0.676, 0.760]">
-                    <title id="disparate_impact_ratio-title">Point estimate and 95% bootstrap interval</title>
-                    <desc id="disparate_impact_ratio-description">The point is 0.713 and the interval is 0.676 to 0.760. The axis runs from zero to one. The dashed line is the project tolerance of 0.80.</desc>
-                    <!-- Base Axis Line [0.0, 1.0] -->
-                    <line x1="10" y1="25" x2="210" y2="25" stroke="#cbd5e1" stroke-width="1" />
-
-                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
-                    <line x1="10" y1="23" x2="10" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="10" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
-
-                    <line x1="110.0" y1="23" x2="110.0" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="110.0" y="35" font-size="8" fill="#64748b" text-anchor="middle">0.5</text>
-
-                    <line x1="210" y1="23" x2="210" y2="28" stroke="#94a3b8" stroke-width="1" />
-                    <text x="210" y="35" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
-
-
-                        <!-- Ratio Metric (DIR): 0.80 EEOC 4/5ths Rule (Long-Dash Amber) & 1.0 Parity Line (Solid Green) -->
-                        <line x1="170.0" y1="4" x2="170.0" y2="26" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,2" />
-                        <line x1="210.0" y1="4" x2="210.0" y2="26" stroke="#166534" stroke-width="1.2" stroke-dasharray="2,2" />
-
-
-                    <!-- CI Whisker Bar and End Caps -->
-                    <line x1="145.29468886461024" y1="14" x2="162.071789539725" y2="14" stroke="#64748b" stroke-width="2" />
-                    <line x1="145.29468886461024" y1="10" x2="145.29468886461024" y2="18" stroke="#64748b" stroke-width="2" />
-                    <line x1="162.071789539725" y1="10" x2="162.071789539725" y2="18" stroke="#64748b" stroke-width="2" />
-
-                    <!-- Point Estimate: Calibrated 3-state encoding -->
-
-
-
-                        <!-- Crimson Diamond for Practical Breach + Significance -->
-                        <rect x="148.54581136897835" y="10" width="8" height="8" transform="rotate(45 152.54581136897835 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
-
-                </svg>
-
-
-                        </td>
-                        <td>
-
-                                p=3.93e-25
-                                <small style="display:block">raw p=2.81e-26</small>
-                                <small style="display:block">holm bonferroni</small>
-                                <span class="badge badge-fail">FAIL</span>
-
-                        </td>
-                    </tr>
-
-                </tbody>
-            </table>
         </div>
 
         <!-- 2. Per-Subgroup Disparity Analysis -->
         <div class="section-card section-subgroups">
             <h2>2. Per-Subgroup Disparity Matrix (Each Group vs Average)</h2>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
-                Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Ordered by largest deviation from the null (no-disparity) point, most significant first. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
+                Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Each cohort retains its own estimate, uncertainty and reported test; these are not counts of affected people. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
             </p>
             <p class="reader-key">Each group is compared with the full population mean, which includes that group. DPD/EOP/EOD here are absolute gaps; subgroup DIR is symmetric against the mean. These are different estimands from the global maximum-minus-minimum differences and lowest/highest ratio above.</p>
 
             <section class="cohort-evidence" aria-label="Evidence for Middle Eastern">
                 <h3>Middle Eastern <small>(n=1209)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=813, negatives=396.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Middle Eastern">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1226,12 +920,14 @@
                         <td><span class="badge badge-fail">FAIL</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for Latino_Hispanic">
                 <h3>Latino_Hispanic <small>(n=1623)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=793, negatives=830.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Latino_Hispanic">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1264,12 +960,14 @@
                         <td><span class="badge badge-warn">WARN</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for Indian">
                 <h3>Indian <small>(n=1516)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=753, negatives=763.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Indian">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1302,12 +1000,14 @@
                         <td><span class="badge badge-warn">WARN</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for Black">
                 <h3>Black <small>(n=1556)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=799, negatives=757.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Black">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1340,12 +1040,14 @@
                         <td><span class="badge badge-pass">PASS</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for White">
                 <h3>White <small>(n=2085)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=1122, negatives=963.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for White">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1378,12 +1080,14 @@
                         <td><span class="badge badge-pass">PASS</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for East Asian">
                 <h3>East Asian <small>(n=1550)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=777, negatives=773.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for East Asian">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1416,12 +1120,14 @@
                         <td><span class="badge badge-pass">PASS</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
             <section class="cohort-evidence" aria-label="Evidence for Southeast Asian">
                 <h3>Southeast Asian <small>(n=1415)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=735, negatives=680.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Southeast Asian">
                 <table>
                     <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
                     <tbody><tr>
@@ -1454,6 +1160,7 @@
                         <td><span class="badge badge-pass">PASS</span></td>
                     </tr></tbody>
                 </table>
+                </div>
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
@@ -1464,13 +1171,10 @@
 
         <!-- 3. Targeted Disparity Explainability & Proxy Attributions -->
         <div class="section-card section-explainability">
-            <h2>3. Targeted Disparity Explainability &amp; Proxy Attributions</h2>
-            <h3>Demographic Surrogate Associations — Mean absolute contribution to surrogate log-odds</h3>
+            <h2>3. Demographic associations with predictions</h2>
+            <h3>What the demographic surrogate explains</h3>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
-                Surrogate additive Shapley attributions computed for statistically flagged disparities
-                (p&nbsp;&lt;&nbsp;0.05, n&nbsp;≥&nbsp;30). A global ridge-regularized logistic surrogate model is fitted
-                to predictions across the full evaluation dataset to estimate feature proxy influence.
-                Mean absolute Shapley attributions measure the proxy contribution of each demographic feature to surrogate log-odds.
+                A smaller logistic model approximates the audited model's predictions using demographic features. These bars rank associations with those predictions, measured as mean absolute Shapley contributions to surrogate log-odds. They do not explain image features or why error rates differ between cohorts. Gender being associated with predicted gender is expected for this task; it does not establish why errors differ across demographic cohorts.
             </p>
             <div class="regulatory-box" style="background:#fef9e7; border-left-color:#b45309;">
                 <strong>Non-Causal Disclaimer (Bilodeau et al., 2024):</strong>
@@ -1479,82 +1183,11 @@
                 This is a diagnostic tool only — no model retraining, in-situ weight modification, or causal intervention is performed.
             </div>
 
-
-            <div style="margin: 1.25rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Statistically Flagged Disparities Triggering Surrogate Analysis</h4>
-                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>ALL</strong> • DIR
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>ALL</strong> • DPD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>ALL</strong> • EOD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>ALL</strong> • EOP
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Black</strong> • EOD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Black</strong> • EOP
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Indian</strong> • DIR
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Indian</strong> • DPD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Latino_Hispanic</strong> • DIR
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Latino_Hispanic</strong> • DPD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Latino_Hispanic</strong> • EOD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Latino_Hispanic</strong> • EOP
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Middle Eastern</strong> • DIR
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>Middle Eastern</strong> • DPD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>White</strong> • EOD
-                        </span>
-
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>White</strong> • EOP
-                        </span>
-
-                </div>
-            </div>
-
+            <p class="technical-note">16 statistically flagged metric/cohort comparisons triggered this single global surrogate analysis. The metric tables show their tests; these are not separate causal explanations.</p>
 
 
             <div style="margin: 1.5rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Global Demographic Proxy Feature Importance</h4>
+                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
 
 
 
@@ -1688,67 +1321,69 @@
 
                 </svg>
 
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
                 <table style="margin-top: 1.5rem;">
                     <thead>
                         <tr>
-                            <th>Demographic Feature</th>
-                            <th>Mean absolute contribution to surrogate log-odds</th>
+                            <th scope="col">Demographic Feature</th>
+                            <th scope="col">Mean absolute contribution to surrogate log-odds</th>
                         </tr>
                     </thead>
                     <tbody>
 
                         <tr>
-                            <td><code>gender_Male</code></td>
+                            <th scope="row"><code>gender_Male</code></th>
                             <td>1.6228</td>
                         </tr>
 
                         <tr>
-                            <td><code>gender_Female</code></td>
+                            <th scope="row"><code>gender_Female</code></th>
                             <td>1.5932</td>
                         </tr>
 
                         <tr>
-                            <td><code>age_10-19</code></td>
+                            <th scope="row"><code>age_10-19</code></th>
                             <td>0.1241</td>
                         </tr>
 
                         <tr>
-                            <td><code>age_20-29</code></td>
+                            <th scope="row"><code>age_20-29</code></th>
                             <td>0.0850</td>
                         </tr>
 
                         <tr>
-                            <td><code>age_3-9</code></td>
+                            <th scope="row"><code>age_3-9</code></th>
                             <td>0.0763</td>
                         </tr>
 
                         <tr>
-                            <td><code>race_White</code></td>
+                            <th scope="row"><code>race_White</code></th>
                             <td>0.0758</td>
                         </tr>
 
                         <tr>
-                            <td><code>race_Latino_Hispanic</code></td>
+                            <th scope="row"><code>race_Latino_Hispanic</code></th>
                             <td>0.0700</td>
                         </tr>
 
                         <tr>
-                            <td><code>race_Black</code></td>
+                            <th scope="row"><code>race_Black</code></th>
                             <td>0.0667</td>
                         </tr>
 
                         <tr>
-                            <td><code>race_East Asian</code></td>
+                            <th scope="row"><code>race_East Asian</code></th>
                             <td>0.0612</td>
                         </tr>
 
                         <tr>
-                            <td><code>race_Middle Eastern</code></td>
+                            <th scope="row"><code>race_Middle Eastern</code></th>
                             <td>0.0588</td>
                         </tr>
 
                     </tbody>
                 </table>
+                </div>
             </div>
 
 
@@ -1759,8 +1394,8 @@
         <div class="section-card section-governance">
             <h2>4. Governance Documentation &amp; Intended Use</h2>
             <div class="regulatory-box">
-                <strong>EU AI Act (Regulation EU 2024/1689) Article 10 / Annex IV Alignment:</strong>
-                This audit dossier provides verifiable diagnostic documentation of demographic performance disparities. It does not perform model retraining or in-situ weight modifications.
+                <strong>Regulatory documentation cross-references:</strong>
+                This dossier records diagnostic evidence relevant to documentation review. It does not certify legal conformity, determine discrimination or prescribe a model intervention.
             </div>
             <p><strong>Model Description:</strong> Numerical audit of a retained historical prediction export; exact checkpoint lineage unverified.</p>
             <p><strong>Backend configuration:</strong> dual. Both backend executions completed; 0 point-estimate discrepancies detected.</p>
@@ -1770,6 +1405,18 @@
             <h3>Evidence and interpretation limits</h3><ul><li>Predictions are a retained historical export labelled ResNet-34; the exact checkpoint, preprocessing and original inference environment are unverified.</li><li>Numerical reproduction is verified from retained tabular records; this is not an independently reproduced image-inference experiment.</li><li>FairFace categories describe dataset annotations, including binary perceived gender; they are not self-reported identity or measured skin tone.</li><li>Positive means predicted Male, not a beneficial selection outcome. Different annotated label prevalences can create demographic parity gaps even for a perfect classifier.</li><li>Project thresholds are diagnostic review rules, not legal certification; results do not establish deployment generalisation or architectural causation.</li></ul>
         </div>
 
+        <section class="section-card section-closure" aria-labelledby="closure-title">
+            <h2 id="closure-title">Review actions and closure criteria</h2>
+            <p>The diagnostic flag opens a review. Closing the software issue does not close scientific or human acceptance.</p>
+            <ol class="closure-list">
+                <li><strong>Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
+                <li><strong>Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
+                <li><strong>Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
+                <li><strong>Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
+            </ol>
+            <p class="reader-key"><strong>Evidence status:</strong> numerical audit of retained predictions. Model identity: historical label only; checkpoint lineage unverified.</p>
+            <p class="technical-note">Reproduction package: exact metric evidence is embedded in this standalone HTML. For the retained reference, use <code>make audit</code> (Windows: <code>make.bat audit</code>); the source snapshot and numerical manifest are under <code>docs/research/</code>. The paired report manifest and PDF provenance sidecar record the rendered file hashes. A general audit requires its own input records and run manifest.</p>
+        </section>
         <footer>
             <p>Generated deterministically by <strong>BiasAperture v0.1.0</strong> • Pure Standalone HTML • Zero External CDNs</p>
         </footer>

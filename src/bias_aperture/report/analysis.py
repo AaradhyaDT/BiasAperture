@@ -63,6 +63,93 @@ def metric_status(metric: MetricResult) -> str:
     return "PASS"
 
 
+def metric_evidence(metric: MetricResult) -> dict[str, Any]:
+    """Describe tolerance, test and interval separately without changing evidence."""
+    cfg = TOLERANCE_THRESHOLDS.get(metric.metric_name)
+    available = metric.metric_value is not None and not metric.insufficient_sample
+    breached = is_threshold_breach(metric.metric_name, metric.metric_value)
+    threshold = cfg["threshold"] if cfg else None
+    direction = cfg["direction"] if cfg else None
+    relation = "unavailable"
+    if cfg and metric.ci_lower is not None and metric.ci_upper is not None:
+        if direction == "min":
+            relation = (
+                "outside"
+                if metric.ci_upper < threshold
+                else "within"
+                if metric.ci_lower >= threshold
+                else "crosses"
+            )
+        else:
+            relation = (
+                "outside"
+                if metric.ci_lower > threshold
+                else "within"
+                if metric.ci_upper <= threshold
+                else "crosses"
+            )
+    return {
+        "name": metric.metric_name,
+        "label": _METRIC_SHORT_LABELS.get(
+            metric.metric_name, (metric.metric_name, metric.metric_name)
+        )[1],
+        "value": metric.metric_value,
+        "n": metric.subgroup_sample_size,
+        "ci_lower": metric.ci_lower,
+        "ci_upper": metric.ci_upper,
+        "p_value": metric.p_value,
+        "raw_p_value": metric.raw_p_value,
+        "adjusted_p_value": metric.adjusted_p_value,
+        "adjustment_method": metric.adjustment_method,
+        "hypothesis_family": metric.hypothesis_family,
+        "status": metric_status(metric),
+        "complete": metric_status(metric) != "GUARD",
+        "threshold": threshold,
+        "threshold_label": (
+            f"{'≥' if direction == 'min' else '≤'} {threshold:.2f}"
+            if cfg
+            else "Not specified"
+        ),
+        "threshold_breached": breached if available and cfg else None,
+        "threshold_status": (
+            "Exceeds tolerance"
+            if available and cfg and breached
+            else "Within tolerance"
+            if available and cfg
+            else "Unavailable"
+        ),
+        "significance_status": (
+            "Unavailable"
+            if metric.p_value is None
+            else "Significant"
+            if metric.p_value < ALPHA
+            else "Not significant"
+        ),
+        "interval_relation": relation,
+        "interval_status": {
+            "outside": "Entire interval exceeds tolerance",
+            "within": "Entire interval within tolerance",
+            "crosses": "Interval crosses tolerance",
+            "unavailable": "Interval unavailable",
+        }[relation],
+    }
+
+
+def _tolerance_priority(metric: MetricResult) -> tuple[bool, bool, float, str]:
+    """Rank actual breaches before within-tolerance distances from parity."""
+    cfg = TOLERANCE_THRESHOLDS.get(metric.metric_name)
+    distance = abs(metric.metric_value - _NULL_POINT.get(metric.metric_name, 0.0))
+    tolerance_distance = (
+        abs(cfg["threshold"] - _NULL_POINT.get(metric.metric_name, 0.0)) if cfg else 1.0
+    )
+    return (
+        is_threshold_breach(metric.metric_name, metric.metric_value),
+        metric_status(metric) != "GUARD",
+        distance / tolerance_distance,
+        metric.metric_name,
+    )
+
+
 def _build_subgroup_matrix(
     subgroup_metrics: Sequence[MetricResult],
 ) -> dict[str, dict[str, Any]]:
@@ -89,22 +176,7 @@ def _build_subgroup_matrix(
                 "max_deviation": 0.0,
                 "min_p_value": None,
             }
-        groups[g]["evidence"].append(
-            {
-                "name": m.metric_name,
-                "label": _METRIC_SHORT_LABELS[m.metric_name][1],
-                "value": m.metric_value,
-                "ci_lower": m.ci_lower,
-                "ci_upper": m.ci_upper,
-                "p_value": m.p_value,
-                "raw_p_value": m.raw_p_value,
-                "adjusted_p_value": m.adjusted_p_value,
-                "adjustment_method": m.adjustment_method,
-                "hypothesis_family": m.hypothesis_family,
-                "n": m.subgroup_sample_size,
-                "status": metric_status(m),
-            }
-        )
+        groups[g]["evidence"].append(metric_evidence(m))
         if m.metric_value is not None:
             val_str = f"{m.metric_value:.3f}"
             short_info = _METRIC_SHORT_LABELS.get(m.metric_name)
@@ -192,12 +264,7 @@ def _build_executive_summary(
     if summary_metrics:
         valid_summary = [m for m in summary_metrics if m.metric_value is not None]
         if valid_summary:
-
-            def _summary_deviation(m: MetricResult) -> float:
-                np = _NULL_POINT.get(m.metric_name, 0.0)
-                return abs(m.metric_value - np) if m.metric_value is not None else 0.0
-
-            worst_summary_m = max(valid_summary, key=_summary_deviation)
+            worst_summary_m = max(valid_summary, key=_tolerance_priority)
             headline_metric_value = worst_summary_m.metric_value
             short_info = _METRIC_SHORT_LABELS.get(worst_summary_m.metric_name)
             headline_metric_label = (
@@ -248,3 +315,97 @@ def _build_executive_summary(
         "headline_metric_label": headline_metric_label,
         "headline_metric_value": headline_metric_value,
     }
+
+
+def build_cohort_chart(
+    cohort_counts: dict[str, dict[str, int]],
+) -> list[dict[str, Any]]:
+    """Build descriptive rates from retained counts, guarding each denominator."""
+    rows = []
+    for label, counts in sorted(cohort_counts.items()):
+        keys = ("n", "tp", "fn", "fp", "tn")
+        if not all(type(counts.get(key)) is int for key in keys):
+            raise ValueError(f"Incomplete confusion counts for {label}")
+        n = counts["n"]
+        if any(counts[key] < 0 for key in keys) or n != sum(
+            counts[key] for key in keys[1:]
+        ):
+            raise ValueError(f"Inconsistent confusion counts for {label}")
+        positive_n = counts["tp"] + counts["fn"]
+        negative_n = counts["fp"] + counts["tn"]
+        supported = n >= 30
+        positive_supported = supported and positive_n >= 30
+        negative_supported = supported and negative_n >= 30
+        rows.append(
+            {
+                "label": label,
+                "n": n,
+                "suppressed": not supported,
+                "annotated_count": positive_n if supported else None,
+                "predicted_count": counts["tp"] + counts["fp"] if supported else None,
+                "annotated_rate": positive_n / n if supported else None,
+                "predicted_rate": (counts["tp"] + counts["fp"]) / n
+                if supported
+                else None,
+                "positive_n": positive_n,
+                "negative_n": negative_n,
+                "tp": counts["tp"] if positive_supported else None,
+                "fn": counts["fn"] if positive_supported else None,
+                "fp": counts["fp"] if negative_supported else None,
+                "tn": counts["tn"] if negative_supported else None,
+                "false_negative_rate": counts["fn"] / positive_n
+                if positive_supported
+                else None,
+                "false_positive_rate": counts["fp"] / negative_n
+                if negative_supported
+                else None,
+                "false_negative_suppressed": not positive_supported,
+                "false_positive_suppressed": not negative_supported,
+            }
+        )
+    return rows
+
+
+def build_worked_example(
+    cohort_chart: list[dict[str, Any]], summary_metrics: Sequence[MetricResult] = ()
+) -> dict[str, Any] | None:
+    """Select one deterministic supported confusion-count example."""
+    eligible = [
+        row
+        for row in cohort_chart
+        if not row["false_negative_suppressed"] and not row["false_positive_suppressed"]
+    ]
+    if not eligible:
+        return None
+    row = eligible[0]
+    text = (
+        f"In {row['label']}, {row['fn']} / ({row['tp']} + {row['fn']}) = "
+        f"{row['false_negative_rate'] * 100:.2f}% of annotated positive cases "
+        f"were predicted negative. Among annotated negatives, "
+        f"{row['fp']} / ({row['tn']} + {row['fp']}) = "
+        f"{row['false_positive_rate'] * 100:.2f}% were predicted positive."
+    )
+    if len(eligible) == len(cohort_chart) and len(eligible) > 1:
+        low = min(eligible, key=lambda item: item["false_negative_rate"])
+        high = max(eligible, key=lambda item: item["false_negative_rate"])
+        gap = high["false_negative_rate"] - low["false_negative_rate"]
+        matched = next(
+            (
+                metric
+                for metric in summary_metrics
+                if metric.subgroup == "ALL"
+                and metric.metric_name == "equal_opportunity_difference"
+                and metric_status(metric) != "GUARD"
+                and abs(metric.metric_value - gap) < 1e-12
+            ),
+            None,
+        )
+        if matched is not None:
+            text += (
+                f" Across these cohorts, missed-positive rates range from "
+                f"{low['false_negative_rate'] * 100:.2f}% ({low['label']}) to "
+                f"{high['false_negative_rate'] * 100:.2f}% ({high['label']}). "
+                f"Their {gap * 100:.2f}-point gap matches global EOP "
+                f"{matched.metric_value:.6f}; its uncertainty and test appear below."
+            )
+    return {**row, "text": text}
