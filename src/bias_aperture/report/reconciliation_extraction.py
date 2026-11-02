@@ -82,4 +82,3 @@ def extract_metrics_and_context_from_html(html_path: Path) -> ReportContext | No
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         logger.error("Cannot recover evidence from %s: %s", html_path, exc)
         return None
-
