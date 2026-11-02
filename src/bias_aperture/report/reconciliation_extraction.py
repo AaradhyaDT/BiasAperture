@@ -1,4 +1,4 @@
-﻿"""Recover exact report evidence; rounded display tables are not source data."""
+"""Recover exact report evidence; rounded display tables are not source data."""
 
 from __future__ import annotations
 
