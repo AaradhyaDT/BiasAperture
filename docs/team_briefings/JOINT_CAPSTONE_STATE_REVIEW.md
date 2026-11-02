@@ -1,11 +1,17 @@
 # BiasAperture: Joint Capstone State Review & Defense Playbook
 
-**Authors / Presenters:** Aaradhya Dev Tamrakar ([`@AaradhyaDT`](https://github.com/AaradhyaDT)) & Tisha Manandhar ([`@tiixsha`](https://github.com/tiixsha))  
-**Supervisor / Reviewer:** Shreejan Kisee (Fusemachines AI Fellowship Teaching Assistant)  
-**Program:** Fusemachines AI Fellowship (AIF) 2026 / Department of Electronics & Computer Engineering, Thapathali Campus, IOE  
-**Repository:** [`fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models`](https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models)  
-**Document Version:** 1.0 (Pre-Defense Closeout Sprint)  
-**Date:** October 26, 2026  
+> **Historical planning snapshot.** Its manually assembled numeric tables,
+> benchmark timings and completion claims are superseded by the
+> [current reference evidence](../research/canonical_model_comparison_benchmark.md)
+> and [audit report reading guide](../REPORT_REVIEW_GUIDE.md). Preserve useful
+> rehearsal structure, but do not reuse its earlier numbers as verified results.
+
+**Authors / Presenters:** Aaradhya Dev Tamrakar ([`@AaradhyaDT`](https://github.com/AaradhyaDT)) & Tisha Manandhar ([`@tiixsha`](https://github.com/tiixsha))
+**Supervisor / Reviewer:** Shreejan Kisee (Fusemachines AI Fellowship Teaching Assistant)
+**Program:** Fusemachines AI Fellowship (AIF) 2026 / Department of Electronics & Computer Engineering, Thapathali Campus, IOE
+**Repository:** [`fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models`](https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models)
+**Document Version:** 1.0 (Pre-Defense Closeout Sprint)
+**Date:** October 26, 2026
 
 ---
 

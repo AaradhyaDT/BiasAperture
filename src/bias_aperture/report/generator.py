@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -22,11 +22,16 @@ from bias_aperture.report.analysis import (
     _METRIC_SHORT_LABELS,
     _build_executive_summary,
     _build_subgroup_matrix,
+    build_cohort_chart,
+    build_worked_example,
+    metric_evidence,
+    metric_status,
 )
 from bias_aperture.report.metadata_registry import ModelMetadataRegistry
 from bias_aperture.report.narrative import (
     METRIC_GLOSSARY,
     PlainLanguageSummary,
+    build_reader_findings,
     synthesize_plain_language_narrative,
 )
 from bias_aperture.schema import MetricResult
@@ -75,6 +80,9 @@ class ReportContext:
     backend: str = "unspecified"
     backend_status: str = "Execution status was not supplied."
     dataset_limitations: Sequence[str] = field(default_factory=tuple)
+    subgroup_support: dict[str, dict[str, int]] = field(default_factory=dict)
+    provenance: dict[str, Any] = field(default_factory=dict)
+    cohort_counts: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.attributions and self.explanations:
@@ -129,7 +137,14 @@ class ReportContext:
         return {
             "primary_explanation": primary,
             "triggered_pairs": deduped_pairs,
-            "feature_importances": primary.feature_attributions if primary else {},
+            "feature_importances": dict(
+                sorted(
+                    primary.feature_attributions.items(),
+                    key=lambda item: (-abs(item[1]), item[0]),
+                )
+            )
+            if primary
+            else {},
             "spatial_visualizations": [
                 visualization
                 for explanation in resolved
@@ -160,6 +175,8 @@ class HTMLReportGenerator:
         subgroup_metrics = [m for m in context.metrics if m.subgroup != "ALL"]
 
         groups = _build_subgroup_matrix(subgroup_metrics)
+        for label, group in groups.items():
+            group["support"] = context.subgroup_support.get(label, {})
 
         valid_groups = [g for g in groups.values() if not g["insufficient_sample"]]
         insufficient_groups = [g for g in groups.values() if g["insufficient_sample"]]
@@ -178,6 +195,8 @@ class HTMLReportGenerator:
         plain_summary = synthesize_plain_language_narrative(context, exec_summary)
         resolved_attributions = list(context.attributions or context.explanations)
         global_explanation = context.get_global_explanation()
+        cohort_chart = build_cohort_chart(context.cohort_counts)
+        headline_evidence = [metric_evidence(metric) for metric in summary_metrics]
 
         return {
             "context": context,
@@ -191,6 +210,12 @@ class HTMLReportGenerator:
             "attributions": resolved_attributions,
             "global_explanation": global_explanation,
             "dataset_limitations": context.dataset_limitations,
+            "report_evidence": {"version": 1, "context": asdict(context)},
+            "cohort_chart": cohort_chart,
+            "worked_example": build_worked_example(cohort_chart, summary_metrics),
+            "headline_evidence": headline_evidence,
+            "reader_findings": build_reader_findings(context, headline_evidence),
+            "metric_status": metric_status,
         }
 
     def generate(self, context: ReportContext) -> str:
@@ -208,7 +233,8 @@ class HTMLReportGenerator:
         """
         template = self.env.get_template("report.html.j2")
         render_dict = self._prepare_template_context(context)
-        return template.render(**render_dict)
+        rendered = template.render(**render_dict)
+        return "\n".join(line.rstrip() for line in rendered.splitlines()) + "\n"
 
     def save(self, context: ReportContext, output_path: Path | str) -> Path:
         """Generate and write the report to disk.
@@ -228,5 +254,5 @@ class HTMLReportGenerator:
         html = self.generate(context)
         out = Path(output_path).resolve()
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(html, encoding="utf-8")
+        out.write_text(html, encoding="utf-8", newline="\n")
         return out

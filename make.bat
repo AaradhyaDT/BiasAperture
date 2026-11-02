@@ -40,11 +40,13 @@ python scripts\verify.py %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_audit
-uv run --extra dev bias-aperture --predictions data\examples\mock_predictions.json --output reports\ %1 %2 %3 %4 %5 %6 %7 %8 %9
+uv run --extra dev python scripts\build_reference_audit.py --predictions-file docs/research/reference_audit_records.csv --output-dir docs/research
+if errorlevel 1 exit /b %ERRORLEVEL%
+uv run --extra dev python scripts\render_reference_report.py %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_pdf
-python scripts\export_report_pdf.py reports\bias_audit_report.html reports\bias_audit_report.pdf %1 %2 %3 %4 %5 %6 %7 %8 %9
+uv run --extra dev python scripts\export_report_pdf.py report\audit_report_val_resnet_race.html report\audit_report_val_resnet_race.pdf %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_reconcile

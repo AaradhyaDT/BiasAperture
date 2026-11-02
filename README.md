@@ -2,13 +2,13 @@
 
 ### A Diagnostic Framework for Demographic Bias Auditing in Facial Analysis Systems
 
-**BiasAperture audits facial analysis models for demographic disparities and generates regulator-ready compliance reports.**
+**BiasAperture audits prediction records for demographic disparities and generates standalone HTML/PDF diagnostic reports.**
 
-Developed as a capstone project for the **Fusemachines AI Fellowship Program** (Kathmandu, Nepal), the framework provides an end-to-end, black-box diagnostic pipeline. It evaluates demographic parity and equalized performance across race, gender, age, and intersectional cohorts using dual independent backends (**Fairlearn** and **AIF360**), coupling every finding with Pearson's $\chi^2$ significance tests and 95% bootstrap confidence intervals.
+Developed as a capstone project for the **Fusemachines AI Fellowship Program** (Kathmandu, Nepal), the framework provides an end-to-end diagnostic pipeline. It evaluates demographic disparities across race, gender, age, and intersectional cohorts using **Fairlearn** and **AIF360**. Eligible findings include metric-specific tests and 95% bootstrap confidence intervals; unavailable evidence is marked explicitly.
 
-**Authors:** Aaradhya Dev Tamrakar, Tisha Manandhar  
-**Supervisor:** Shreejan Kisee, Teaching Assistant, Fusemachines AI Fellowship  
-**License:** MIT  
+**Authors:** Aaradhya Dev Tamrakar, Tisha Manandhar
+**Supervisor:** Shreejan Kisee, Teaching Assistant, Fusemachines AI Fellowship
+**License:** MIT
 
 ---
 
@@ -20,24 +20,45 @@ BiasAperture addresses these challenges through a non-invasive, diagnostic pipel
 
 - **Dual-Backend Verification**: Obtains binary group-rate primitives from **Fairlearn** and **AIF360** and compares canonical unsigned disparities. Agreement checks point estimates; bootstrap, hypothesis tests, and report code are shared and are not independently cross-validated.
 - **Statistical Inference & Safeguards**: Couples every disparity metric with a 95% BCa Bootstrap Confidence Interval ($B \ge 1,000$), Pearson's $\chi^2$ test of independence (with Fisher's exact test fallback for sparse contingency tables), and automated suppression guards for underrepresented cohorts ($n < 30$).
-- **Surrogate Attribution**: Pinpoints key demographic attributes and potential proxy features that contribute to statistically flagged performance gaps.
+- **Surrogate Attribution**: Summarizes associations between demographic indicators and predicted labels. These associations do not establish causes of disparity or explain image pixels.
 - **Offline Compliance Reporting**: Compiles comprehensive, standalone HTML audit reports with inline vector visualizations and metadata cards, fully compatible with air-gapped evaluation environments.
 - **Regulatory Traceability**: Maps all evaluation metrics and data governance checks directly to international standards, including **Articles 10 and 13 of the EU AI Act** and **NIST AI RMF 1.0 (Measure 2.11)**.
 
 ---
 
-## Empirical Audit Proof (Self-Audited Benchmarks)
+## Reproducible numerical reference
 
-BiasAperture was dog-fooded on our own case-study model: a multi-task ResNet-34 classifier evaluated on the **FairFace benchmark ($N = 10,954$)**. The compiled, standalone HTML audit dossiers demonstrate the platform's diagnostic findings:
+The current [HTML](report/audit_report_val_resnet_race.html) and
+[PDF](report/audit_report_val_resnet_race.pdf) audit 10,954 unique retained FairFace
+validation prediction records. The task is annotated perceived gender, Male is
+positive, and race is the protected axis. The export was historically labelled
+ResNet-34; its original checkpoint and preprocessing lineage remain unverified.
 
-| Audit Target | Architecture & Parameters | Protected Axis | Sample Size ($N$) | Key Empirical Finding | Compliance Dossier Formats |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **FairFace ResNet-34** | Multi-Task CNN (21.3M) | **Race** (7 subgroups) | 10,954 | **4 of 7 subgroups** exhibit statistically significant disparity ($p < 0.05$); largest deviation in Middle Eastern cohort (DPD=0.053, DIR=0.923). | [HTML](report/audit_report_val_resnet_race.html) ([alt](report/audit_val_race_verified.html)) · [PDF](report/audit_report_val_resnet_race.pdf) |
-| **FairFace ResNet-34** | Multi-Task CNN (21.3M) | **Gender** (Binary) | 10,954 | Binary gender disparity audit with conditional support checks ($p < 0.05$). | [HTML](report/audit_report_val_gender.html) · [PDF](report/audit_report_val_gender.pdf) |
-| **FairFace ResNet-34** | Intersectional (21.3M) | **Race × Gender** (14 subgroups) | 10,954 | Intersectional audit isolating compound demographic disparities across 14 distinct cohorts with 35 surrogate proxy attributions. | [HTML](report/audit_report_val_race_gender_shap.html) · [PDF](report/audit_report_val_race_gender_shap.pdf) |
-| **MobileNetV2 Baseline** | Lightweight Edge CNN (3.5M) | **Race** (7 subgroups) | 10,954 | Edge-tier mobile architecture disparity profile with unified Section 3 proxy attribution. | [HTML](report/audit_report_val_mobilenet_race.html) · [PDF](report/audit_report_val_mobilenet_race.pdf) |
-| **ResNet-50 Baseline** | Deep Residual CNN (25.6M) | **Race** (7 subgroups) | 10,954 | Deep residual baseline disparity profile with unified Section 3 proxy attribution. | [HTML](report/audit_report_val_resnet50_race.html) · [PDF](report/audit_report_val_resnet50_race.pdf) |
-| **ViT-B/16 Baseline** | Vision Transformer (86.6M) | **Race** (7 subgroups) | 10,954 | Self-attention disparity profile across balanced demographic validation cohorts. | [HTML](report/audit_report_val_vit_race.html) · [PDF](report/audit_report_val_vit_race.pdf) |
+| Headline metric | Estimate | 95% stratified BCa interval |
+| :--- | ---: | :--- |
+| DPD | 0.192464 | [0.155607, 0.222179] |
+| DIR | 0.712729 | [0.676473, 0.760359] |
+| EOP | 0.053343 | [0.034048, 0.068594] |
+| EOD | 0.053343 | [0.034731, 0.068322] |
+
+All four headline tests are significant after the reported Holm adjustment.
+Statistical significance differs from a practical tolerance breach. Annotated
+gender proportions differ across cohorts: even a perfect classifier on these
+records would have DPD 0.183855. Prediction-rate gaps alone do not establish
+discriminatory model errors.
+
+The report embeds an audit-flow visual, cohort composition comparisons, labelled
+uncertainty intervals and detailed subgroup tables for both technical and
+non-technical readers. See the [reading guide](docs/REPORT_REVIEW_GUIDE.md) and
+[reference walkthrough](docs/research/reference_audit_walkthrough.md) for inputs,
+confusion counts, exact metrics and reproduction commands. Run `make audit`
+(Windows: `make.bat audit`) to recompute the retained records and export both
+formats.
+
+Earlier gender/intersectional and other-model dossiers are preserved with hashes
+under [report/historical](report/historical/README.md). They are not accepted as
+current comparative results until their inputs and provenance are recovered and
+checked. Unsupported SHAP speedup/fidelity figures are withdrawn.
 
 ---
 
@@ -106,7 +127,7 @@ BiasAperture focuses on four foundational disparity metrics, evaluating both mar
 | Metric | Target Measurement | Evaluation Logic | Regulatory Reference |
 | :--- | :--- | :--- | :--- |
 | **Demographic Parity Difference (DPD)** | Selection rate parity | Difference in selection rates between highest and lowest recipient groups. | EU AI Act Art. 10(2)(f) |
-| **Disparate Impact Ratio (DIR)** | Relative selection rate | Ratio of selection rates (evaluates compliance against the 80% / four-fifths rule). | US EEOC / NIST AI RMF 2.11 |
+| **Disparate Impact Ratio (DIR)** | Relative prediction rate | Ratio of the lowest to highest positive-prediction rates; 0.80 is a project diagnostic guideline, not compliance certification. | US EEOC / NIST AI RMF 2.11 |
 | **Equal Opportunity Difference (EOP)** | True Positive Rate parity | Maximum absolute difference in TPR across demographic subgroups. | EU AI Act Art. 10(2)(f) |
 | **Equalized Odds Difference (EOD)** | Comprehensive error parity | Maximum of TPR difference and FPR difference across demographic subgroups. | NIST AI RMF Measure 2.11 |
 

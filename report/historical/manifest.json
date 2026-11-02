@@ -1,0 +1,63 @@
+{
+  "status": "historical_not_canonical",
+  "source_revision": "2ff9e13f451fee5d202e8e792edc933c5b088542",
+  "reason": "Preserved original dossiers without refreshed predictions or lossless statistical evidence. Not accepted as current comparative results.",
+  "files": [
+    {
+      "file": "audit_report_val_gender.html",
+      "sha256": "98a270a265d5ae0c86ee510e3083e942b412256719460fb14189c8b018c56f09"
+    },
+    {
+      "file": "audit_report_val_gender.pdf",
+      "sha256": "4bb3cdb8b019dee4324f6637b50b1ff5530d5fb2d99f85e5818ddca7fd06fe7e"
+    },
+    {
+      "file": "audit_report_val_mobilenet_race.html",
+      "sha256": "2f85ba974ee3255c5a869d151267431dadcfe0bdcb8faa6ed373ecdeef03d0f9"
+    },
+    {
+      "file": "audit_report_val_mobilenet_race.pdf",
+      "sha256": "92548bf2896c0e063ccf3b0b172e18fd3ff97ffca4a99ef6c060cf4b6cb056d1"
+    },
+    {
+      "file": "audit_report_val_race_gender_shap.html",
+      "sha256": "ea682747ead93705bef15270e5fd408447baa972451d070dac8f65a49ccde38a"
+    },
+    {
+      "file": "audit_report_val_race_gender_shap.pdf",
+      "sha256": "4de3186cea119b3e55f1739cfc875d1ad4edd02a0f1f082985eabd74e3fc314b"
+    },
+    {
+      "file": "audit_report_val_resnet50_race.html",
+      "sha256": "b31ca8f953d8c90a43f8c060e0dc190d0ca8e6707b6a2585d8dfb89a8c2b1f4e"
+    },
+    {
+      "file": "audit_report_val_resnet50_race.pdf",
+      "sha256": "916191f45222da2f517e0ffbb8d917706153c625fad730658dc9bf612aa70e8b"
+    },
+    {
+      "file": "audit_report_val_siglip_race.html",
+      "sha256": "3688c763adc9504f0f35c18d4de7773a25d4add8c6e52a2a54c234d84ce33b0f"
+    },
+    {
+      "file": "audit_report_val_siglip_race.pdf",
+      "sha256": "70e4dca6931f5bd11111e7b24d94b006ee18c27d1456ba09ceec22bff777ff71"
+    },
+    {
+      "file": "audit_report_val_vit_race.html",
+      "sha256": "9717cc563a0a3d820ce7a8ceeca93e97d610d812e780bf037cb9b7d206604361"
+    },
+    {
+      "file": "audit_report_val_vit_race.pdf",
+      "sha256": "547c40a21a63dbbaae1ecdb13169c0ab3c5fe0bc08b022c99269aa1f8e44cf48"
+    },
+    {
+      "file": "audit_val_race_verified.html",
+      "sha256": "0f57fa2f147a22ea21d19760f35435db82d359f823737b15202cf2f6a82f76db"
+    },
+    {
+      "file": "audit_val_race_verified.pdf",
+      "sha256": "368348df19c10108b5d2cde989fe771452b9ddc9cb27e0f94355f7d6e2832c30"
+    }
+  ]
+}

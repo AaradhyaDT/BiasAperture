@@ -59,7 +59,7 @@ def test_html_report_with_shap_attributions(
     assert violations["external_fonts"] == 0
 
     # 3. Content Assertions
-    assert "3. Targeted Disparity Explainability &amp; Proxy Attributions" in html_out
+    assert "3. Demographic associations with predictions" in html_out
     assert "Non-Causal Disclaimer" in html_out
     assert "Bilodeau et al." in html_out
     assert "race_Black" in html_out
@@ -71,7 +71,9 @@ def test_html_report_with_shap_attributions(
     out_file = tmp_path / "report_with_shap.html"
     saved = generator.save(context, out_file)
     assert saved.exists()
-    assert "Targeted Disparity Explainability" in saved.read_text(encoding="utf-8")
+    assert "Demographic associations with predictions" in saved.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_html_report_without_shap_attributions(
@@ -87,6 +89,6 @@ def test_html_report_without_shap_attributions(
     html_out = generator.generate(context)
 
     # When no attributions exist, section 3 should not be rendered
-    assert "Targeted Disparity Explainability" not in html_out
+    assert "Demographic associations with predictions" not in html_out
     # Governance section remains present
     assert "Governance Documentation &amp; Intended Use" in html_out

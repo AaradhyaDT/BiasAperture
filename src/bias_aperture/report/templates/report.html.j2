@@ -1,9 +1,10 @@
+{% from "visuals.html.j2" import audit_flow, cohort_rates, error_rates %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BiasAperture — Demographic Bias Audit & Compliance Dossier</title>
+    <title>BiasAperture — Demographic fairness audit</title>
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -24,467 +25,177 @@
     </script>
     <style>
         :root {
-            /* 60-30-10 LaTeX palette: 60% canvas/charcoal, 30% navy structure, 10% gem accents */
-            --bg-primary: #f8fafc;
+            --bg-primary: #f6f8fb;
             --bg-card: #ffffff;
             --text-main: #1e293b;
-            --text-muted: #64748b;
+            --text-muted: #475569;
             --border-color: #cbd5e1;
             --structure: #1b365d;
             --brand-blue: #1b365d;
             --accent-teal: #0f766e;
             --accent-green: #166534;
             --accent-red: #991b1b;
-            --accent-amber: #b45309;
+            --accent-amber: #92400e;
             --accent-indigo: #3730a3;
             --tint-green: #ecfdf3;
             --tint-red: #fdf2f2;
-            --tint-amber: #fef9e7;
+            --tint-amber: #fff7e6;
             --tint-indigo: #eef2ff;
             --tint-navy: #f1f5f9;
             --tint-highlight: #fef9c3;
-            --font-stack: "Latin Modern Roman", "CMU Serif", "Computer Modern Roman", "TeX Gyre Termes", "Times New Roman", "Nimbus Roman No9 L", Times, serif;
-            --font-mono: "Latin Modern Mono", "CMU Typewriter Text", "Courier New", Courier, monospace;
+            --font-stack: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            --font-mono: Consolas, "Courier New", monospace;
         }
-
-        body {
-            font-family: var(--font-stack);
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            margin: 0;
-            padding: 2rem;
-            line-height: 1.6;
-            text-rendering: optimizeLegibility;
-            -webkit-font-smoothing: antialiased;
+        * { box-sizing: border-box; }
+        html { scroll-padding-top: 1rem; }
+        body { font-family: var(--font-stack); background: var(--bg-primary); color: var(--text-main); margin: 0; padding: 2rem; line-height: 1.6; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header, .section-card, .plain-narrative-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.75rem; margin-bottom: 1.5rem; }
+        header { border-top: 4px solid var(--structure); }
+        h1, h2, h3, h4 { font-family: var(--font-stack); color: var(--structure); line-height: 1.3; letter-spacing: normal; font-variant: normal; }
+        h1 { margin: 0 0 0.6rem; font-size: 1.9rem; }
+        h2 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem; margin-top: 0; font-size: 1.35rem; }
+        h3 { font-size: 1.05rem; }
+        h4 { font-size: 1rem; }
+        p { margin: 0.6rem 0 0.9rem; }
+        p, li { overflow-wrap: anywhere; }
+        li + li { margin-top: 0.4rem; }
+        a { color: var(--accent-teal); text-underline-offset: 3px; }
+        a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--structure); outline-offset: 4px; }
+        code, pre { font-family: var(--font-mono); }
+        code { background: var(--tint-navy); padding: 0.1rem 0.25rem; overflow-wrap: anywhere; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.2rem; margin-top: 1.2rem; font-size: 0.88rem; }
+        .meta-item { min-width: 0; }
+        .meta-item strong { font-weight: 600; overflow-wrap: anywhere; }
+        .meta-label { color: var(--text-muted); font-size: 0.78rem; display: block; margin-bottom: 0.2rem; }
+        .scope-card, .reader-key, .regulatory-box { background: var(--tint-navy); border-left: 3px solid var(--structure); padding: 0.85rem 1rem; margin: 1rem 0; font-size: 0.88rem; }
+        .scope-card { margin-bottom: 1.5rem; }
+        .plain-narrative-card { border-top: 4px solid var(--structure); }
+        .plain-narrative-card.verdict-FAIL { border-top-color: var(--accent-red); }
+        .plain-narrative-card.verdict-WARN { border-top-color: var(--accent-amber); }
+        .plain-narrative-card.verdict-PASS { border-top-color: var(--accent-green); }
+        .verdict-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .verdict-heading h2 { border: 0; margin: 0 0 0.75rem; }
+        .eyebrow { display: block; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .finding-lead { font-size: 1.05rem; line-height: 1.55; max-width: 80ch; }
+        .plain-pillar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        .plain-pillar { background: var(--tint-navy); border-radius: 5px; padding: 0.9rem; font-size: 0.88rem; }
+        .plain-pillar-header { color: var(--structure); font-weight: 700; margin-bottom: 0.4rem; }
+        .plain-pillar-text { margin: 0; }
+        .plain-pillar-num { display: none; }
+        .exec-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; }
+        .exec-stat { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.8rem; min-width: 0; }
+        .exec-stat-value { display: block; font-size: 1.5rem; font-weight: 700; color: var(--structure); line-height: 1.25; }
+        .exec-stat-label { font-size: 0.8rem; display: block; margin-top: 0.3rem; }
+        .badge { display: inline-block; padding: 0.2rem 0.45rem; border-radius: 4px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+        .badge-pass { background: var(--tint-green); color: var(--accent-green); }
+        .badge-warn { background: var(--tint-amber); color: var(--accent-amber); }
+        .badge-fail { background: var(--tint-red); color: var(--accent-red); }
+        .badge-guard { background: var(--tint-indigo); color: var(--accent-indigo); }
+        table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+        caption { text-align: left; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        th, td { padding: 0.65rem 0.5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        thead th { background: var(--tint-navy); border-top: 1px solid var(--structure); border-bottom: 1px solid var(--structure); color: var(--structure); }
+        tbody th { color: var(--structure); font-weight: 600; }
+        .table-wrapper { max-width: 100%; overflow: auto; container-type: inline-size; }
+        .table-wrapper:focus-visible { outline-offset: -3px; }
+        .table-wrapper tbody th { position: sticky; inset-inline-start: 0; background: white; z-index: 1; }
+        .table-wrapper thead { position: sticky; inset-block-start: 0; z-index: 2; }
+        .table-hint, .evidence-note { font-size: 0.82rem; color: var(--text-muted); }
+        .reader-visual { margin: 0.8rem 0; max-width: 100%; overflow: auto; }
+        .reader-visual svg { width: 100%; height: auto; display: block; }
+        svg text { font-family: var(--font-stack); }
+        .reader-visual figcaption { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.5rem; }
+        .chart-scroll { max-width: 100%; overflow: auto; }
+        .cohort-evidence { margin: 1.2rem 0; }
+        .cohort-evidence h3 { margin: 0.4rem 0; }
+        .cohort-evidence table { font-size: 0.8rem; }
+        .cohort-evidence td { white-space: nowrap; }
+        .cohort-evidence .evidence-note { margin: 0.4rem 0; }
+        .inline-chart { max-width: 100%; height: auto; display: block; }
+        .ci-bar-cell { min-width: 180px; }
+        .interval-note { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem; }
+        .metric-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+        .metric-guide-card { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.9rem; font-size: 0.85rem; }
+        .metric-guide-card h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+        .metric-plain-name { font-weight: 600; color: var(--structure); }
+        .metric-desc { margin: 0.5rem 0; }
+        .metric-target { display: block; color: var(--text-muted); font-size: 0.82rem; }
+        details { border: 1px solid var(--border-color); border-radius: 5px; margin: 1rem 0; }
+        summary { padding: 0.75rem 1rem; cursor: pointer; color: var(--structure); font-weight: 600; }
+        .insufficient-list { padding: 0 1rem 1rem; }
+        .subgroup-chip { display: inline-block; margin: 0.3rem; }
+        .audit-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; padding-left: 0; list-style: none; }
+        .audit-steps li { background: var(--tint-navy); border: 1px solid var(--border-color); padding: 0.7rem; font-size: 0.85rem; margin: 0; }
+        .audit-steps strong { display: block; color: var(--structure); }
+        .worked-example { border-left: 3px solid var(--accent-teal); background: #f0fdfa; padding: 0.8rem 1rem; font-size: 0.9rem; margin: 1rem 0; }
+        .worked-example h3 { margin: 0 0 0.4rem; }
+        .worked-example p:last-child { margin-bottom: 0; }
+        .report-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin-top: 1rem; }
+        .technical-note { color: var(--text-muted); font-size: 0.85rem; }
+        .closure-list { padding-left: 1.2rem; }
+        footer { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.8rem; padding-top: 0.7rem; margin-top: 1.2rem; }
+        @media screen and (max-width: 700px) {
+            body { padding: 0.65rem; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; }
+            h1 { font-size: 1.55rem; }
+            h2 { font-size: 1.2rem; }
+            .meta-grid, .exec-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .plain-pillar-grid, .metric-guide-grid, .audit-steps { grid-template-columns: 1fr; }
+            .reader-visual svg { min-width: 660px; }
+            .table-hint { display: block; }
+            .verdict-heading { flex-wrap: wrap; }
         }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
+        @media screen and (max-width: 360px) {
+            .meta-grid { grid-template-columns: 1fr; }
         }
-
-        header {
-            background-color: var(--bg-card);
-            padding: 2rem;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        h1, h2, h3, h4 {
-            font-family: var(--font-stack);
-            color: var(--structure);
-            font-weight: 700;
-            font-variant: small-caps;
-            letter-spacing: 0.04em;
-        }
-
-        h1 {
-            margin: 0 0 0.5rem 0;
-            font-size: 1.8rem;
-            border-bottom: 1.5px solid var(--structure);
-            padding-bottom: 0.5rem;
-        }
-
-        .meta-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1rem;
-            margin-top: 1rem;
-            font-size: 0.9rem;
-        }
-
-        .meta-item {
-            background: var(--tint-navy);
-            padding: 0.75rem;
-            border-radius: 6px;
-        }
-
-        .meta-label {
-            font-weight: 600;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            display: block;
-            font-variant: small-caps;
-            letter-spacing: 0.05em;
-        }
-
-        .section-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        h2 {
-            border-bottom: 1.5px solid var(--structure);
-            padding-bottom: 0.5rem;
-            margin-top: 0;
-            font-size: 1.3rem;
-        }
-
-        code, pre {
-            font-family: var(--font-mono);
-        }
-
-        /* --- LaTeX booktabs Table Styling --- */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-            border-top: 1.5px solid var(--structure);
-            border-bottom: 1.5px solid var(--structure);
-        }
-
-        th, td {
-            padding: 0.75rem 1rem;
-            text-align: left;
-            vertical-align: top;
-        }
-
-        th {
-            border-top: 1.5px solid var(--structure);
-            border-bottom: 1px solid var(--structure);
-            font-weight: 700;
-            font-variant: small-caps;
-            letter-spacing: 0.03em;
-            color: var(--structure);
-            background: none;
-        }
-
-        td {
-            border-top: 0.5px solid #e2e8f0;
-            border-bottom: 0.5px solid #e2e8f0;
-        }
-
-        tr:last-child td {
-            border-bottom: 1.5px solid var(--structure);
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 0.25rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-
-        .badge-pass {
-            background-color: var(--tint-green);
-            color: var(--accent-green);
-        }
-
-        .badge-warn {
-            background-color: var(--tint-amber);
-            color: var(--accent-amber);
-        }
-
-        .badge-fail {
-            background-color: var(--tint-red);
-            color: var(--accent-red);
-        }
-
-        .badge-guard {
-            background-color: var(--tint-indigo);
-            color: var(--accent-indigo);
-        }
-
-        .regulatory-box {
-            background-color: var(--tint-navy);
-            border-left: 4px solid var(--brand-blue);
-            padding: 1rem;
-            margin: 1rem 0;
-            border-radius: 0 6px 6px 0;
-            font-size: 0.85rem;
-        }
-
-        footer {
-            text-align: center;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 3rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-color);
-        }
-
-        /* --- Executive Summary Strip --- */
-        .exec-summary {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-
-        .exec-stat {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-left: 4px solid var(--brand-blue);
-            border-radius: 6px;
-            padding: 1rem 1.25rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        .exec-stat.exec-stat-alert {
-            border-left-color: var(--accent-red);
-        }
-
-        .exec-stat-value {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: var(--text-main);
-            display: block;
-            line-height: 1.2;
-        }
-
-        .exec-stat-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        /* --- Inline SVG bar charts (offline-contract safe: no external
-           assets, pure inline <svg> emitted by Jinja) --- */
-        .ci-bar-cell {
-            min-width: 220px;
-        }
-
-        .metric-bars-cell {
-            min-width: 200px;
-        }
-
-        svg.inline-chart {
-            display: block;
-        }
-
-        svg.inline-chart text {
-            font-family: var(--font-stack);
-        }
-
-        /* --- Collapsed insufficient-sample summary block --- */
-        details.insufficient-block {
-            margin-top: 1rem;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background-color: #f8fafc;
-        }
-
-        details.insufficient-block summary {
-            cursor: pointer;
-            padding: 0.75rem 1rem;
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            list-style: none;
-        }
-
-        details.insufficient-block summary::-webkit-details-marker {
-            display: none;
-        }
-
-        details.insufficient-block summary::before {
-            content: "▸ ";
-        }
-
-        details.insufficient-block[open] summary::before {
-            content: "▾ ";
-        }
-
-        .insufficient-list {
-            padding: 0 1rem 1rem 1rem;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .insufficient-list span.subgroup-chip {
-            display: inline-block;
-            background: #e2e8f0;
-            border-radius: 4px;
-            padding: 0.15rem 0.5rem;
-            margin: 0.15rem 0.25rem 0.15rem 0;
-        }
-
-        /* --- Plain-Language Executive Translation Card --- */
-        .plain-narrative-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-left: 5px solid var(--brand-blue);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        .plain-narrative-card.verdict-FAIL {
-            border-left-color: var(--accent-red);
-        }
-        .plain-narrative-card.verdict-WARN {
-            border-left-color: var(--accent-amber);
-        }
-        .plain-narrative-card.verdict-PASS {
-            border-left-color: var(--accent-green);
-        }
-        .plain-pillar-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1.25rem;
-            margin-top: 1.25rem;
-        }
-        .plain-pillar {
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 1rem;
-            font-size: 0.88rem;
-        }
-        .plain-pillar-header {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.5rem;
-            font-weight: 700;
-            color: var(--structure);
-            font-size: 0.92rem;
-        }
-        .plain-pillar-num {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--brand-blue);
-            color: #ffffff;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .plain-pillar-text {
-            color: var(--text-main);
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        /* --- Metric Explanations Guide (2x2 Grid) --- */
-        .metric-guide-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1rem;
-            margin: 1rem 0;
-        }
-        .metric-guide-card {
-            background: var(--tint-navy);
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 0.85rem 1rem;
-            font-size: 0.85rem;
-        }
-        .metric-guide-card h4 {
-            margin: 0 0 0.2rem 0;
-            font-size: 0.92rem;
-            color: var(--structure);
-        }
-        .metric-guide-card .metric-plain-name {
-            font-weight: 600;
-            color: var(--accent-teal);
-            font-size: 0.8rem;
-            margin-bottom: 0.35rem;
-            display: block;
-        }
-        .metric-guide-card .metric-desc {
-            margin: 0 0 0.5rem 0;
-            color: var(--text-main);
-            line-height: 1.45;
-        }
-        .metric-guide-card .metric-target {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            border-top: 1px dashed #cbd5e1;
-            padding-top: 0.35rem;
-            display: block;
-        }
-
-        /* --- Print & Headless PDF Compilation Standards --- */
         @media print {
-            @page {
-                size: A4;
-                margin: 12mm 15mm;
-            }
-            body {
-                padding: 0;
-                background: #ffffff;
-                color: var(--structure);
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .container {
-                max-width: 100%;
-                margin: 0;
-            }
-            header, .section-card, .exec-summary, .scope-card, .plain-narrative-card, .metric-guide-card, .plain-pillar {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            .exec-summary, .scope-card, .plain-narrative-card, .metric-guide-card, .plain-pillar {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            .section-headline {
-                break-before: page !important;
-                page-break-before: always !important;
-            }
-            .section-subgroups {
-                break-before: page !important;
-                page-break-before: always !important;
-            }
-            .section-explainability, .section-governance {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            /* Auto-expand collapsed details blocks so suppressed cohorts and metric guide print fully */
-            details.insufficient-block,
-            details.insufficient-block > *,
-            details.metric-guide-details,
-            details.metric-guide-details > * {
-                display: block !important;
-            }
-            details.insufficient-block summary,
-            details.metric-guide-details summary {
-                font-weight: 700;
-                margin-bottom: 0.5rem;
-            }
-            details.insufficient-block summary::before,
-            details.metric-guide-details summary::before {
-                content: "▼ " !important;
-            }
-            table {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            tr {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-                page-break-after: auto;
-            }
-            thead {
-                display: table-header-group;
-            }
+            @page { size: A4; margin: 13mm 13mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt "Segoe UI", Arial, sans-serif; color: #475569; } }
+            html { font-size: 14px; }
+            body { background: white; padding: 0; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .container { max-width: none; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
+            header { break-inside: avoid; }
+            h1 { font-size: 1.5rem; }
+            h2 { font-size: 1.2rem; break-after: avoid; }
+            h3, h4, caption { break-after: avoid; }
+            p { orphans: 3; widows: 3; }
+            .meta-grid { gap: 0.6rem 1rem; font-size: 0.82rem; }
+            .plain-narrative-card, .section-reader, .section-composition, .section-errors, .section-closure { break-inside: avoid; }
+            .section-headline { break-before: page; }
+            .plain-pillar-grid { gap: 0.6rem; }
+            .plain-pillar { padding: 0.6rem; font-size: 0.82rem; }
+            .exec-summary { gap: 0.5rem; }
+            .exec-stat { padding: 0.6rem; }
+            .exec-stat-value { font-size: 1.3rem; }
+            .scope-card { margin: 0.6rem 0 1rem; padding: 0.6rem 0.8rem; }
+            .reader-visual, .cohort-evidence, .worked-example, .metric-guide-card { break-inside: avoid; }
+            .reader-visual svg { min-width: 0; }
+            table { break-inside: auto; font-size: 0.8rem; }
+            .section-headline table, .cohort-evidence table { break-inside: avoid; }
+            th, td { padding: 0.45rem 0.35rem; }
+            tr { break-inside: avoid; }
+            thead { display: table-header-group; }
+            .cohort-evidence table { font-size: 12px; }
+            .table-wrapper, .chart-scroll { overflow: visible; }
+            .table-wrapper thead, .table-wrapper tbody th { position: static; }
+            .table-hint, .report-nav { display: none; }
+            details, details > * { display: block !important; }
+            summary { padding: 0.6rem; }
+            .metric-guide-grid { gap: 0.5rem; }
+            .metric-guide-details { break-inside: avoid; }
+            .metric-guide-card { padding: 0.6rem; }
+            .section-explainability td, .section-explainability th { padding: 0.3rem 0.5rem; }
+            footer { break-inside: avoid; }
         }
-            a { color: var(--accent-teal); text-decoration-thickness: 0.5px; text-underline-offset: 2px; }
-
-        mark { background-color: var(--tint-highlight); color: inherit; padding: 0 0.15em; }
-
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>BiasAperture — Demographic Fairness Audit Dossier</h1>
-            <p style="color: var(--text-muted); margin: 0;">Diagnostic Demographic Bias Evaluation & Regulatory Traceability Report</p>
+            <h1>BiasAperture demographic fairness audit</h1>
+            <p style="color: var(--text-muted); margin: 0;">Demographic bias audit · findings, evidence and review actions</p>
             <div class="meta-grid">
                 <div class="meta-item">
                     <span class="meta-label">Audited Model</span>
@@ -504,139 +215,73 @@
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">What is being predicted</span>
-                    <strong>Binary Classification (Positive Outcome)</strong>
+                    <strong>{{ context.provenance.get('task_name', 'Binary classification') }}; positive = {{ context.provenance.get('positive_label', 'configured positive label') }}</strong>
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">Baseline comparison</span>
-                    <strong>Group vs Global Mean (T2) / Pairwise Extremes (T1)</strong>
+                    <strong>Global: highest vs lowest cohort; subgroup: cohort vs population mean</strong>
                 </div>
             </div>
         </header>
 
-        <!-- Diagnostic Scope & Boundary Assertion -->
-        <div class="scope-card" style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--brand-blue); border-radius: 6px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--text-main); line-height: 1.5;">
-            <strong style="color: #1e293b; display: block; margin-bottom: 0.25rem;">Diagnostic Scope & Non-Intervention Guarantee:</strong>
-            BiasAperture is engineered exclusively as an external diagnostic auditing, statistical significance testing, and regulatory traceability platform. It does <strong>not</strong> perform model retraining, in-processing debiasing, or synthetic image generation. In adherence to statistical integrity safeguards (NFR-003), demographic subgroups with fewer than 30 samples (<em>n &lt; 30</em>) have point estimates suppressed to prevent unreliable compliance claims.
-        </div>
-
-        <!-- 0. Executive Summary Strip -->
-        <div class="exec-summary">
-            <div class="exec-stat{% if exec_summary.flagged_breach_count > 0 %} exec-stat-alert{% elif exec_summary.flagged_significant_count > 0 %} exec-stat-alert{% endif %}">
-                <span class="exec-stat-value">{{ exec_summary.flagged_breach_count }} / {{ exec_summary.valid_subgroups }}</span>
-                <span class="exec-stat-label">Subgroups breaching tolerance (p &lt; 0.05)</span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">
-                    {% if exec_summary.worst_group_label %}
-                        {{ exec_summary.worst_group_label }}
-                    {% else %}
-                        —
-                    {% endif %}
-                </span>
-                <span class="exec-stat-label">
-                    {% if exec_summary.flagged_metric_breach_count > 0 %}
-                        Worst disparity cohort ({{ exec_summary.flagged_metric_breach_count }} metric breaches)
-                    {% else %}
-                        Worst disparity cohort (All within tolerance)
-                    {% endif %}
-                </span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">
-                    {% if exec_summary.worst_metric_label and exec_summary.worst_metric_value is not none %}
-                        {{ exec_summary.worst_metric_label }} = {{ "%.3f"|format(exec_summary.worst_metric_value) }}
-                    {% else %}
-                        —
-                    {% endif %}
-                </span>
-                <span class="exec-stat-label">
-                    {% if exec_summary.worst_is_overall %}
-                        Worst headline metric (Overall)
-                    {% else %}
-                        Worst headline metric
-                    {% endif %}
-                </span>
-            </div>
-            <div class="exec-stat">
-                <span class="exec-stat-value">{{ exec_summary.insufficient_count }}</span>
-                <span class="exec-stat-label">Subgroups flagged n &lt; 30 (NFR-003)</span>
-            </div>
-        </div>
-
         {% if plain_summary %}
-        <!-- Plain-Language Executive Summary (For Non-Technical Reviewers) -->
-        <div class="plain-narrative-card verdict-{{ plain_summary.verdict_badge }}">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
-                <div>
-                    <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">
-                        Executive Translation • Non-Technical Review
-                    </span>
-                    <h2 style="border-bottom: none; margin: 0.25rem 0 0 0; font-size: 1.35rem;">
-                        {{ plain_summary.verdict_title }}
-                    </h2>
-                </div>
-                <div>
-                    <span class="badge {{ plain_summary.verdict_badge_class }}" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
-                        {{ plain_summary.verdict_badge }}
-                    </span>
-                </div>
+        <section class="plain-narrative-card verdict-{{ plain_summary.verdict_badge }}" aria-labelledby="findings-title">
+            <span class="eyebrow">Findings at a glance</span>
+            <div class="verdict-heading">
+                <h2 id="findings-title">{{ plain_summary.verdict_title }}</h2>
+                <span class="badge {{ plain_summary.verdict_badge_class }}">{{ plain_summary.verdict_badge }} · diagnostic status</span>
             </div>
-            <p style="font-size: 0.92rem; color: var(--text-main); line-height: 1.6; margin: 0 0 1rem 0;">
-                {{ plain_summary.verdict_narrative }}
-            </p>
-
-            <div class="plain-pillar-grid">
-                <!-- Pillar 1: Disparity Impact -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">1</span>
-                        <span>Disparity Impact</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        {{ plain_summary.worst_offender_narrative }}
-                    </p>
-                </div>
-
-                <!-- Pillar 2: Proxy Drivers -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">2</span>
-                        <span>Underlying Drivers</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        {{ plain_summary.surrogate_drivers_narrative }}
-                    </p>
-                </div>
-
-                <!-- Pillar 3: Sample Reliability -->
-                <div class="plain-pillar">
-                    <div class="plain-pillar-header">
-                        <span class="plain-pillar-num">3</span>
-                        <span>Sample Reliability</span>
-                    </div>
-                    <p class="plain-pillar-text">
-                        {{ plain_summary.sample_guard_narrative }}
-                    </p>
-                </div>
+            <p class="finding-lead">{{ reader_findings.summary }}</p>
+            <div class="exec-summary" aria-label="Audit coverage and findings">
+                <div class="exec-stat"><span class="exec-stat-value">{{ reader_findings.global_breach_count }} / {{ reader_findings.global_complete_count }}</span><span class="exec-stat-label">Global results exceeding tolerance</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">{{ exec_summary.total_subgroups }}</span><span class="exec-stat-label">Cohorts evaluated in this dossier</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">{{ exec_summary.flagged_breach_count }}</span><span class="exec-stat-label">Cohorts flagged against the mean</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">{{ exec_summary.insufficient_count }}</span><span class="exec-stat-label">Cohorts suppressed in this comparison</span></div>
             </div>
-        </div>
+            <p class="technical-note">Model identity: {{ context.provenance.get('model_identity_status', 'not supplied; inspect the run manifest') }}.</p>
+            <nav class="report-nav" aria-label="Report reading path"><a href="#composition-title">Class composition</a><a href="#errors-title">Classification errors</a><a href="#headline-title">Metric evidence</a><a href="#closure-title">Review actions</a></nav>
+        </section>
         {% endif %}
+        <aside class="scope-card" aria-label="Diagnostic scope">
+            <strong>Diagnostic scope.</strong> Findings require contextual review; they do not establish discrimination or legal compliance. No model retraining, weight changes or synthetic images. Unsupported results are withheld.
+        </aside>
+        <section class="section-card section-reader" aria-labelledby="reader-guide-title">
+            <h2 id="reader-guide-title">How to read this audit</h2>
+            <p>The task is <strong>{{ context.provenance.get('task_name', 'binary classification; task details not supplied') }}</strong>. Positive means <strong>{{ context.provenance.get('positive_label', 'the configured positive label; identity not supplied') }}</strong>{% if context.provenance.get('negative_label') %}; negative means <strong>{{ context.provenance.negative_label }}</strong>{% endif %}. A positive label is a task category, not automatically a benefit.{% if 'gender' in context.provenance.get('task_name', '')|lower %} These are benchmark annotations, not self-reported identities.{% endif %}</p>
+            {{ audit_flow() }}
+            <p class="reader-key"><strong>Three separate questions:</strong> Is the estimate supported? Does it exceed the project tolerance? Is its reported test significant? FAIL = complete evidence with both a tolerance breach and p &lt; 0.05. WARN = only one of those conditions. PASS = complete evidence with neither. GUARD = suppressed or missing evidence. These are diagnostic statuses.</p>
+        </section>
+        <section class="section-card section-composition" aria-labelledby="composition-title">
+            <h2 id="composition-title">First compare class composition with predictions</h2>
+            {% if cohort_chart %}
+            {{ cohort_rates(cohort_chart, context.provenance.get('positive_label', 'positive')) }}
+            {% else %}<p>Annotated and predicted cohort proportions were not supplied; no composition chart is inferred from disparity metrics.</p>{% endif %}
+        </section>
+        <section class="section-card section-errors" aria-labelledby="errors-title">
+            <h2 id="errors-title">Where does the classifier make mistakes?</h2>
+            {% if cohort_chart %}
+            <p>A false negative misses an annotated {{ context.provenance.get('positive_label', 'positive') }} case. A false positive assigns that label to an annotated {{ context.provenance.get('negative_label', 'negative') }} case. Read the two rates with their separate denominators.</p>
+            {{ error_rates(cohort_chart) }}
+            {% if worked_example %}<aside class="worked-example"><h3>A worked example: {{ worked_example.label }}</h3><p>{{ worked_example.text }}</p></aside>{% endif %}
+            {% else %}<p>Confusion counts were not supplied. Error rates and a worked example cannot be recovered from rounded disparity metrics.</p>{% endif %}
+        </section>
 
         <!-- 1. Executive Summary & Core Four Headline Metrics -->
         <div class="section-card section-headline">
-            <h2>1. Headline Fairness Metrics (Core Four — Max Gap Across Any Two Groups)</h2>
+            <h2 id="headline-title">1. Headline Fairness Metrics (Core Four Across Eligible Cohorts)</h2>
+            <p class="reader-key">{{ reader_findings.comparison_note }}</p>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
                 Summary metrics evaluating the overall demographic spread across all eligible cohorts (n ≥ 30 per NFR-003). For difference metrics, this measures the maximum pairwise difference between the highest- and lowest-performing groups. Confidence intervals use 95% stratified BCa bootstrap resampling with at least 1,000 draws. If BCa estimation is degenerate or unsupported, interval bounds are omitted rather than replaced with percentile or zero-width bounds. Statistical tests are shown separately. Plotted on a calibrated [0.0, 1.0] domain with null-point reference and threshold lines.
             </p>
-            {% macro ci_whisker_svg(value, ci_lower, ci_upper, null_point=0.0, p_val=none) %}
+            {% macro ci_whisker_svg(value, ci_lower, ci_upper, null_point=0.0, p_val=none, chart_id="ci-band") %}
                 {# Fixed truthful [0.0, 1.0] domain with explicit scale ticks and threshold markers.
                    w = 220, h = 38. x0 = 10, pw = 200. #}
                 {% set x0 = 10 %}
                 {% set pw = 200 %}
-                {% set h = 38 %}
+                {% set h = 48 %}
                 {% set y_whisker = 14 %}
-                {% set y_axis = 25 %}
-                
+                {% set y_axis = 29 %}
+
                 {% set c_val = [0.0, [1.0, value]|min]|max %}
                 {% set c_lower = [0.0, [1.0, ci_lower]|min]|max %}
                 {% set c_upper = [0.0, [1.0, ci_upper]|min]|max %}
@@ -644,19 +289,21 @@
                 {% set x_lower = x0 + c_lower * pw %}
                 {% set x_upper = x0 + c_upper * pw %}
 
-                <svg class="inline-chart" width="220" height="{{ h }}" viewBox="0 0 220 {{ h }}" role="img" aria-label="Point estimate {{ '%.3f'|format(value) }} with 95% CI [{{ '%.3f'|format(ci_lower) }}, {{ '%.3f'|format(ci_upper) }}]">
+                <svg class="inline-chart" width="220" height="{{ h }}" viewBox="0 0 220 {{ h }}" role="img" aria-labelledby="{{ chart_id }}-title {{ chart_id }}-description" aria-label="Point estimate {{ '%.3f'|format(value) }} with 95% CI [{{ '%.3f'|format(ci_lower) }}, {{ '%.3f'|format(ci_upper) }}]">
+                    <title id="{{ chart_id }}-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="{{ chart_id }}-description">The point is {{ '%.3f'|format(value) }} and the interval is {{ '%.3f'|format(ci_lower) }} to {{ '%.3f'|format(ci_upper) }}. The axis runs from zero to one. The dashed line is the project tolerance of {{ '0.80' if null_point == 1.0 else '0.10' }}.</desc>
                     <!-- Base Axis Line [0.0, 1.0] -->
                     <line x1="{{ x0 }}" y1="{{ y_axis }}" x2="{{ x0 + pw }}" y2="{{ y_axis }}" stroke="#cbd5e1" stroke-width="1" />
-                    
+
                     <!-- Axis Ticks (0.0, 0.5, 1.0) -->
                     <line x1="{{ x0 }}" y1="{{ y_axis - 2 }}" x2="{{ x0 }}" y2="{{ y_axis + 3 }}" stroke="#94a3b8" stroke-width="1" />
-                    <text x="{{ x0 }}" y="{{ y_axis + 10 }}" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
-                    
+                    <text x="{{ x0 }}" y="{{ y_axis + 13 }}" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
                     <line x1="{{ x0 + pw * 0.5 }}" y1="{{ y_axis - 2 }}" x2="{{ x0 + pw * 0.5 }}" y2="{{ y_axis + 3 }}" stroke="#94a3b8" stroke-width="1" />
-                    <text x="{{ x0 + pw * 0.5 }}" y="{{ y_axis + 10 }}" font-size="8" fill="#64748b" text-anchor="middle">0.5</text>
-                    
+                    <text x="{{ x0 + pw * 0.5 }}" y="{{ y_axis + 13 }}" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
                     <line x1="{{ x0 + pw }}" y1="{{ y_axis - 2 }}" x2="{{ x0 + pw }}" y2="{{ y_axis + 3 }}" stroke="#94a3b8" stroke-width="1" />
-                    <text x="{{ x0 + pw }}" y="{{ y_axis + 10 }}" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
+                    <text x="{{ x0 + pw }}" y="{{ y_axis + 13 }}" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
 
                     {% if null_point == 0.0 %}
                         <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
@@ -687,6 +334,31 @@
                     {% endif %}
                 </svg>
             {% endmacro %}
+            <p class="table-hint">On a narrow screen, focus the table and scroll horizontally to read all evidence.</p>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Global metric estimates, uncertainty, tolerance and statistical tests">
+            <table class="headline-table">
+                <caption>Global comparisons: highest versus lowest cohort, with separate practical and statistical decisions</caption>
+                <thead><tr><th scope="col">Metric</th><th scope="col">Estimate (n)</th><th scope="col">95% bootstrap interval</th><th scope="col">Diagnostic decision</th><th scope="col">Reported test</th></tr></thead>
+                <tbody>{% for m in headline_evidence %}
+                    <tr>
+                        <th scope="row"><abbr title="{{ m.name|replace('_', ' ')|title }}">{{ m.label }}</abbr></th>
+                        <td>{% if m.value is not none %}{{ '%.3f'|format(m.value) }}{% else %}Unavailable{% endif %}<small class="interval-note">n={{ m.n }}</small></td>
+                        <td class="ci-bar-cell">
+                            {% if m.ci_lower is not none and m.ci_upper is not none %}
+                            [{{ '%.3f'|format(m.ci_lower) }}, {{ '%.3f'|format(m.ci_upper) }}]
+                            {% if m.value is not none %}{{ ci_whisker_svg(m.value, m.ci_lower, m.ci_upper, 1.0 if m.name == 'disparate_impact_ratio' else 0.0, m.p_value, m.name) }}{% endif %}
+                            {% else %}Unavailable{% endif %}
+                            <span class="interval-note">{{ m.interval_status }}</span>
+                        </td>
+                        <td><span class="badge badge-{{ m.status|lower }}">{{ m.status }}</span><span class="interval-note">{{ m.threshold_status }} · {{ m.threshold_label }}</span><span class="interval-note">{{ m.significance_status }}</span></td>
+                        <td>{% if m.p_value is not none %}p={{ '%.3g'|format(m.p_value) }}{% else %}Unavailable{% endif %}{% if m.raw_p_value is not none %}<small class="interval-note">raw p={{ '%.3g'|format(m.raw_p_value) }}</small>{% endif %}{% if m.adjustment_method %}<small class="interval-note">{{ m.adjustment_method|replace('_', ' ') }}</small>{% endif %}</td>
+                    </tr>
+                {% endfor %}</tbody>
+            </table>
+            </div>
+            <p class="technical-note">A dot is the estimate; the whisker is its 95% bootstrap interval. The dashed line marks the project tolerance. A crossing interval means the interval includes values on both sides of that tolerance. A p-value tests a stated statistical comparison; it does not measure harm or establish the cause.</p>
+            <p class="technical-note">Bootstrap draws: {{ context.provenance.get('bootstrap_resamples', 'not supplied') }}; seed: {{ context.provenance.get('bootstrap_seed', 'not supplied') }}. Reported p-values drive the badges; raw values appear before multiple-testing adjustment. Embedded evidence preserves the fields supplied for this run; missing provenance remains unavailable.</p>
+
             {% if metric_glossary %}
             <!-- How to Read These Metrics Reference Guide -->
             <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;" open>
@@ -700,149 +372,42 @@
                             <h4>{{ info.title }}</h4>
                             <span class="metric-plain-name">{{ info.plain_name }}</span>
                             <p class="metric-desc">{{ info.analogy }}</p>
-                            <span class="metric-target">{{ info.target }} &bull; {{ info.regulatory }}</span>
+                            <span class="metric-target">{{ info.target }}</span>
                         </div>
                         {% endfor %}
                     </div>
                 </div>
             </details>
             {% endif %}
-
-            <table>
-                <thead>
-                    <tr>
-                        <th title="Statistical disparity measure evaluated across demographic cohorts">Metric Name</th>
-                        <th title="Observed calculation value for this audit run">Point Estimate</th>
-                        <th title="95% Bootstrap Confidence Interval: The range within which the true value lies with 95% certainty">95% Bootstrap CI</th>
-                        <th class="ci-bar-cell" title="Visual comparison of confidence band against ideal fairness null line">CI Band vs. Null</th>
-                        <th title="Chi-squared p-value: Values under 0.05 mean the difference is statistically significant, not random noise">Significance (p-value)</th>
-                        <th title="Applicable statutory clause under EU AI Act or NIST AI RMF">Regulatory Clause</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for m in summary_metrics %}
-                    <tr>
-                        <td><strong>{{ m.metric_name | replace('_', ' ') | title }}</strong></td>
-                        <td>
-                            {% if m.metric_value is not none %}
-                                {{ "%.3f"|format(m.metric_value) }}
-                            {% else %}
-                                {% if m.subgroup_sample_size < 30 %}
-                                    <span class="badge badge-guard">N/A (n &lt; 30)</span>
-                                {% else %}
-                                    <span class="badge badge-guard" title="Suppressed due to insufficient positive/negative conditional support (P &lt; 5 or N &lt; 5)">N/A (Cond. Support)</span>
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if m.ci_lower is not none and m.ci_upper is not none %}
-                                [{{ "%.3f"|format(m.ci_lower) }}, {{ "%.3f"|format(m.ci_upper) }}]
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td class="ci-bar-cell">
-                            {% if m.metric_value is not none and m.ci_lower is not none and m.ci_upper is not none %}
-                                {{ ci_whisker_svg(m.metric_value, m.ci_lower, m.ci_upper, 1.0 if m.metric_name == 'disparate_impact_ratio' else 0.0, m.p_value) }}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if m.p_value is not none %}
-                                p={{ "%.4f"|format(m.p_value) }}
-                                {% set m_breach = (m.metric_name == 'disparate_impact_ratio' and m.metric_value is not none and m.metric_value < 0.80) or (m.metric_name != 'disparate_impact_ratio' and m.metric_value is not none and m.metric_value > 0.10) %}
-                                {% if m.p_value < 0.05 and m_breach %}
-                                    <span class="badge badge-fail">p &lt; 0.05 · Breach</span>
-                                {% elif m.p_value < 0.05 %}
-                                    <span class="badge badge-warn">p &lt; 0.05 · Within Tol.</span>
-                                {% else %}
-                                    <span class="badge badge-pass">p ≥ 0.05</span>
-                                {% endif %}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td><small>{{ context.regulatory_map.get(m.metric_name, "NIST AI RMF 2.11 / EU AI Act Art. 10") }}</small></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
         </div>
 
         <!-- 2. Per-Subgroup Disparity Analysis -->
         <div class="section-card section-subgroups">
             <h2>2. Per-Subgroup Disparity Matrix (Each Group vs Average)</h2>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
-                Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Ordered by largest deviation from the null (no-disparity) point, most significant first. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
+                Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Each cohort retains its own estimate, uncertainty and reported test; these are not counts of affected people. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
             </p>
-            {% macro metric_bars_svg(bars) %}
-                {# Small-multiple bar per Core Four metric present on this
-                   subgroup: bar length = deviation from null point, scaled
-                   against a fixed 0.30 reference span (values beyond that
-                   clip visually to keep rows a uniform height); crimson = FAIL (breach+sig), amber = WARN (sig within tol), navy = PASS. #}
-                {% set ref_span = 0.30 %}
-                {% set bar_h = 12 %}
-                {% set gap = 4 %}
-                {% set label_w = 34 %}
-                {% set track_w = 130 %}
-                {% set h = (bars | length) * (bar_h + gap) %}
-                <svg class="inline-chart" width="{{ label_w + track_w + 8 }}" height="{{ h }}" viewBox="0 0 {{ label_w + track_w + 8 }} {{ h }}" role="img" aria-label="Per-metric deviation bars for {{ bars | length }} metrics">
-                    {% for b in bars %}
-                        {% set y = loop.index0 * (bar_h + gap) %}
-                        {% set frac = [b.deviation / ref_span, 1.0] | min %}
-                        {% set bar_len = frac * track_w %}
-                        <text x="0" y="{{ y + bar_h - 2 }}" font-size="9" fill="#475569">{{ b.label }}</text>
-                        <rect x="{{ label_w }}" y="{{ y }}" width="{{ track_w }}" height="{{ bar_h }}" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="0.5" rx="2" />
-                        {% if b.status == 'FAIL' %}
-                            {# Breach bar: solid crimson fill with distinct dark border #}
-                            <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}" height="{{ bar_h }}" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.5" rx="2" />
-                        {% elif b.status == 'WARN' %}
-                            {# Significant but within tolerance bar: amber fill with dark amber border #}
-                            <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}" height="{{ bar_h }}" fill="#d97706" stroke="#b45309" stroke-width="0.5" rx="2" />
-                        {% else %}
-                            {# In-tolerance bar: navy with 0.40 fill-opacity and 1px solid stroke (distinct in B&W laser print) #}
-                            <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}" height="{{ bar_h }}" fill="#1b365d" fill-opacity="0.40" stroke="#1b365d" stroke-width="1" rx="2" />
-                        {% endif %}
-                    {% endfor %}
-                </svg>
-            {% endmacro %}
-            <table>
-                <thead>
-                    <tr>
-                        <th title="Demographic subgroup analyzed (e.g. perceived race or age bracket)">Subgroup</th>
-                        <th title="Sample size n for this demographic subgroup">Sample Size (n)</th>
-                        <th title="Demographic Parity Difference: Group positive prediction rate vs population average">DPD (vs Mean)</th>
-                        <th title="Equalized Odds Difference: Error rate divergence across false positives and false negatives">EOD (vs Mean)</th>
-                        <th title="Equal Opportunity Difference: True positive rate gap vs population average">EOP (vs Mean)</th>
-                        <th title="Disparate Impact Ratio: Selection rate ratio relative to benchmark group (80% legal standard)">DIR (Symmetric)</th>
-                        <th class="metric-bars-cell" title="Visual comparison of metric deviations from no-disparity point (crimson = breach p < 0.05, amber = p < 0.05 within tol, navy = in-tol)">Deviation from Null</th>
-                        <th title="Statistical integrity flag (insufficient sample guard n < 30 or valid)">Data Integrity Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for group in subgroup_matrix %}
-                    <tr>
-                        <td><strong>{{ group.label }}</strong></td>
-                        <td>{{ group.sample_size }}</td>
-                        <td>{{ group.dpd }}</td>
-                        <td>{{ group.eod }}</td>
-                        <td>{{ group.eop }}</td>
-                        <td>{{ group.dir }}</td>
-                        <td class="metric-bars-cell">
-                            {% if group.metric_bars %}
-                                {{ metric_bars_svg(group.metric_bars) }}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span class="badge badge-pass">Audited (Valid)</span>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <p class="reader-key">Each group is compared with the full population mean, which includes that group. DPD/EOP/EOD here are absolute gaps; subgroup DIR is symmetric against the mean. These are different estimands from the global maximum-minus-minimum differences and lowest/highest ratio above.</p>
+            {% for group in subgroup_matrix %}
+            <section class="cohort-evidence" aria-label="Evidence for {{ group.label }}">
+                <h3>{{ group.label }} <small>(n={{ group.sample_size }})</small></h3>
+                {% if group.support %}<p style="font-size:0.8rem">Conditional support: positives={{ group.support.get('positive_n', 'not supplied') }}, negatives={{ group.support.get('negative_n', 'not supplied') }}.</p>{% endif %}
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for {{ group.label }}">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody>{% for m in group.evidence %}<tr>
+                        <th scope="row">{{ m.label }}</th><td>{{ m.n }}</td>
+                        <td>{% if m.value is not none %}{{ '%.3f'|format(m.value) }}{% else %}Unavailable{% endif %}</td>
+                        <td>{% if m.ci_lower is not none and m.ci_upper is not none %}[{{ '%.3f'|format(m.ci_lower) }}, {{ '%.3f'|format(m.ci_upper) }}]{% else %}Unavailable{% endif %}</td>
+                        <td title="Reported p={{ m.p_value }}; adjusted p={{ m.adjusted_p_value }}">{% if m.p_value is not none %}{{ '%.3g'|format(m.p_value) }}{% else %}Unavailable{% endif %}</td>
+                        <td>{% if m.raw_p_value is not none %}{{ '%.3g'|format(m.raw_p_value) }}{% else %}Not retained{% endif %}</td>
+                        <td><span class="badge badge-{{ m.status|lower }}">{{ m.status }}</span>{% if m.status == 'GUARD' %}<small>Missing estimate, interval or test; inspect support and run evidence.</small>{% endif %}</td>
+                    </tr>{% endfor %}</tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: {{ group.evidence|map(attribute='adjustment_method')|reject('none')|unique|join(', ') or 'not supplied' }}. Hypothesis families: {{ group.evidence|map(attribute='hypothesis_family')|reject('none')|unique|join(', ') or 'not supplied' }}. Raw p is shown before adjustment.</p>
+            </section>
+            {% endfor %}
 
             {% if insufficient_groups %}
             <details class="insufficient-block">
@@ -865,13 +430,10 @@
         {% if has_attributions %}
         <!-- 3. Targeted Disparity Explainability & Proxy Attributions -->
         <div class="section-card section-explainability">
-            <h2>3. Targeted Disparity Explainability &amp; Proxy Attributions</h2>
-            <h3>Demographic Surrogate Associations — Mean absolute contribution to surrogate log-odds</h3>
+            <h2>3. Demographic associations with predictions</h2>
+            <h3>What the demographic surrogate explains</h3>
             <p style="font-size: 0.9rem; color: var(--text-muted);">
-                Surrogate additive Shapley attributions computed for statistically flagged disparities
-                (p&nbsp;&lt;&nbsp;0.05, n&nbsp;≥&nbsp;30). A global ridge-regularized logistic surrogate model is fitted
-                to predictions across the full evaluation dataset to estimate feature proxy influence.
-                Mean absolute Shapley attributions measure the proxy contribution of each demographic feature to surrogate log-odds.
+                A smaller logistic model approximates the audited model's predictions using demographic features. These bars rank associations with those predictions, measured as mean absolute Shapley contributions to surrogate log-odds. They do not explain image features or why error rates differ between cohorts. {% if 'gender' in context.provenance.get('task_name', '')|lower %}Gender being associated with predicted gender is expected for this task; it does not establish why errors differ across demographic cohorts.{% else %}A feature aligned with the prediction task may show a strong association without explaining the cause of unequal errors.{% endif %}
             </p>
             <div class="regulatory-box" style="background:#fef9e7; border-left-color:#b45309;">
                 <strong>Non-Causal Disclaimer (Bilodeau et al., 2024):</strong>
@@ -880,22 +442,11 @@
                 This is a diagnostic tool only — no model retraining, in-situ weight modification, or causal intervention is performed.
             </div>
 
-            {% if global_explanation.triggered_pairs %}
-            <div style="margin: 1.25rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Statistically Flagged Disparities Triggering Surrogate Analysis</h4>
-                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                    {% for pair in global_explanation.triggered_pairs %}
-                        <span class="badge badge-warn" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
-                            <strong>{{ pair.subgroup }}</strong> • {{ pair.metric_name }}
-                        </span>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
+            {% if global_explanation.triggered_pairs %}<p class="technical-note">{{ global_explanation.triggered_pairs|length }} statistically flagged metric/cohort comparisons triggered this single global surrogate analysis. The metric tables show their tests; these are not separate causal explanations.</p>{% endif %}
 
             {% if global_explanation.feature_importances %}
             <div style="margin: 1.5rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Global Demographic Proxy Feature Importance</h4>
+                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
                 {% set items = global_explanation.feature_importances.items() | list %}
                 {% set max_val = items | map(attribute=1) | max %}
                 {% set bar_h = 16 %}
@@ -921,22 +472,24 @@
                     {% endfor %}
                 </svg>
 
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
                 <table style="margin-top: 1.5rem;">
                     <thead>
                         <tr>
-                            <th>Demographic Feature</th>
-                            <th>Mean absolute contribution to surrogate log-odds</th>
+                            <th scope="col">Demographic Feature</th>
+                            <th scope="col">Mean absolute contribution to surrogate log-odds</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for feat, val in global_explanation.feature_importances.items() %}
                         <tr>
-                            <td><code>{{ feat }}</code></td>
+                            <th scope="row"><code>{{ feat }}</code></th>
                             <td>{{ "%.4f" | format(val) }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
             {% endif %}
             {% if global_explanation.spatial_visualizations %}
@@ -956,17 +509,33 @@
         <div class="section-card section-governance">
             <h2>{% if has_attributions %}4{% else %}3{% endif %}. Governance Documentation &amp; Intended Use</h2>
             <div class="regulatory-box">
-                <strong>EU AI Act (Regulation EU 2024/1689) Article 10 / Annex IV Alignment:</strong>
-                This audit dossier provides verifiable diagnostic documentation of demographic performance disparities. It does not perform model retraining or in-situ weight modifications.
+                <strong>Regulatory documentation cross-references:</strong>
+                This dossier records diagnostic evidence relevant to documentation review. It does not certify legal conformity, determine discrimination or prescribe a model intervention.
             </div>
             <p><strong>Model Description:</strong> {{ context.model_description }}</p>
             <p><strong>Backend configuration:</strong> {{ context.backend }}. {{ context.backend_status }}</p>
             <p>Cross-backend agreement checks point estimates only; bootstrap, hypothesis tests, and reporting share implementation. Consult execution logs for backend failures and divergences.</p>
+            <p><strong>Regulatory cross-references:</strong> These mappings support documentation review and are not legal pass thresholds.</p>
+            <ul>{% for metric_name, clause in context.regulatory_map|dictsort %}<li>{{ metric_name|replace('_', ' ')|title }}: {{ clause }}</li>{% endfor %}</ul>
+            {% if dataset_limitations %}<h3>Evidence and interpretation limits</h3><ul>{% for limitation in dataset_limitations %}<li>{{ limitation }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
+        <section class="section-card section-closure" aria-labelledby="closure-title">
+            <h2 id="closure-title">Review actions and closure criteria</h2>
+            <p>The diagnostic flag opens a review. Closing the software issue does not close scientific or human acceptance.</p>
+            <ol class="closure-list">
+                <li><strong>Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
+                <li><strong>Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
+                <li><strong>Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
+                <li><strong>Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
+            </ol>
+            <p class="reader-key"><strong>Evidence status:</strong> {{ context.provenance.get('scope', 'Run scope not supplied') }}. Model identity: {{ context.provenance.get('model_identity_status', 'not supplied; inspect the run manifest') }}.</p>
+            <p class="technical-note">Reproduction package: exact metric evidence is embedded in this standalone HTML. For the retained reference, use <code>make audit</code> (Windows: <code>make.bat audit</code>); the source snapshot and numerical manifest are under <code>docs/research/</code>. The paired report manifest and PDF provenance sidecar record the rendered file hashes. A general audit requires its own input records and run manifest.</p>
+        </section>
         <footer>
             <p>Generated deterministically by <strong>BiasAperture v0.1.0</strong> • Pure Standalone HTML • Zero External CDNs</p>
         </footer>
     </div>
+<script id="bias-aperture-evidence" type="application/json">{{ report_evidence|tojson }}</script>
 </body>
 </html>

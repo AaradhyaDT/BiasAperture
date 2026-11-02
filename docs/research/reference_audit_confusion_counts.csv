@@ -1,0 +1,8 @@
+subgroup,n,tp,fn,fp,tn
+Black,1556,740,59,37,720
+East Asian,1550,760,17,28,745
+Indian,1516,726,27,19,744
+Latino_Hispanic,1623,743,50,32,798
+Middle Eastern,1209,789,24,21,375
+Southeast Asian,1415,706,29,19,661
+White,2085,1099,23,35,928

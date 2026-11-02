@@ -100,9 +100,7 @@ def test_siglip_fairface_dataset_raises_on_missing_image(
         _ = dataset[0]
 
     assert "Audit-cohort integrity violation" in str(exc_info.value)
-    assert "Synthetic image substitution is strictly prohibited" in str(
-        exc_info.value
-    )
+    assert "Synthetic image substitution is strictly prohibited" in str(exc_info.value)
 
 
 @pytest.fixture
@@ -159,9 +157,7 @@ def test_siglip_ingestion_pipeline_strict(siglip_synthetic_csv: Path) -> None:
     assert result.validation_summary.rejected_records_count == 0
 
 
-def test_siglip_audit_cli_execution(
-    siglip_synthetic_csv: Path, tmp_path: Path
-) -> None:
+def test_siglip_audit_cli_execution(siglip_synthetic_csv: Path, tmp_path: Path) -> None:
     """Full end-to-end CLI execution with SigLIP2 predictions."""
     report_path = tmp_path / "audit_report_siglip.html"
     exit_code = main(

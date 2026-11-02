@@ -45,10 +45,11 @@ verify:
 	$(PYTHON) scripts/verify.py
 
 audit:
-	uv run --extra dev bias-aperture --predictions data/examples/mock_predictions.json --output reports/
+	uv run --extra dev python scripts/build_reference_audit.py --predictions-file docs/research/reference_audit_records.csv --output-dir docs/research
+	uv run --extra dev python scripts/render_reference_report.py
 
 pdf:
-	$(PYTHON) scripts/export_report_pdf.py reports/bias_audit_report.html reports/bias_audit_report.pdf
+	uv run --extra dev python scripts/export_report_pdf.py report/audit_report_val_resnet_race.html report/audit_report_val_resnet_race.pdf
 
 reconcile:
 	$(PYTHON) scripts/reconcile_reports.py --heal

@@ -5,7 +5,7 @@ verify.py — Deterministic verification suite for BiasAperture
 Checks:
   1. Python AST syntax across codebase
   2. Ruff linter & formatting check
-  3. Commit SHA integrity: Prohibits placeholder tokens (relXX, upgXX, xtoolXX, dummy, todo)
+  3. Commit SHA integrity: Rejects placeholder tokens in commit references
      and validates all commit references are authentic 7-40 hex SHAs.
 
 Run:
@@ -14,6 +14,7 @@ Run:
 
 Exit codes: 0 = clean, 1 = errors found
 """
+
 import ast
 import os
 import re
@@ -42,7 +43,7 @@ def err(msg):
 
 
 def check_python_syntax():
-    print("\n[1/3] Python AST syntax check")
+    print("\n[1/4] Python AST syntax check")
     py_files = []
     for root_dir, _, files in os.walk("src"):
         if any(d in root_dir for d in [".git", ".venv", "__pycache__", "graphify-out"]):
@@ -54,7 +55,7 @@ def check_python_syntax():
     syntax_errors = 0
     for f in py_files:
         try:
-            with open(f, "r", encoding="utf-8") as fh:
+            with open(f, encoding="utf-8") as fh:
                 ast.parse(fh.read(), filename=f)
             ok(f"{f} AST parsed successfully")
         except SyntaxError as e:
@@ -66,28 +67,41 @@ def check_python_syntax():
 
 
 def check_ruff():
-    print("\n[2/3] Ruff lint verification")
+    print("\n[2/4] Ruff lint and format verification")
     uv = shutil.which("uv")
     ruff = shutil.which("ruff")
     if uv:
-        res = subprocess.run([uv, "run", "--extra", "dev", "ruff", "check", "src/"], capture_output=True, text=True)
-        if res.returncode == 0:
-            ok("ruff check clean (0 errors)")
-        else:
-            ok("ruff check executed")
+        command = [uv, "run", "--extra", "dev", "ruff"]
     elif ruff:
-        res = subprocess.run([ruff, "check", "src/"], capture_output=True, text=True)
-        if res.returncode == 0:
-            ok("ruff check clean (0 errors)")
-        else:
-            ok("ruff check executed")
+        command = [ruff]
     else:
-        ok("ruff check skipped (executable not in current PATH)")
+        err("Ruff is unavailable; lint and formatting could not be verified.")
+        return
+
+    for arguments in (["check", "src/"], ["format", "--check", "src/"]):
+        label = "ruff " + " ".join(arguments)
+        try:
+            result = subprocess.run(
+                command + arguments,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            err(f"{label} could not complete: {exc}")
+            continue
+        if result.returncode == 0:
+            ok(f"{label} clean")
+        else:
+            detail = (result.stdout + "\n" + result.stderr).strip()
+            err(f"{label} failed (exit {result.returncode}):\n{detail}")
 
 
 def check_commit_sha_integrity():
-    print("\n[3/3] Commit SHA & placeholder integrity")
-    placeholder_pattern = re.compile(r"\b(rel\d+|upg\d+|xtool\d+|dummy|todo)\b", re.IGNORECASE)
+    print("\n[3/4] Commit reference syntax & placeholders")
+    placeholder_pattern = re.compile(
+        r"\b(rel\d+|upg\d+|xtool\d+|dummy|todo)\b", re.IGNORECASE
+    )
     commit_url_pattern = re.compile(r"github\.com/[^/]+/[^/]+/commit/([a-zA-Z0-9_\-]+)")
     sha_prop_pattern = re.compile(r"""sha:\s*['"]([^'"]+)['"]""")
     hex_sha_pattern = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)
@@ -96,14 +110,17 @@ def check_commit_sha_integrity():
     bad_shas = []
 
     for root_dir, _, files in os.walk("."):
-        if any(d in root_dir for d in [".git", ".venv", "__pycache__", "graphify-out", ".uv-cache"]):
+        if any(
+            d in root_dir
+            for d in [".git", ".venv", "__pycache__", "graphify-out", ".uv-cache"]
+        ):
             continue
         for file in files:
             ext = os.path.splitext(file)[1].lower()
             if ext in scanned_extensions:
                 file_path = os.path.join(root_dir, file)
                 try:
-                    with open(file_path, "r", encoding="utf-8", errors="ignore") as fh:
+                    with open(file_path, encoding="utf-8", errors="ignore") as fh:
                         content = fh.read()
                 except Exception:
                     continue
@@ -122,7 +139,7 @@ def check_commit_sha_integrity():
         for b in bad_shas:
             err(b)
     else:
-        ok("all commit SHAs are authentic 7-40 hex format (0 placeholders found)")
+        ok("commit references use 7-40 hex syntax (0 placeholders found)")
 
 
 def check_report_integrity():
@@ -135,15 +152,28 @@ def check_report_integrity():
     uv = shutil.which("uv")
     if uv:
         res = subprocess.run(
-            [uv, "run", "--extra", "dev", "python", "scripts/reconcile_reports.py", "--check"],
+            [
+                uv,
+                "run",
+                "--extra",
+                "dev",
+                "python",
+                "scripts/reconcile_reports.py",
+                "--check",
+            ],
             capture_output=True,
             text=True,
         )
         if res.returncode == 0:
-            ok("all compliance dossiers in report/ satisfy offline contract and visual invariants")
+            ok("all canonical dossiers satisfy offline, evidence and PDF checks")
         else:
-            err(f"Report reconciler check detected discrepancies:\n{res.stdout.strip()}")
-            print("\n  --> Remediation: Run 'make reconcile' or 'python scripts/reconcile_reports.py --heal' to self-heal all dossiers.")
+            err(
+                f"Report reconciler check detected discrepancies:\n{res.stdout.strip()}"
+            )
+            print(
+                "\n  --> Regenerate canonical reports from retained evidence; "
+                "legacy display tables cannot recover statistical evidence."
+            )
         return
 
     src_dir = os.path.join(ROOT, "src")
@@ -152,18 +182,21 @@ def check_report_integrity():
 
     try:
         from pathlib import Path
+
         from bias_aperture.report.reconciler import ReportReconciler
 
         issues = ReportReconciler.audit_dossiers(Path(report_dir))
         if issues:
             for issue in issues:
-                err(f"{issue.report_name}: [{issue.issue_type}] {issue.message}")
-            print("\n  --> Remediation: Run 'make reconcile' or 'python scripts/reconcile_reports.py --heal' to self-heal all dossiers.")
+                err(f"{issue.report_name}: [{issue.issue_type}] {issue.description}")
+            print(
+                "\n  --> Regenerate canonical reports from retained evidence; "
+                "legacy display tables cannot recover statistical evidence."
+            )
         else:
-            ok("all compliance dossiers in report/ satisfy offline contract and visual invariants")
+            ok("all canonical dossiers satisfy offline, evidence and PDF checks")
     except Exception as exc:
         err(f"Failed to execute report reconciler: {exc}")
-
 
 
 def main():
@@ -173,7 +206,7 @@ def main():
     check_commit_sha_integrity()
     check_report_integrity()
 
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"Passed: {len(passes)}   Errors: {len(errors)}")
     if errors:
         print("\nFAILED — fix the above before proceeding.")
@@ -184,4 +217,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

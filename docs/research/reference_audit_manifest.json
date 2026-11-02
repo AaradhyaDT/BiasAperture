@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "provenance": {
+    "task_name": "perceived gender classification",
+    "positive_label": "Male",
+    "negative_label": "Female",
+    "protected_axis": "race",
+    "scope": "numerical audit of retained predictions",
+    "input": {
+      "file": "data/processed/fairface_predictions_val.csv",
+      "sha256": "87b6789e85183b89e26d6293b2125e259b6d71e93818a0d88fad59f0e85a29be"
+    },
+    "annotation_check": {
+      "status": "exact_id_and_demographic_match",
+      "records": 10954,
+      "file": "data/fairface-img-margin025-trainval/data/fairface_label_val.csv",
+      "sha256": "19906f6917373dc19385e23ff0bacb75767fd0f99569ae6201d268af33d4c96b",
+      "provenance_limit": "Match to this local annotation file, not proof of download origin"
+    },
+    "model_identity_status": "historical label only; checkpoint lineage unverified",
+    "checkpoint_sha256": null,
+    "processor_revision": null,
+    "inference_runtime_seconds": null,
+    "bootstrap_resamples": 1000,
+    "bootstrap_seed": 42,
+    "significance_alpha": 0.05,
+    "uv_lock_sha256": "80e0367886c6b74bd8aa2cdc5d1318fb7dc122bb0b66f03a85b57a1628b19e46",
+    "source_sha256": {
+      "src/bias_aperture/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/bias_aperture/__main__.py": "bee88e7548bb351a1e620c9dba60a53ca3da0981766f0eb894fa00027cd501ff",
+      "src/bias_aperture/cli.py": "78e34eb260ad3d4f98e45940b56aeda533565f118f49ad8ba74b886f9db7c885",
+      "src/bias_aperture/cli_parser.py": "255580c042fce50601a69eaae7d2abf0821b5294042b4f09d9cfa2cfb7d52c02",
+      "src/bias_aperture/cohort_profiling.py": "88c875d4952e4fee6195ca0a9da066c58c3562f93897494e0213c86fa71e206f",
+      "src/bias_aperture/config.py": "d5731a1a36fd7c1b3a30d7213a647965ea5547dc750091d4eab7141c8735439b",
+      "src/bias_aperture/data_ingestion.py": "5b947b6b16eb4de63a201c3e8f91b1f06bd6fbba6c86cc8b6abe9bacac4515b0",
+      "src/bias_aperture/dataset_adapters.py": "13119a3ab6a18909df6da8d5e149ea5133721a73e7807eb76ceb650ae5a0aa2f",
+      "src/bias_aperture/explainability.py": "8371ad2768879d466e0f7e02b9d8adeaf649fcce22cd82021a6528a9b76cb098",
+      "src/bias_aperture/fairness/__init__.py": "a95b669e0093478300f1c5e2c35182ca53632d4e494d566ce6120febc3fae732",
+      "src/bias_aperture/fairness/adversarial_audit_fuzzer.py": "a1da11fa2890846cd64caa42519644a2420533e9e56ea2f80689fb9fd80e7e37",
+      "src/bias_aperture/fairness/backend_adapters.py": "fd4281927c97a8b140f7cbc6164b1f02ce801147bba314b5d5e1f93d499eac44",
+      "src/bias_aperture/fairness/backends.py": "192e431ff3084eb4070f68df08bebac11fabb05b000284d9b972333dc8a02b27",
+      "src/bias_aperture/fairness/base.py": "b5368f1c45be62858923b3004ca8148ea58ce29812c48f77fbf1e8941ae9775c",
+      "src/bias_aperture/fairness/metrics.py": "fc1b6563139114a8e6063bbf30b0d2383f46a9c4fb1ac74e97cec0a2a91e9840",
+      "src/bias_aperture/fairness/orchestration.py": "4afdb7221413589f4fefdeaeb9438cce7479f632f32092b4694a1a8c16735415",
+      "src/bias_aperture/fairness/statistics.py": "a776cf509040e43bbd090bc9161af3220040ab2366e7151dbffdc7a8254771e6",
+      "src/bias_aperture/ingestion_contracts.py": "feb9972fc2df4c027ca5d60a6c3a8ee8d3e5edad1c83cf611426223ed66726bd",
+      "src/bias_aperture/ingestion_validation.py": "ef8216c5c2d65feff19c65b32ae5a036b0168c85215198c96f91e47548ef1c1c",
+      "src/bias_aperture/model_interface.py": "24bbb577793fa66e33aba73993029a1fb4bf45b23b595f5080ed8cf4a44d9fb0",
+      "src/bias_aperture/pipeline.py": "fd0c040eddde5dd5cc79bdd5657d3962a4399ca293f03d5f51155774e658b114",
+      "src/bias_aperture/report/__init__.py": "5ebd350921f6674208bb0e9cb23983a295c448ae4c0c95e8c86d578a174f67cb",
+      "src/bias_aperture/report/analysis.py": "65a84a332c1c46efdacd495b83a160c2d66840849759d6b056fef380a42e3431",
+      "src/bias_aperture/report/generator.py": "4c7561cfb02121b5ad8687121c21ce22d5690a13f74184599a0d29998cf10c36",
+      "src/bias_aperture/report/metadata_registry.py": "4c2b2bc81f9263cd3e8a703c6e3245d680931c8adf59522cfb7cf044264b8615",
+      "src/bias_aperture/report/narrative.py": "ba3b4bc9cced62d394a002dae9af2898b24076e7d2263aed9aee422caf0e278b",
+      "src/bias_aperture/report/pdf.py": "4f0f5db315dde521a4cbe1e1ff373e8bea6e8ed09896ed1dfc23fffd40bf4d91",
+      "src/bias_aperture/report/reconciler.py": "1aa4ddb450e47bb7267bbda1de2a94d47f822dd98d69057d61d81eaf4b83a8a1",
+      "src/bias_aperture/report/reconciliation_extraction.py": "b2a7d62f16059145d92750dc6642d0db8e41ed74c724c9f98fd3ba6c0aa70d03",
+      "src/bias_aperture/report/reconciliation_support.py": "95613c190cbdb7c265fde64001ac85f16d640d5caf214193f610204e15e9edff",
+      "src/bias_aperture/report/report_extractor.py": "e0429455b336570f59b1b75b5ecbc3240cbc1c8833f6163362890b9d2ca92c39",
+      "src/bias_aperture/schema.py": "fecb3df1cc49491f3aaa03999310e38bdbd9c04c482243ee70a8d15a72e3bd1e",
+      "src/bias_aperture/transformations.py": "c225040f5f5c18f0991334858a2df43583d1a83a22737cb313e4bb7b4631626a",
+      "scripts/build_reference_audit.py": "77ca618f047a3d086b6a8bc548c99a59f907b87fccdfcb6734067377a8e33547"
+    },
+    "code": {
+      "revision": "2ff9e13f451fee5d202e8e792edc933c5b088542",
+      "tracked_worktree_dirty": true
+    },
+    "environment": {
+      "python": "3.13.14",
+      "packages": {
+        "numpy": "2.5.2",
+        "scipy": "1.18.1",
+        "pandas": "3.0.5",
+        "fairlearn": "0.14.0",
+        "aif360": "0.6.1",
+        "scikit-learn": "1.9.0"
+      }
+    },
+    "dataset_source": "https://github.com/joojs/fairface",
+    "license_note": "Tabular labels retain FairFace attribution; no images or checkpoint redistributed. The dataset is released under CC BY 4.0.",
+    "numerical_execution": {
+      "device": "CPU",
+      "operating_system": "Windows",
+      "architecture": "AMD64",
+      "runtime_seconds": 50.444619999999986,
+      "entry_point": "scripts/build_reference_audit.py:build_reference",
+      "parameters": {
+        "predictions_file": "data/processed/fairface_predictions_val.csv",
+        "output_dir": "docs/research",
+        "annotations": "data/fairface-img-margin025-trainval/data/fairface_label_val.csv",
+        "bca_resamples": 1000
+      }
+    }
+  },
+  "population": {
+    "records": 10954,
+    "unique_ids": 10954,
+    "accuracy": 0.9616578418842432,
+    "perfect_predictor_dpd": 0.1838552201679028,
+    "intersectional_126": {
+      "total_cells": 126,
+      "eligible_n_ge_30": 85,
+      "sparse_or_empty": 41
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 133.1371543737177,
+        "raw_p": 2.806654320846435e-26,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 55.81426108454552,
+        "raw_p": 6.347702762380307e-10,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 55.81426108454552,
+        "raw_p": 3.1738513811901537e-10,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 133.1371543737177,
+        "raw_p": 2.806654320846435e-26,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      }
+    }
+  },
+  "outputs": {
+    "reference_audit_records.csv": {
+      "sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25",
+      "bytes": 516289
+    },
+    "reference_audit_confusion_counts.csv": {
+      "sha256": "d62f413def36b29c4debd00f5d91e7c0f440682a8efac0ec9cc1f8d69d6ac1c1",
+      "bytes": 234
+    },
+    "reference_audit_evidence.json": {
+      "sha256": "f006d10fd6a3c06231a4b9647c28329429c64f2243e33e08b023cdac282fef12",
+      "bytes": 59453
+    }
+  },
+  "reproduce": "uv run --extra dev python scripts/build_reference_audit.py --predictions-file docs/research/reference_audit_records.csv --output-dir scratch/reference-reproduction --bca-resamples 1000",
+  "comparison_policy": "Compare metrics/counts using absolute tolerance 1e-12; timestamps and provenance paths may differ."
+}
