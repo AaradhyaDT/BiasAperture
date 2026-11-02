@@ -1,4 +1,4 @@
-"""Recover exact report evidence; rounded display tables are not source data."""
+﻿"""Recover exact report evidence; rounded display tables are not source data."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def context_from_evidence(payload: dict) -> ReportContext:
         ):
             value = row.get(field)
             if value is not None and (
-                not isinstance(value, (float, int)) or not math.isfinite(value)
+                not isinstance(value, float | int) or not math.isfinite(value)
             ):
                 raise ValueError(f"Invalid numerical evidence: {field}")
     data["metrics"] = [MetricResult(**row) for row in data["metrics"]]
@@ -82,3 +82,4 @@ def extract_metrics_and_context_from_html(html_path: Path) -> ReportContext | No
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         logger.error("Cannot recover evidence from %s: %s", html_path, exc)
         return None
+
