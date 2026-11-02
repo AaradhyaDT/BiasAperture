@@ -160,11 +160,22 @@ def _build_executive_summary(
         valid_summary = [m for m in summary_metrics if m.metric_value is not None]
         if valid_summary:
 
-            def _summary_deviation(m: MetricResult) -> float:
-                np = _NULL_POINT.get(m.metric_name, 0.0)
-                return abs(m.metric_value - np) if m.metric_value is not None else 0.0
+            def _summary_breach_and_severity(m: MetricResult) -> tuple[bool, float]:
+                """Rank metrics by tolerance breach first, then by breach severity."""
+                val = m.metric_value
+                if val is None:
+                    return (False, -1.0)
+                is_ratio = m.metric_name == "disparate_impact_ratio"
+                threshold = 0.80 if is_ratio else 0.10
+                if is_ratio:
+                    is_breach = val < threshold
+                    severity = (threshold - val) if is_breach else (1.0 - val) / 0.20
+                else:
+                    is_breach = val > threshold
+                    severity = (val - threshold) if is_breach else val / 0.10
+                return (is_breach, severity)
 
-            worst_summary_m = max(valid_summary, key=_summary_deviation)
+            worst_summary_m = max(valid_summary, key=_summary_breach_and_severity)
             headline_metric_value = worst_summary_m.metric_value
             short_info = _METRIC_SHORT_LABELS.get(worst_summary_m.metric_name)
             headline_metric_label = (

@@ -23,8 +23,9 @@ def extract_metrics_and_context_from_html(html_path: Path) -> Any | None:
         # Extract model name
         model_name = "Custom Vision Model"
         m_model = re.search(
-            r'<span class="meta-label">\s*Audited '
-            r"Model\s*</span>\s*<strong>\s*([^<]+)\s*</strong>",
+            r'<span class="meta(?:-col)?-label">\s*Audited Model\s*</span>\s*'
+            r'(?:<strong>|<span class="meta-col-value">)\s*'
+            r"([^<]+)\s*(?:</strong>|</span>)",
             html_text,
             re.I,
         )
@@ -34,32 +35,36 @@ def extract_metrics_and_context_from_html(html_path: Path) -> Any | None:
         # Extract dataset name
         dataset_name = "FairFace Benchmark Dataset"
         m_dataset = re.search(
-            r'<span class="meta-label">\s*Evaluation '
-            r"Dataset\s*</span>\s*<strong>\s*([^<]+)\s*</strong>",
+            r'<span class="meta(?:-col)?-label">\s*Evaluation Dataset\s*</span>\s*'
+            r'(?:<strong>|<span class="meta-col-value">)\s*'
+            r"([^<]+)\s*(?:</strong>|</span>)",
             html_text,
             re.I,
         )
         if m_dataset:
             raw_d = m_dataset.group(1).strip()
-            raw_d = re.sub(r"\s*\(N=\d+\)", "", raw_d).strip()
+            raw_d = re.sub(r"\s*\(N(?:&nbsp;|\s)*[=:]\s*[\d,]+\)", "", raw_d).strip()
             dataset_name = raw_d
 
         # Extract protected axis
         protected_axis = "race"
         m_axis = re.search(
-            r'<span class="meta-label">\s*Protected '
-            r"Axis\s*</span>\s*<strong>\s*([^<]+)\s*</strong>",
+            r'<span class="meta(?:-col)?-label">\s*Protected Axis\s*</span>\s*'
+            r'(?:<strong>|<span class="meta-col-value">)\s*'
+            r"([^<]+)\s*(?:</strong>|</span>)",
             html_text,
             re.I,
         )
         if m_axis:
-            protected_axis = m_axis.group(1).strip().lower()
+            raw_axis = m_axis.group(1).strip().lower()
+            # If formatted like "Race (7 Evaluated Cohorts)", isolate the axis word
+            protected_axis = raw_axis.split()[0] if raw_axis else "race"
 
         # Extract total subjects
         total_subjects = 10954
-        m_total = re.search(r"\(N=(\d+)\)", html_text)
+        m_total = re.search(r"\(N(?:&nbsp;|\s)*[=:]\s*([0-9,]+)\)", html_text, re.I)
         if m_total:
-            total_subjects = int(m_total.group(1))
+            total_subjects = int(m_total.group(1).replace(",", ""))
 
         metrics: list[MetricResult] = []
 
@@ -85,7 +90,19 @@ def extract_metrics_and_context_from_html(html_path: Path) -> Any | None:
                     metric_name_norm = metric_title.lower().replace(" ", "_")
                     val_str = cols[1]
                     ci_str = cols[2]
-                    pval_str = cols[4]
+
+                    # Scan for p-value cell (handles 5, 6, 7-column formats)
+                    pval_col = None
+                    for c in cols[3:]:
+                        if "p=" in c or "p<" in c or "p&thinsp;" in c:
+                            pval_col = c
+                            break
+                    if pval_col is None:
+                        pval_col = (
+                            cols[5]
+                            if len(cols) >= 7
+                            else (cols[4] if len(cols) >= 5 else cols[-1])
+                        )
 
                     val = (
                         float(val_str)
@@ -103,13 +120,22 @@ def extract_metrics_and_context_from_html(html_path: Path) -> Any | None:
                                 pass
 
                     pval = None
-                    if "p=" in pval_str:
-                        p_match = re.search(r"p=([0-9\.]+)", pval_str)
-                        if p_match:
-                            try:
-                                pval = float(p_match.group(1))
-                            except ValueError:
-                                pass
+                    if pval_col:
+                        if "<" in pval_col or "&lt;" in pval_col:
+                            pval = 0.00001
+                        elif (
+                            "p=" in pval_col
+                            or "p&thinsp;=" in pval_col
+                            or "p =" in pval_col
+                        ):
+                            p_match = re.search(
+                                r"p(?:=|&thinsp;=|\s*=\s*)([0-9\.]+)", pval_col
+                            )
+                            if p_match:
+                                try:
+                                    pval = float(p_match.group(1))
+                                except ValueError:
+                                    pass
 
                     metrics.append(
                         MetricResult(

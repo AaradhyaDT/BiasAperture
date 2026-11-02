@@ -153,6 +153,11 @@ class HTMLReportGenerator:
             loader=FileSystemLoader(str(self.template_dir)),
             autoescape=True,
         )
+        self.env.filters["format_number"] = lambda val: (
+            f"{int(val):,}"
+            if str(val).isdigit() or isinstance(val, (int, float))
+            else str(val)
+        )
 
     def _prepare_template_context(self, context: ReportContext) -> dict[str, Any]:
         """Format metrics into structured presentation dictionaries."""

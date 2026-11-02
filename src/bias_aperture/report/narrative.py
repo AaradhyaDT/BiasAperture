@@ -22,14 +22,16 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
         "title": "Disparate Impact Ratio (DIR)",
         "plain_name": "Selection Rate Ratio / 80% Rule",
         "plain_question": (
-            "Are different groups selected or predicted positively at similar rates?"
+            "Are different demographic groups predicted positively at similar rates?"
         ),
         "analogy": (
-            "Compares the positive prediction rate of a demographic group against the "
-            "highest-selected group. Under the US EEOC 4/5ths (80%) rule, if the "
-            "highest group is selected 80% of the time, all other groups should be "
-            "selected at least 64% of the time (80% of 80%). A ratio below 0.80 "
-            "indicates adverse impact."
+            "Compares the positive prediction rate (proportion of faces "
+            "predicted Male) "
+            "of a demographic cohort against the highest-predicted cohort. Under the "
+            "standard EEOC 4/5ths (80%) rule, if the highest cohort is predicted Male "
+            "60% of the time, all other cohorts should be predicted Male at least 48% "
+            "of the time (80% of 60%). A ratio below 0.80 indicates differential "
+            "prediction rate disparity."
         ),
         "target": "Ideal = 1.00; Safe threshold ≥ 0.80",
         "regulatory": "EEOC 4/5ths Rule / EU AI Act Annex IV §2(g)",
@@ -42,10 +44,12 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
             "between groups?"
         ),
         "analogy": (
-            "Measures whether the model favors one group over another in raw volume of "
-            "positive predictions. A difference of 0.15 means individuals from one "
-            "group are 15 percentage points more likely to receive a positive "
-            "prediction than individuals from another group."
+            "Measures the difference in raw volume of positive predictions "
+            "across groups. "
+            "In this task, a positive prediction means the model predicted 'Male'. A "
+            "difference of 0.12 means individuals in one demographic cohort are 12 "
+            "percentage points more frequently classified as Male than individuals in "
+            "another cohort."
         ),
         "target": "Ideal = 0.00; Safe threshold ≤ 0.10",
         "regulatory": "EU AI Act Art. 10(2)(f) / NIST AI RMF Measure 2.11",
@@ -58,10 +62,11 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
             "equal rates across all groups?"
         ),
         "analogy": (
-            "Ensures the model is equally accurate for all demographics. It verifies "
-            "that qualified individuals have an equal chance of being accepted, and "
-            "unqualified individuals have an equal chance of being rejected, "
-            "regardless of identity."
+            "Evaluates whether classification error rates are balanced across groups. "
+            "It checks that true Female faces (negative class) and true Male faces "
+            "(positive class) have equal error probabilities regardless of demographic "
+            "background, guarding against concentrated misclassification in particular "
+            "subgroups."
         ),
         "target": "Ideal = 0.00; Safe threshold ≤ 0.10",
         "regulatory": "EU AI Act Art. 10(2)(g) / NIST AI RMF Measure 2.11",
@@ -70,14 +75,14 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
         "title": "Equal Opportunity Difference (EOP)",
         "plain_name": "True Positive Opportunity Gap",
         "plain_question": (
-            "Do qualified individuals have an equal chance of being correctly "
-            "identified across demographic backgrounds?"
+            "Do true positive subjects have an equal chance of correct identification "
+            "across demographic backgrounds?"
         ),
         "analogy": (
-            "Focuses strictly on true positive outcomes (e.g. qualified applicants or "
-            "correct identity matches). A difference of 0.08 means qualified "
-            "individuals in one group are 8 percentage points less likely to be "
-            "correctly recognized."
+            "Focuses strictly on true positive outcomes (e.g. correctly recognizing "
+            "ground-truth Male faces). A difference of 0.08 means ground-truth Male "
+            "subjects in one demographic cohort are 8 percentage points less likely to "
+            "be correctly classified than in another cohort."
         ),
         "target": "Ideal = 0.00; Safe threshold ≤ 0.10",
         "regulatory": "EU AI Act Art. 10(3) / NIST AI RMF Measure 2.11",
@@ -177,45 +182,97 @@ def synthesize_plain_language_narrative(
         )
 
     # 3. Worst-Offender Cohort Narrative
-    if worst_metric_val is not None and worst_metric_label and worst_group_label:
-        if worst_metric_label == "DIR":
-            val_pct = round(worst_metric_val * 100, 1)
-            gap_pct = round((1.0 - worst_metric_val) * 100, 1)
-            breach_text = (
-                f"below the standard 80% legal threshold (a {gap_pct}% shortfall)"
-                if worst_metric_val < 0.80
-                else "within the 80% guideline but exhibiting observable divergence"
-            )
-            worst_offender_narrative = (
-                f"The highest demographic divergence occurred for "
-                f"{worst_group_label}, where the Disparate Impact Ratio (DIR) "
-                f"was {worst_metric_val:.3f}. In plain terms, subjects in this "
-                f"group received positive predictions at only {val_pct}% the rate "
-                f"of the benchmark group—{breach_text}."
-            )
-        elif worst_metric_label == "DPD":
-            diff_pct = round(worst_metric_val * 100, 1)
-            worst_offender_narrative = (
-                f"The largest absolute gap was observed for {worst_group_label}, "
-                f"showing a Demographic Parity Difference (DPD) of "
-                f"{worst_metric_val:.3f}. This reflects a {diff_pct} "
-                "percentage-point gap in positive prediction rates compared to the "
-                "baseline cohort."
-            )
-        else:
-            diff_pct = round(worst_metric_val * 100, 1)
-            metric_full_name = (
-                "Equalized Odds" if worst_metric_label == "EOD" else "Equal Opportunity"
-            )
-            worst_offender_narrative = (
-                f"The most substantial error rate disparity affected "
-                f"{worst_group_label}, with an {metric_full_name} Difference of "
-                f"{worst_metric_val:.3f}. This indicates an accuracy / error "
-                f"divergence of approximately {diff_pct} percentage points "
-                "relative to other demographic cohorts."
-            )
+    if worst_metric_val is not None and worst_metric_label:
         if worst_is_overall:
-            worst_offender_narrative += " (Observed at the global cross-group level)."
+            # Global population-wide cross-group comparison
+            if worst_metric_label == "DIR":
+                val_pct = round(worst_metric_val * 100, 1)
+                worst_offender_narrative = (
+                    f"Across the full population, the global Disparate Impact Ratio "
+                    f"(DIR) between the lowest- and highest-predicted cohorts "
+                    f"was {worst_metric_val:.3f}. "
+                    f"This indicates that the least-predicted demographic group "
+                    f"received "
+                    f"positive predictions at {val_pct}% the rate of the "
+                    f"highest-predicted group (evaluated at the global cross-cohort "
+                    "level, rather than a single isolated subgroup)."
+                )
+            elif worst_metric_label == "DPD":
+                diff_pct = round(worst_metric_val * 100, 1)
+                worst_offender_narrative = (
+                    f"At the global population level, the maximum Demographic Parity "
+                    f"Difference (DPD) between any two cohorts reached "
+                    f"{worst_metric_val:.3f}. In plain terms, there is a "
+                    f"{diff_pct} percentage-point gap in positive prediction rates "
+                    "between the most- and least-frequently predicted demographic "
+                    "groups."
+                )
+            else:
+                diff_pct = round(worst_metric_val * 100, 1)
+                metric_full_name = (
+                    "Equalized Odds"
+                    if worst_metric_label == "EOD"
+                    else "Equal Opportunity"
+                )
+                worst_offender_narrative = (
+                    f"At the global population level, the maximum {metric_full_name} "
+                    f"Difference across demographic cohorts was "
+                    f"{worst_metric_val:.3f}. "
+                    f"This reflects an error-rate divergence of approximately "
+                    f"{diff_pct} percentage points between the most- and "
+                    f"least-accurately "
+                    "classified demographic cohorts."
+                )
+            worst_offender_narrative += (
+                " Note: Global pairwise comparisons measure maximum spread across all "
+                "groups, which differs from individual subgroup deviations from the "
+                "population average."
+            )
+        elif worst_group_label:
+            # Subgroup-specific deviation narrative
+            if worst_metric_label == "DIR":
+                val_pct = round(worst_metric_val * 100, 1)
+                gap_pct = round((1.0 - worst_metric_val) * 100, 1)
+                breach_text = (
+                    f"below the standard 80% legal threshold (a {gap_pct}% shortfall)"
+                    if worst_metric_val < 0.80
+                    else "within the 80% guideline but exhibiting observable divergence"
+                )
+                worst_offender_narrative = (
+                    f"The highest demographic divergence occurred for "
+                    f"{worst_group_label}, where the Disparate Impact Ratio (DIR) "
+                    f"was {worst_metric_val:.3f}. In plain terms, subjects in this "
+                    f"group received positive predictions at only {val_pct}% the rate "
+                    f"of the benchmark group—{breach_text}."
+                )
+            elif worst_metric_label == "DPD":
+                diff_pct = round(worst_metric_val * 100, 1)
+                worst_offender_narrative = (
+                    f"The largest absolute gap was observed for {worst_group_label}, "
+                    f"showing a Demographic Parity Difference (DPD) of "
+                    f"{worst_metric_val:.3f}. This reflects a {diff_pct} "
+                    "percentage-point gap in positive prediction rates compared to the "
+                    "baseline cohort."
+                )
+            else:
+                diff_pct = round(worst_metric_val * 100, 1)
+                metric_full_name = (
+                    "Equalized Odds"
+                    if worst_metric_label == "EOD"
+                    else "Equal Opportunity"
+                )
+                worst_offender_narrative = (
+                    f"The most substantial error rate disparity affected "
+                    f"{worst_group_label}, with an {metric_full_name} Difference of "
+                    f"{worst_metric_val:.3f}. This indicates an accuracy / error "
+                    f"divergence of approximately {diff_pct} percentage points "
+                    "relative to other demographic cohorts."
+                )
+        else:
+            worst_offender_narrative = (
+                "No individual subgroup exhibited statistically flagged "
+                "disparity bounds."
+            )
     else:
         worst_offender_narrative = (
             "No individual subgroup exhibited statistically flagged disparity bounds."
@@ -240,11 +297,13 @@ def synthesize_plain_language_narrative(
             factors_str += f", and {factor_names[2]}"
 
         surrogate_drivers_narrative = (
-            "When evaluating which characteristics most strongly correlate with "
-            "the observed classification differences, surrogate Shapley "
-            f"attribution identified {factors_str} as the primary demographic "
-            "proxy factors. These reflect statistical associations within the "
-            "dataset rather than direct physical causation."
+            "When evaluating demographic associations with surrogate predictions, "
+            f"surrogate Shapley attribution identified {factors_str} as exhibiting the "
+            "strongest statistical correlations. Note that in perceived-gender "
+            "classification, gender attributes naturally associate with predictions "
+            "by construction; these weights identify empirical proxy associations "
+            "and do not establish causal mechanisms or explain physical causes "
+            "of classification errors."
         )
     else:
         if flagged_breach_count > 0 or flagged_metric_breach_count > 0:
@@ -275,7 +334,10 @@ def synthesize_plain_language_narrative(
         sample_guard_narrative = (
             "All evaluated demographic cohorts met or exceeded the minimum "
             "sample size threshold (n ≥ 30 subjects per NFR-003), "
-            "ensuring statistical reliability across all reported metrics."
+            "ensuring statistical reliability across all reported metrics. Note: "
+            "this sample guarantee applies strictly to the primary evaluated "
+            "cohorts; higher-order intersectional combinations may contain "
+            "unrepresented micro-cohorts."
         )
 
     return PlainLanguageSummary(

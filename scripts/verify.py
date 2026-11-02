@@ -135,7 +135,7 @@ def check_report_integrity():
     uv = shutil.which("uv")
     if uv:
         res = subprocess.run(
-            [uv, "run", "--extra", "dev", "python", "scripts/reconcile_reports.py", "--check"],
+            [sys.executable, "scripts/reconcile_reports.py", "--check"],
             capture_output=True,
             text=True,
         )

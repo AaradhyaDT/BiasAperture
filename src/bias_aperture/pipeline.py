@@ -243,7 +243,6 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
-
     ) -> Path:
         """Compile and save compliance reports in HTML, PDF, or both formats."""
         logger.info("Compiling offline compliance report to: %s...", output_report)
