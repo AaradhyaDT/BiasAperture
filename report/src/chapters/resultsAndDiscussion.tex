@@ -41,12 +41,19 @@ All models were evaluated on the binary perceived gender classification task ($\
 \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{src/images/benchmark_pareto_comparison.png}
+    \caption{Empirical evaluation of the five computer vision models on FairFace validation images ($N = 10{,}954$, Race Axis). (a) Disparity metrics with 95\% BCa bootstrap confidence interval error bars and regulatory thresholds (EEOC 80\% selection rule and 0.10 error parity tolerance). (b) The Kleinberg--Chouldechova Pareto trade-off between Selection Parity (DIR) and Error Parity (EOD), highlighting that the dual compliance zone is empty under unequal demographic base rates.}
+    \label{fig:benchmark_pareto}
+\end{figure}
+
 \section{The Kleinberg--Chouldechova Impossibility in Practice}
 \label{sec:results_impossibility}
 
 A central empirical insight from our audit is the practical manifestation of the Kleinberg--Chouldechova impossibility theorem \cite{kleinberg2016inherent,chouldechova2017fair}. The theorem establishes that whenever the base rate of positive labels $P(Y=1 \mid A=a)$ varies across demographic groups $A$, an algorithm cannot simultaneously satisfy Demographic Parity (equal selection rates) and Equalized Odds (equal false positive and false negative error rates), except in the trivial cases of perfect prediction or equalized base rates.
 
-In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit modest variation across racial cohorts (overall $P(\text{Male}) = 52.8\%$, ranging from $50.2\%$ in Middle Eastern to $54.8\%$ in Indian). As demonstrated in \Cref{tab:canonical_comparison}:
+In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit modest variation across racial cohorts (overall $P(\text{Male}) = 52.8\%$, ranging from $50.2\%$ in Middle Eastern to $54.8\%$ in Indian). As illustrated in \Cref{fig:benchmark_pareto} and detailed in \Cref{tab:canonical_comparison}:
 \begin{itemize}
     \item \textbf{ResNet-34} achieves the highest overall accuracy (96.2\%) and satisfies Equalized Odds with an exceptionally low error disparity ($\text{EOD} = 0.053$, well within the standard regulatory tolerance of $0.10$). However, by accurately mirroring the underlying conditional probabilities, its selection rates vary between $0.477$ (Black cohort) and $0.669$ (East Asian cohort), resulting in a Disparate Impact Ratio of $\text{DIR} = 0.713$. Under employment guidelines (such as the EEOC four-fifths rule requiring $\text{DIR} \ge 0.80$), ResNet-34 would receive an adverse impact flag despite having the most uniform error rates.
     \item \textbf{ViT-B/16 gc-1} demonstrates the inverse trade-off: it achieves the highest demographic parity ($\text{DPD} = 0.112$) and is the \textit{only} evaluated model to fully satisfy the EEOC four-fifths benchmark with $\text{DIR} = 0.851$ (95\% BCa CI $[0.818, 0.889]$). However, achieving this demographic selection parity severely distorts error rates: its Equalized Odds Difference spikes to $\text{EOD} = 0.232$, driven by a False Positive Rate disparity ranging from $0.183$ (East Asian) to $0.415$ (Indian).
