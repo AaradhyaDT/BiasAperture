@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Two-panel empirical Pareto comparison visualization (
+eport/src/images/benchmark_pareto_comparison.png)
+  and generation script (scripts/generate_benchmark_pareto_plot.py) mapping Selection Parity (DIR)
+  against Error Parity (EOD) with mathematical bounding-box zero-overlap layout.
+- Cross-dossier discrepancy falsification scanner (scripts/falsify_cross_dossier_discrepancies.py)
+  cross-referencing documentation, slides, and LaTeX tables against canonical JSON truth.
+- Google Colab deep statistical stress-test runner (scripts/colab_statistical_stress_test.py)
+  executing =10{,}000$ bootstrap iterations with unconditional 
+untime.unassign().
+- Canonical 5-model empirical results table and Kleinberg-Chouldechova trade-off section in repository README.md.
+
+### Changed
+
+- Transitioned academic thesis (
+eport/) to completed Capstone Project Final Report state:
+  updated abstract, author contributions breakdown, Statement of AI Assistance, and Chapter 5.
+- Synchronized Beamer defense presentation (presentation/slides/) from proposal defense to final
+  capstone defense state across slides 01, 03, 04, 11, 12, 14, 15, and 16.
+- Aligned schema appendices in 
+eport/src/backmatter/back.tex with locked SubjectRecord and
+  MetricResult dataclasses; removed stale =200$ claim; affirmed stratified  \ge 1{,}000$ BCa bootstrap.
+- Closed Milestone M5 Closeout Issue #78 and technical synchronization Issue #98 via merged PR #96 (ffec2f).
+
+### Added
+
 - `__main__.py` module entrypoint for `python -m bias_aperture` support.
 - Comprehensive end-to-end integration test suite (`test_integration.py`):
   multi-group race audits, gender-axis switching, insufficient-sample guards,
@@ -82,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (unsigned absolute difference) to match Fairlearn's formulations.
 - Fisher's exact test fallback for sparse 2×2 contingency tables when any
   expected cell count < 5.
-- Stale SHAP/UTKFace claims cleaned across six documentation files.
+- Stale surrogate SHAP / cut UTKFace claims cleaned across six documentation files.
 - Node 20 deprecation warning suppression in GitHub Actions CI.
 
 ### Changed
