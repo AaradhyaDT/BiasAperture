@@ -5,7 +5,7 @@
 
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{card}{55/55 Passing Pytest Suite}
+      \begin{card}{217/217 Tests + 80/80 Checks}
         \scriptsize
         Strict test-driven verification across all core layers:
         \vspace{0.05cm}
@@ -30,10 +30,10 @@
         Documented ledger tracking foundational assumptions:
         \vspace{0.05cm}
         \begin{itemize}\scriptsize
-          \item \textbf{20 Active Research Claims:} Sourced from literature and verified in code.
+          \item \textbf{23 Active Research Claims:} Sourced from literature and verified in code (10 invalidations/refinements tracked).
           \item \textbf{5 Formally Falsified Hypotheses:}
             \begin{enumerate}\tiny
-              \item UTKFace secondary dataset viability $\to$ \hlcoral{Falsified} (label noise \& race collapse).
+              \item UTKFace was cut and excluded ($\to$ \hlcoral{Falsified} due to label noise \& race collapse).
               \item AIF360 native EOD agreement $\to$ \hlcoral{Falsified} (mean vs max divergence).
               \item Uniform intersectional sampling $\to$ \hlcoral{Falsified} (sparsity in extreme age bins).
               \item Global SHAP compute feasibility $\to$ \hlcoral{Falsified} (pivoted to targeted surrogate).
