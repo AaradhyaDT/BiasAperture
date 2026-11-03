@@ -1,0 +1,487 @@
+[
+  {
+    "model_id": "resnet34",
+    "model_name": "ResNet-34",
+    "parameters": "21.3M",
+    "architecture": "Residual CNN (dchen236/FairFace)",
+    "total_samples": 10954,
+    "accuracy": 0.9617,
+    "metrics": {
+      "demographic_parity_difference": {
+        "metric_name": "demographic_parity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.19246440360267802,
+        "ci_lower": 0.15560688278922516,
+        "ci_upper": 0.2221788420419229,
+        "p_value": 3.929316049185009e-25,
+        "insufficient_sample": false,
+        "raw_p_value": 2.806654320846435e-26,
+        "adjusted_p_value": 3.929316049185009e-25,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equalized_odds_difference": {
+        "metric_name": "equalized_odds_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.053343194144195416,
+        "ci_lower": 0.03473110348427741,
+        "ci_upper": 0.06832244805087505,
+        "p_value": 9.521554143570461e-09,
+        "insufficient_sample": false,
+        "raw_p_value": 6.347702762380307e-10,
+        "adjusted_p_value": 9.521554143570461e-09,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equal_opportunity_difference": {
+        "metric_name": "equal_opportunity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.053343194144195416,
+        "ci_lower": 0.034047527784641,
+        "ci_upper": 0.06859392556089125,
+        "p_value": 5.078162209904246e-09,
+        "insufficient_sample": false,
+        "raw_p_value": 3.1738513811901537e-10,
+        "adjusted_p_value": 5.078162209904246e-09,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "disparate_impact_ratio": {
+        "metric_name": "disparate_impact_ratio",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.7127290568448917,
+        "ci_lower": 0.6764734443230512,
+        "ci_upper": 0.7603589476986249,
+        "p_value": 3.929316049185009e-25,
+        "insufficient_sample": false,
+        "raw_p_value": 2.806654320846435e-26,
+        "adjusted_p_value": 3.929316049185009e-25,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      }
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 133.1371543737177,
+        "raw_p": 2.806654320846435e-26,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 133.1371543737177,
+        "raw_p": 2.806654320846435e-26,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 55.81426108454552,
+        "raw_p": 6.347702762380307e-10,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 55.81426108454552,
+        "raw_p": 3.1738513811901537e-10,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      }
+    },
+    "duration_seconds": 51.28
+  },
+  {
+    "model_id": "resnet50",
+    "model_name": "ResNet-50",
+    "parameters": "25.6M",
+    "architecture": "Deep Residual CNN (crangana/trained-gender)",
+    "total_samples": 10954,
+    "accuracy": 0.9099,
+    "metrics": {
+      "demographic_parity_difference": {
+        "metric_name": "demographic_parity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.18382158457288145,
+        "ci_lower": 0.143208383138244,
+        "ci_upper": 0.2092367176011163,
+        "p_value": 8.587331735396372e-23,
+        "insufficient_sample": false,
+        "raw_p_value": 6.1338083824259804e-24,
+        "adjusted_p_value": 8.587331735396372e-23,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equalized_odds_difference": {
+        "metric_name": "equalized_odds_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.1123287031477256,
+        "ci_lower": 0.084761745276971,
+        "ci_upper": 0.1331033464865207,
+        "p_value": 1.8439386276299218e-11,
+        "insufficient_sample": false,
+        "raw_p_value": 1.229292418419948e-12,
+        "adjusted_p_value": 1.8439386276299218e-11,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equal_opportunity_difference": {
+        "metric_name": "equal_opportunity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.10200173340907381,
+        "ci_lower": 0.0761973334551735,
+        "ci_upper": 0.13110377419474561,
+        "p_value": 5.372505522086133e-10,
+        "insufficient_sample": false,
+        "raw_p_value": 3.837503944347238e-11,
+        "adjusted_p_value": 5.372505522086133e-10,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "disparate_impact_ratio": {
+        "metric_name": "disparate_impact_ratio",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.7246092989484341,
+        "ci_lower": 0.6937178033878312,
+        "ci_upper": 0.7778721925388654,
+        "p_value": 8.587331735396372e-23,
+        "insufficient_sample": false,
+        "raw_p_value": 6.1338083824259804e-24,
+        "adjusted_p_value": 8.587331735396372e-23,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      }
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 122.01985652861885,
+        "raw_p": 6.1338083824259804e-24,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 122.01985652861885,
+        "raw_p": 6.1338083824259804e-24,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 69.13656207253035,
+        "raw_p": 1.229292418419948e-12,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 60.340871080222094,
+        "raw_p": 3.837503944347238e-11,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      }
+    },
+    "duration_seconds": 49.99
+  },
+  {
+    "model_id": "vitb16_gc1",
+    "model_name": "ViT-B/16 gc-1",
+    "parameters": "85.8M",
+    "architecture": "Vision Transformer (rizvandwiki/gender-classification)",
+    "total_samples": 10954,
+    "accuracy": 0.8016,
+    "metrics": {
+      "demographic_parity_difference": {
+        "metric_name": "demographic_parity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.11196029776674932,
+        "ci_lower": 0.08247561574778392,
+        "ci_upper": 0.13762913484983913,
+        "p_value": 2.6353417526317986e-14,
+        "insufficient_sample": false,
+        "raw_p_value": 1.6470885953948742e-15,
+        "adjusted_p_value": 2.6353417526317986e-14,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equalized_odds_difference": {
+        "metric_name": "equalized_odds_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.23236326274635394,
+        "ci_lower": 0.18353094364822575,
+        "ci_upper": 0.2691778968719313,
+        "p_value": 3.311776382621268e-26,
+        "insufficient_sample": false,
+        "raw_p_value": 2.0698602391382923e-27,
+        "adjusted_p_value": 3.311776382621268e-26,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equal_opportunity_difference": {
+        "metric_name": "equal_opportunity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.03683079778697307,
+        "ci_lower": 0.022411457262764632,
+        "ci_upper": 0.0494920858557341,
+        "p_value": 0.0069676954165570565,
+        "insufficient_sample": false,
+        "raw_p_value": 0.0006334268560506415,
+        "adjusted_p_value": 0.0069676954165570565,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "disparate_impact_ratio": {
+        "metric_name": "disparate_impact_ratio",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.8505960264900663,
+        "ci_lower": 0.8182818951366209,
+        "ci_upper": 0.8886271657703012,
+        "p_value": 2.6353417526317986e-14,
+        "insufficient_sample": false,
+        "raw_p_value": 1.6470885953948742e-15,
+        "adjusted_p_value": 2.6353417526317986e-14,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      }
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 81.62727363823552,
+        "raw_p": 1.6470885953948742e-15,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 81.62727363823552,
+        "raw_p": 1.6470885953948742e-15,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 139.93388664988476,
+        "raw_p": 2.0698602391382923e-27,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 23.543623351775825,
+        "raw_p": 0.0006334268560506415,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      }
+    },
+    "duration_seconds": 52.58
+  },
+  {
+    "model_id": "vitb16_gc2",
+    "model_name": "ViT-B/16 gc-2",
+    "parameters": "85.8M",
+    "architecture": "Vision Transformer (rizvandwiki/gender-classification-2)",
+    "total_samples": 10954,
+    "accuracy": 0.8275,
+    "metrics": {
+      "demographic_parity_difference": {
+        "metric_name": "demographic_parity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.27722084367245653,
+        "ci_lower": 0.2404249350806605,
+        "ci_upper": 0.3081570807374327,
+        "p_value": 4.921792078199864e-60,
+        "insufficient_sample": false,
+        "raw_p_value": 3.076120048874915e-61,
+        "adjusted_p_value": 4.921792078199864e-60,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equalized_odds_difference": {
+        "metric_name": "equalized_odds_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.2756583076034842,
+        "ci_lower": 0.2320151601593743,
+        "ci_upper": 0.30602819877405013,
+        "p_value": 4.0944909272224356e-60,
+        "insufficient_sample": false,
+        "raw_p_value": 2.7296606181482903e-61,
+        "adjusted_p_value": 4.0944909272224356e-60,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equal_opportunity_difference": {
+        "metric_name": "equal_opportunity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.2756583076034842,
+        "ci_lower": 0.2320151601593743,
+        "ci_upper": 0.30602819877405013,
+        "p_value": 2.1837284945186323e-60,
+        "insufficient_sample": false,
+        "raw_p_value": 1.3648303090741452e-61,
+        "adjusted_p_value": 2.1837284945186323e-60,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "disparate_impact_ratio": {
+        "metric_name": "disparate_impact_ratio",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.5266101694915255,
+        "ci_lower": 0.49268647288906087,
+        "ci_upper": 0.580265390371459,
+        "p_value": 4.921792078199864e-60,
+        "insufficient_sample": false,
+        "raw_p_value": 3.076120048874915e-61,
+        "adjusted_p_value": 4.921792078199864e-60,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      }
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 297.3152387113082,
+        "raw_p": 3.076120048874915e-61,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 297.3152387113082,
+        "raw_p": 3.076120048874915e-61,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 298.9624686431343,
+        "raw_p": 2.7296606181482903e-61,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 298.9624686431343,
+        "raw_p": 1.3648303090741452e-61,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      }
+    },
+    "duration_seconds": 50.56
+  },
+  {
+    "model_id": "siglip",
+    "model_name": "SigLIP",
+    "parameters": "92.9M",
+    "architecture": "Sigmoid Contrastive (prithivMLmods/Realistic-Gender-Classification)",
+    "total_samples": 10954,
+    "accuracy": 0.8534,
+    "metrics": {
+      "demographic_parity_difference": {
+        "metric_name": "demographic_parity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.2834243176178661,
+        "ci_lower": 0.24811590036619388,
+        "ci_upper": 0.3213573932880901,
+        "p_value": 2.4801317490590603e-65,
+        "insufficient_sample": false,
+        "raw_p_value": 1.5500823431619127e-66,
+        "adjusted_p_value": 2.4801317490590603e-65,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equalized_odds_difference": {
+        "metric_name": "equalized_odds_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.2461164379983568,
+        "ci_lower": 0.2086167756980244,
+        "ci_upper": 0.2752770294227065,
+        "p_value": 7.59736689247142e-58,
+        "insufficient_sample": false,
+        "raw_p_value": 5.064911261647613e-59,
+        "adjusted_p_value": 7.59736689247142e-58,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "equal_opportunity_difference": {
+        "metric_name": "equal_opportunity_difference",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.2461164379983568,
+        "ci_lower": 0.2053293722643551,
+        "ci_upper": 0.2752770294227065,
+        "p_value": 4.0519290093180906e-58,
+        "insufficient_sample": false,
+        "raw_p_value": 2.5324556308238066e-59,
+        "adjusted_p_value": 4.0519290093180906e-58,
+        "hypothesis_family": "conditional_odds",
+        "adjustment_method": "holm_bonferroni"
+      },
+      "disparate_impact_ratio": {
+        "metric_name": "disparate_impact_ratio",
+        "subgroup": "ALL",
+        "subgroup_sample_size": 10954,
+        "metric_value": 0.5572868217054263,
+        "ci_lower": 0.5116267617275102,
+        "ci_upper": 0.5966239912266305,
+        "p_value": 2.4801317490590603e-65,
+        "insufficient_sample": false,
+        "raw_p_value": 1.5500823431619127e-66,
+        "adjusted_p_value": 2.4801317490590603e-65,
+        "hypothesis_family": "selection_rate",
+        "adjustment_method": "holm_bonferroni"
+      }
+    },
+    "tests": {
+      "demographic_parity_difference": {
+        "test_name": "demographic_parity_chi2",
+        "statistic": 322.0291431148394,
+        "raw_p": 1.5500823431619127e-66,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "disparate_impact_ratio": {
+        "test_name": "disparate_impact_chi2",
+        "statistic": 322.0291431148394,
+        "raw_p": 1.5500823431619127e-66,
+        "dof": 6,
+        "hypothesis_family": "selection_rate"
+      },
+      "equalized_odds_difference": {
+        "test_name": "equalized_odds_joint_chi2",
+        "statistic": 288.3725326705007,
+        "raw_p": 5.064911261647613e-59,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      },
+      "equal_opportunity_difference": {
+        "test_name": "equal_opportunity_tpr_chi2",
+        "statistic": 288.3725326705007,
+        "raw_p": 2.5324556308238066e-59,
+        "dof": 6,
+        "hypothesis_family": "conditional_odds"
+      }
+    },
+    "duration_seconds": 47.8
+  }
+]
