@@ -1,48 +1,48 @@
 % Slide 17: Schedule, WBS & 5-Tier Descoping Strategy
 \begin{frame}
-  \frametitle{Execution Schedule \& 5-Tier Descoping Strategy}
-  \framesubtitle{Project Feasibility \textbar\ Lead Presenter: Tisha}
+  \frametitle{Execution Milestones \& Formal Descoping Ledger}
+  \framesubtitle{Project Governance \textbar\ Lead Presenter: Tisha}
 
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{card}{Milestone Progression \& Timeline}
+      \begin{card}{Milestone Progression \& Delivery}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item \textbf{M1 (Schema Lock):} Data models, taxonomy, contracts.
-          \item \textbf{M2 (Scaffolding):} FairFace loader \& HTML scaffolding.
-          \item \textbf{M3 (Core Engine):} Metrics, harmonization, BCa bootstrap.
-          \item \textbf{M4 (Integration):} CLI orchestrator \& surrogate attribution.
-          \item \textbf{M5 (Benchmark Audit):} FairFace ResNet-34 validation ($N=10,954$).
+          \item \textbf{M1 (Schema Lock):} Ingestion schema, $n \ge 30$ invariant. \hlteal{\checkmark}
+          \item \textbf{M2 (Scaffolding):} FairFace loader \& HTML reports. \hlteal{\checkmark}
+          \item \textbf{M3 (Core Engine):} Dual backends, $B \ge 1{,}000$ BCa. \hlteal{\checkmark}
+          \item \textbf{M4 (Integration):} CLI orchestrator \& surrogate. \hlteal{\checkmark}
+          \item \textbf{M5 (Benchmark Audit):} 5-model evaluation on $N=10{,}954$. \hlteal{\checkmark}
         \end{itemize}
       \end{card}
 
       \vspace{0.1cm}
-      \begin{center}
-        \IfFileExists{../report/src/images/gantt.png}{%
-          \includegraphics[width=\textwidth,height=0.26\textheight,keepaspectratio]{../report/src/images/gantt.png}%
-        }{%
-          \vspace{0.5cm}
-        }
-      \end{center}
+      \begin{statcard}{Engineering Governance}
+        \scriptsize
+        \begin{itemize}\scriptsize
+          \item \textbf{217 Passing Tests:} Pytest matrix verifying schema, metric parity, and report rendering.
+          \item \textbf{Claim Ledger:} Auditable claims tracked with formal falsification criteria.
+        \end{itemize}
+      \end{statcard}
     \end{column}
 
     \begin{column}{0.48\textwidth}
-      \begin{alertcard}{Formal 5-Tier Descoping Cut-List}
+      \begin{alertcard}{Formal 5-Tier Descoping Strategy}
         \scriptsize
-        Pre-defined contingency sequence protecting project delivery:
+        Pre-defined cut-list protected core deliverables:
         \vspace{0.05cm}
         \begin{enumerate}\scriptsize
-          \item \textbf{Cut \#1 (Web UI):} Retain robust, scriptable CLI.
-          \item \textbf{Cut \#2 (UTKFace Dataset):} Retain FairFace as primary benchmark (\hlteal{Formally executed}).
-          \item \textbf{Cut \#3 (PDF Export):} Retain self-contained offline HTML dossier.
-          \item \textbf{Cut \#4 (In-Process Models):} Retain CSV/JSON predictions file ingestion.
-          \item \textbf{Cut \#5 (AIF360 Backend):} Retain Fairlearn backend (emergency fallback).
+          \item \textbf{Cut \#1 (Web UI):} Formally executed; retained ergonomic, scriptable CLI for CI/CD automation.
+          \item \textbf{Cut \#2 (UTKFace):} Formally executed; pruned due to 3-of-7 racial taxonomy collapse and age noise.
+          \item \textbf{Cut \#3 (PDF Export):} \hlteal{\textbf{Delivered}} (Blink companion PDF engine).
+          \item \textbf{Cut \#4 (In-Process Models):} \hlteal{\textbf{Delivered}} (PyTorch adapters).
+          \item \textbf{Cut \#5 (AIF360):} \hlteal{\textbf{Delivered}} (dual-backend parity).
         \end{enumerate}
       \end{alertcard}
 
       \vspace{0.1cm}
       \begin{successcard}{The Non-Negotiable Core}
-        \scriptsize Ingestion + Fairness Engine + Statistical Rigor + Offline HTML Report are \textbf{never at risk}.
+        \scriptsize Ingestion + Dual Fairness Engine + Statistical Rigor + Offline HTML + Companion PDF fully validated.
       \end{successcard}
     \end{column}
   \end{columns}

@@ -1,52 +1,57 @@
 % Slide 13: Empirical Benchmark Results
 \begin{frame}
-  \frametitle{Empirical Benchmark Findings on 10,954 Images}
+  \frametitle{Canonical 5-Model Benchmark Findings on 10,954 Images}
   \framesubtitle{Experimental Results \textbar\ Lead Presenter: Aaradhya}
 
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \begin{card}{Audited Model: FairFace ResNet-34 ($N=10,954$)}
-        \fontsize{6.5pt}{8pt}\selectfont
-        \renewcommand{\arraystretch}{1.15}
-        \begin{tabular}{p{2.5cm}ccc}
+    \begin{column}{0.60\textwidth}
+      \begin{card}{5-Model Multi-Architecture Audit (FairFace Val, $N=10,954$, Race Axis)}
+        \tiny
+        \setlength{\tabcolsep}{2pt}
+        \renewcommand{\arraystretch}{1.1}
+        \begin{tabular}{lcccccc}
           \toprule
-          \textbf{Disparity Metric} & \textbf{Point Est.} & \textbf{95\% BCa CI} & \textbf{Significance} \\
+          \textbf{Model} & \textbf{Params} & \textbf{Acc} & \textbf{DPD} & \textbf{DIR} & \textbf{EOD} & \textbf{Verdict} \\
           \midrule
-          \textbf{Demographic Parity Diff} & \hlcoral{0.923} & $[0.915, 0.930]$ & $p = 0.000$ (\hlcoral{Fail}) \\
-          \textbf{Disparate Impact Ratio}  & \hlcoral{0.070} & $[0.063, 0.078]$ & $p = 0.000$ (\hlcoral{Fail}) \\
-          \textbf{Equalized Odds Diff}     & \multicolumn{3}{c}{\textit{Flagged: Guarded on sparse cell ($n_+ < 5$)}} \\
-          \textbf{Equal Opportunity Diff}  & \multicolumn{3}{c}{\textit{Flagged: Guarded on sparse cell ($n_+ < 5$)}} \\
+          \textbf{ResNet-34}   & 21.3M & 96.2\% & 0.192 & 0.713 & \textbf{0.053} & \hlteal{\textbf{PASS (Error)}} \\
+          \textbf{ResNet-50}   & 25.6M & 91.0\% & 0.184 & 0.725 & 0.112 & \hlamber{\textbf{WARN}} \\
+          \textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} & \textbf{0.851} & 0.232 & \hlteal{\textbf{PASS (Select)}} \\
+          \textbf{ViT-B/16 gc-2} & 85.8M & 82.8\% & 0.277 & 0.527 & 0.276 & \hlcoral{\textbf{FAIL}} \\
+          \textbf{SigLIP}      & 92.9M & 85.3\% & 0.283 & 0.557 & 0.246 & \hlcoral{\textbf{FAIL}} \\
           \bottomrule
         \end{tabular}
+        \\[2pt]
+        \fontsize{4.5pt}{5.5pt}\selectfont *All disparities statistically significant ($p < 0.001$, Pearson's $\chi^2$). $B=1{,}000$ BCa draws.
       \end{card}
 
-      \vspace{0.1cm}
-      \begin{statcard}{Empirical Observations}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item \textbf{Severe Selection Disparity:} DIR of $0.070$ breaches the $0.80$ four-fifths benchmark.
-          \item \textbf{Narrow Confidence Bands:} High sample size ($N=10,954$) yields tight BCa bounds, demonstrating that disparity is not sampling noise.
+      \vspace{0.05cm}
+      \begin{statcard}{The Kleinberg / Chouldechova Pareto Frontier}
+        \fontsize{5.5pt}{7pt}\selectfont
+        \begin{itemize}\tiny
+          \item \textbf{Error Parity (ResNet-34):} Low error disparity ($\text{EOD}=0.053 \le 0.10$), but inherits base rate skew ($\text{DIR}=0.713$).
+          \item \textbf{Selection Parity (ViT gc-1):} Satisfies EEOC 4/5ths rule ($\text{DIR}=0.851 \ge 0.80$), but inflates error disparity ($\text{EOD}=0.232$).
+          \item \textbf{Mathematical Impossibility:} When demographic base rates differ, error parity and selection parity cannot be simultaneously satisfied.
         \end{itemize}
       \end{statcard}
     \end{column}
 
-    \begin{column}{0.44\textwidth}
-      \begin{alertcard}{Support Guards in Action}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item When conditioning on $Y=1$, sparse cells trigger the \hlcoral{Tier 1 Support Guard}.
-          \item Rather than publishing wild numbers, BiasAperture marks them as \textbf{N/A (Guarded)}.
-          \item Prevents misleading regulatory filings.
+    \begin{column}{0.38\textwidth}
+      \begin{alertcard}{Lineage Sensitivity \& Scale}
+        \fontsize{5.5pt}{7pt}\selectfont
+        \begin{itemize}\tiny
+          \item \textbf{Checkpoint Divergence:} ViT gc-1 and gc-2 share identical 85.8M backbones, yet gc-2 collapses to $\text{DIR}=0.527$ ($\Delta \text{DIR} = -0.324$).
+          \item \textbf{Scale Trap:} 92.9M SigLIP exhibits severe bias ($\text{EOD}=0.246$), proving scale does not guarantee fairness.
         \end{itemize}
       \end{alertcard}
 
-      \vspace{0.1cm}
-      \begin{successcard}{Regulatory Traceability}
-        \scriptsize
-        Every metric row links directly to:
+      \vspace{0.05cm}
+      \begin{successcard}{Regulatory Alignment}
+        \fontsize{5.5pt}{7pt}\selectfont
+        Every metric row provides verifiable evidence:
         \begin{itemize}\tiny
-          \item \textbf{EU AI Act:} Art. 10(2)(f) / 10(2)(g)
-          \item \textbf{NIST AI RMF:} Measure 2.11 / 1.1
+          \item \textbf{EU AI Act:} Art. 10(2)(f) bias auditing
+          \item \textbf{NIST AI RMF:} Measure 2.11 disparity metrics
+          \item \textbf{EEOC Guidelines:} 80\% (4/5ths) selection rule
         \end{itemize}
       \end{successcard}
     \end{column}

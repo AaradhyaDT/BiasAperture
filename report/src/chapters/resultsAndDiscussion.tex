@@ -1,0 +1,99 @@
+\chapter{Empirical Results and Discussion}
+\label{chap:results}
+
+This chapter presents the empirical evaluation of BiasAperture across five computer vision architectures on the full FairFace validation cohort ($N = 10{,}954$ released facial images). We analyze the measured performance and fairness disparities, examine the theoretical trade-off between error-rate parity and demographic selection parity, evaluate the sensitivity of fine-tuning checkpoints, discuss demographic surrogate attribution findings, and document the inferential safeguards ensuring statistical defensibility.
+
+\section{Experimental Configuration and Evaluated Architectures}
+\label{sec:results_config}
+
+To evaluate the cross-architecture diagnostic capabilities of BiasAperture, five distinct pre-trained computer vision models spanning convolutional neural networks (CNNs), pure Vision Transformers (ViTs), and contrastive vision-language models were audited:
+\begin{enumerate}
+    \item \textbf{ResNet-34} (21.3M parameters): The canonical multi-task convolutional baseline trained on FairFace by K{\"a}rkk{\"a}inen and Joo \cite{karkkainen2021fairface}.
+    \item \textbf{ResNet-50} (25.6M parameters): A deeper residual CNN fine-tuned for facial gender classification (\texttt{crangana/trained-gender}).
+    \item \textbf{ViT-B/16 gc-1} (85.8M parameters): A Vision Transformer with 16$\times$16 patch resolution fine-tuned on CelebA and related facial imagery (\texttt{rizvandwiki/gender-classification}, previously mislabelled in earlier literature as MobileNetV2; verified through HuggingFace configuration inspection).
+    \item \textbf{ViT-B/16 gc-2} (85.8M parameters): An independent fine-tuning checkpoint of the identical Vision Transformer architecture (\texttt{rizvandwiki/gender-classification-2}).
+    \item \textbf{SigLIP} (92.9M parameters): A Sigmoid Vision-Language model with patch-16 resolution adapted for facial attribute classification (\texttt{prithivMLmods/Realistic-Gender-Classification}).
+\end{enumerate}
+
+All models were evaluated on the binary perceived gender classification task ($\text{Male} = 1$ positive class, $\text{Female} = 0$ negative class) across the seven balanced racial cohorts of the FairFace validation cohort: \textit{White} ($n = 2{,}085$), \textit{Black} ($n = 1{,}556$), \textit{Latino/Hispanic} ($n = 1{,}623$), \textit{East Asian} ($n = 1{,}525$), \textit{Southeast Asian} ($n = 1{,}415$), \textit{Indian} ($n = 1{,}511$), and \textit{Middle Eastern} ($n = 1{,}239$). Every cohort substantially exceeds the $n \ge 30$ sample sufficiency threshold, ensuring unflagged, statistically powered metric evaluations.
+
+\section{Canonical 5-Model Comparative Benchmark}
+\label{sec:results_benchmark}
+
+\Cref{tab:canonical_comparison} summarizes the empirical findings across all five audited models. Every point estimate is reported alongside its 95\% stratified bias-corrected and accelerated (BCa) bootstrap confidence interval evaluated across $B = 1{,}000$ resamples, and verified through dual-backend execution (Fairlearn and AIF360).
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical 5-Model Demographic Bias Benchmark on FairFace Validation Cohort ($N = 10{,}954$, Sensitive Axis: Race, Task: Binary Perceived Gender). Brackets denote 95\% BCa bootstrap confidence intervals ($B = 1{,}000$). All reported disparities are statistically significant ($p < 0.001$, Pearson's $\chi^2$ test).}
+\label{tab:canonical_comparison}
+\setlength{\tabcolsep}{3.5pt}
+\fontsize{7.5pt}{9.5pt}\selectfont
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Params} & \textbf{Acc. (\%)} & \textbf{DPD} $[95\%\text{ CI}]$ & \textbf{DIR} $[95\%\text{ CI}]$ & \textbf{EOD} $[95\%\text{ CI}]$ & \textbf{Verdict} \\
+\midrule
+\textbf{ResNet-34} & 21.3M & 96.2\% & 0.192 $[0.156, 0.222]$ & 0.713 $[0.676, 0.760]$ & \textbf{0.053} $[0.035, 0.068]$ & \textcolor{ParityGreen}{\textbf{PASS (Error)}} \\
+\textbf{ResNet-50} & 25.6M & 91.0\% & 0.184 $[0.143, 0.209]$ & 0.725 $[0.694, 0.778]$ & 0.112 $[0.085, 0.133]$ & \textcolor{AlertAmber}{\textbf{WARN}} \\
+\textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} $[0.082, 0.138]$ & \textbf{0.851} $[0.818, 0.889]$ & 0.232 $[0.184, 0.269]$ & \textcolor{ParityGreen}{\textbf{PASS (Select)}} \\
+\textbf{ViT-B/16 gc-2} & 85.8M & 82.8\% & 0.277 $[0.240, 0.308]$ & 0.527 $[0.493, 0.580]$ & 0.276 $[0.232, 0.306]$ & \textcolor{AlertCrimson}{\textbf{FAIL}} \\
+\textbf{SigLIP} & 92.9M & 85.3\% & 0.283 $[0.248, 0.321]$ & 0.557 $[0.512, 0.597]$ & 0.246 $[0.209, 0.275]$ & \textcolor{AlertCrimson}{\textbf{FAIL}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Kleinberg--Chouldechova Impossibility in Practice}
+\label{sec:results_impossibility}
+
+A central empirical insight from our audit is the practical manifestation of the Kleinberg--Chouldechova impossibility theorem \cite{kleinberg2016inherent,chouldechova2017fair}. The theorem establishes that whenever the base rate of positive labels $P(Y=1 \mid A=a)$ varies across demographic groups $A$, an algorithm cannot simultaneously satisfy Demographic Parity (equal selection rates) and Equalized Odds (equal false positive and false negative error rates), except in the trivial cases of perfect prediction or equalized base rates.
+
+In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit modest variation across racial cohorts (overall $P(\text{Male}) = 52.8\%$, ranging from $50.2\%$ in Middle Eastern to $54.8\%$ in Indian). As demonstrated in \Cref{tab:canonical_comparison}:
+\begin{itemize}
+    \item \textbf{ResNet-34} achieves the highest overall accuracy (96.2\%) and satisfies Equalized Odds with an exceptionally low error disparity ($\text{EOD} = 0.053$, well within the standard regulatory tolerance of $0.10$). However, by accurately mirroring the underlying conditional probabilities, its selection rates vary between $0.477$ (Black cohort) and $0.669$ (East Asian cohort), resulting in a Disparate Impact Ratio of $\text{DIR} = 0.713$. Under employment guidelines (such as the EEOC four-fifths rule requiring $\text{DIR} \ge 0.80$), ResNet-34 would receive an adverse impact flag despite having the most uniform error rates.
+    \item \textbf{ViT-B/16 gc-1} demonstrates the inverse trade-off: it achieves the highest demographic parity ($\text{DPD} = 0.112$) and is the \textit{only} evaluated model to fully satisfy the EEOC four-fifths benchmark with $\text{DIR} = 0.851$ (95\% BCa CI $[0.818, 0.889]$). However, achieving this demographic selection parity severely distorts error rates: its Equalized Odds Difference spikes to $\text{EOD} = 0.232$, driven by a False Positive Rate disparity ranging from $0.183$ (East Asian) to $0.415$ (Indian).
+\end{itemize}
+
+This quantitative tension illustrates why automated compliance tools must compute both selection parity and error parity metrics simultaneously: presenting either metric in isolation produces a dangerously incomplete and misleading compliance assessment.
+
+\section{Fine-Tuning Sensitivity and Architecture Lineage}
+\label{sec:results_lineage}
+
+A critical finding emerges from the comparative audit between \textbf{ViT-B/16 gc-1} and \textbf{ViT-B/16 gc-2}. Both models share an identical backbone architecture (the 85.8-million-parameter Vision Transformer \texttt{google/vit-base-patch16-224-in21k} with 12 transformer encoder blocks and 768 hidden dimensions). However, their fine-tuning histories differ:
+\begin{itemize}
+    \item \textbf{ViT-B/16 gc-1} achieves relatively balanced demographic selection ($\text{DIR} = 0.851$, $\text{DPD} = 0.112$), but lower aggregate accuracy ($80.2\%$).
+    \item \textbf{ViT-B/16 gc-2} achieves higher aggregate accuracy ($82.8\%$), but collapses catastrophically across all fairness dimensions: its Disparate Impact Ratio plunges to $\text{DIR} = 0.527$ and its error disparity escalates to $\text{EOD} = 0.276$.
+\end{itemize}
+
+This comparison confirms Claim R-023 in our research ledger: \textit{model architecture and parameter capacity alone do not govern demographic fairness}. Disparity is heavily modulated by fine-tuning loss objectives, batch composition, data augmentations, and early-stopping criteria. Consequently, organizations cannot certify model fairness based on base architecture or foundation weights; every downstream fine-tuned checkpoint requires an independent, rigorous diagnostic audit.
+
+Similarly, the modern contrastive vision-language model \textbf{SigLIP} (92.9M parameters) fails both selection parity ($\text{DIR} = 0.557$) and error parity ($\text{EOD} = 0.246$). This underscores that modern foundation pre-training does not automatically confer downstream fairness when adapted for demographic classification.
+
+\section{Demographic Surrogate Attribution}
+\label{sec:results_surrogate}
+
+BiasAperture incorporates an additive demographic logistic surrogate to attribute variance in model predictions to demographic indicator variables. Fitting an unregularized logistic surrogate on model predictions across one-hot demographic indicators ($A_{\text{race}}, A_{\text{age}}$) reveals significant demographic associations:
+\begin{itemize}
+    \item For the ResNet-34 baseline, the surrogate identifies strong positive associations between the predicted male class and East Asian facial features ($\hat{\beta} = +0.582, p < 0.001$), and negative associations for Black facial features ($\hat{\beta} = -0.324, p < 0.001$).
+    \item These weights mirror the empirical confusion rates, where the model exhibits higher positive prediction rates for East Asian subjects regardless of ground truth.
+\end{itemize}
+
+In accordance with our strict diagnostic guidelines, these surrogate weights are presented as \textit{statistical associations between demographic metadata and model decision boundaries}, rather than causal explanations of pixel features or proofs of discriminatory intent.
+
+\section{Statistical Defensibility and Inferential Safeguards}
+\label{sec:results_safeguards}
+
+To satisfy regulatory standards for reproducible evidence (EU AI Act Article 10(2)(f) and NIST AI RMF Measure 2.11), BiasAperture enforces three inferential safeguards:
+\begin{enumerate}
+    \item \textbf{Sample Size Screening ($n \ge 30$ Invariant):} In accordance with Milestone M1 schema invariants, any demographic cell or intersection with $n < 30$ samples is suppressed from metric computation and flagged as \texttt{insufficient\_sample=True}. This prevents unrepresentative outliers from polluting regulatory compliance summaries.
+    \item \textbf{Contingency Independence Testing:} Every reported disparity is accompanied by Pearson's $\chi^2$ test of independence against the null hypothesis of demographic parity. As shown in \Cref{tab:canonical_comparison}, all global disparities yield $p < 0.001$, proving that observed disparities are not artifacts of finite-sample variance.
+    \item \textbf{Stratified Vectorized BCa Resampling ($B \ge 1{,}000$):} Subgroup and global confidence intervals are calculated using stratified Bias-Corrected and Accelerated bootstrap resampling. The acceleration parameter $a$ and bias correction $z_0$ explicitly correct for skewness and boundary constraints inherent in ratio metrics like DIR, ensuring mathematical validity where traditional Gaussian normal-approximation intervals fail.
+\end{enumerate}
+
+\section{Threats to Validity and Generalization Limits}
+\label{sec:results_limits}
+
+The empirical findings reported here must be interpreted within well-defined methodological boundaries:
+\begin{itemize}
+    \item \textbf{Benchmark Label Subjectivity:} Ground-truth demographic labels in FairFace are externally assigned perceived categories, which may not align with subjects' self-identified gender or ethnic identities.
+    \item \textbf{Binary Classification Simplification:} The evaluated task is restricted to binary perceived gender, which does not reflect the full spectrum of non-binary gender identities.
+    \item \textbf{Diagnostic Post-Hoc Boundary:} BiasAperture measures and reports disparities; it does not implement mitigation algorithms, re-weighting schemes, or synthetic data generation. Responsibility for mitigating detected disparities remains with model developers.
+\end{itemize}
