@@ -8,6 +8,8 @@ set "TARGET=%~1"
 shift
 
 if /i "%TARGET%"=="test" goto do_test
+if /i "%TARGET%"=="test-serial" goto do_test_serial
+if /i "%TARGET%"=="test-parallel" goto do_test_parallel
 if /i "%TARGET%"=="lint" goto do_lint
 if /i "%TARGET%"=="format" goto do_format
 if /i "%TARGET%"=="verify" goto do_verify
@@ -25,6 +27,14 @@ exit /b 1
 
 :do_test
 uv run --extra dev pytest %1 %2 %3 %4 %5 %6 %7 %8 %9
+exit /b %ERRORLEVEL%
+
+:do_test_serial
+uv run --extra dev pytest --serial %1 %2 %3 %4 %5 %6 %7 %8 %9
+exit /b %ERRORLEVEL%
+
+:do_test_parallel
+uv run --extra dev pytest -n auto --dist loadfile %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_lint
@@ -73,7 +83,9 @@ exit /b 0
 echo BiasAperture — Engineering ^& Build Automation
 echo.
 echo Usage:
-echo   make test          Run full test suite [pytest via uv]
+echo   make test          Run full test suite [serial default]
+echo   make test-serial   Run full test suite serially in a single process [--serial]
+echo   make test-parallel Run full test suite concurrently via pytest-xdist [--parallel]
 echo   make lint          Run ruff linter check
 echo   make format        Run ruff code formatter
 echo   make verify        Run deterministic verification suite [AST, lint, SHA, report integrity]

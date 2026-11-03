@@ -1,8 +1,58 @@
 """Shared test fixtures for BiasAperture test suite."""
 
+import os
+
 import pytest
 
 from bias_aperture.schema import MetricResult, SubjectRecord
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register --serial and --parallel convenience flags for dual-mode test runs."""
+    group = parser.getgroup("bias_aperture", "BiasAperture execution mode options")
+    group.addoption(
+        "--serial",
+        action="store_true",
+        default=False,
+        help="Force serial single-process pytest execution (disables xdist).",
+    )
+    group.addoption(
+        "--parallel",
+        action="store_true",
+        default=False,
+        help="Force parallel pytest-xdist execution (-n auto --dist loadfile).",
+    )
+
+
+def pytest_load_initial_conftests(
+    early_config: pytest.Config,
+    parser: pytest.Parser,
+    args: list[str],
+) -> None:
+    """Default to serial execution; enable xdist on --parallel or PYTEST_PARALLEL=1."""
+    parallel_env = os.environ.get("PYTEST_PARALLEL", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    has_explicit_n = any(
+        arg == "-n"
+        or arg.startswith("-n")
+        or arg == "--numprocesses"
+        or arg.startswith("--numprocesses=")
+        for arg in args
+    )
+    if "--serial" in args:
+        if not has_explicit_n and early_config.pluginmanager.hasplugin("xdist"):
+            args.extend(["-n", "0"])
+        return
+
+    if (
+        ("--parallel" in args or parallel_env)
+        and not has_explicit_n
+        and early_config.pluginmanager.hasplugin("xdist")
+    ):
+        args.extend(["-n", "auto", "--dist", "loadfile"])
 
 
 @pytest.fixture

@@ -1,0 +1,31 @@
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR Title Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate PR Title Format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: >-
+          node -e 'const title = (process.env.PR_TITLE || "").trim();
+          const conventional = /^(?:feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(?:\([a-zA-Z0-9._/-]+\))?!?: .+/i;
+          const tagged = /^\[[a-zA-Z0-9._/\s-]+\]\s*.+/;
+          if (!conventional.test(title) && !tagged.test(title)) {
+            console.error("PR title must follow Conventional Commits (e.g. feat:, fix:, chore:) or bracketed tag [WPx]: " + title);
+            process.exit(1);
+          }
+          console.log("Accepted PR title: " + title);'
