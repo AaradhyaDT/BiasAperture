@@ -261,34 +261,16 @@ BiasAperture resolves this through a two-tiered strategy:
    - Primary facial geometry: Eyes, Nose, Mouth ($R_{\text{geo}}$)
    - Background / Lighting ($R_{\text{env}}$)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. Flagged Disparity Trigger (p < 0.05, n ≥ 30)            │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 2. Feature Coalition Strategy                               │
-│    • Individual pixels intractable (50,176 pixels)          │
-│    • Group into K Semantic Regions via Face Parsing         │
-│      [Forehead, Eyes, Nose, Mouth, Cheeks, Hair, Background]│
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 3. KernelSHAP / PartitionExplainer Attribution              │
-│    • Mask regions with blur or cohort background mean       │
-│    • Compute attribution mass per region R:                 │
-│      Mass(R) = Σ |phi_(u,v)| / Σ |phi_total|                │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 4. Proxy Variable Discrimination Test                       │
-│    • Compare Subgroup Mass vs. Overall Population Mass      │
-│    • Test difference with 95% Bootstrap CI (B ≥ 1,000)      │
-│    • Corroborate with ITA (Individual Typology Angle)       │
-└──────────────────────────────┘
+```mermaid
+flowchart TD
+    T1["1. Flagged Disparity Trigger<br/>(p < 0.05, n ≥ 30)"]
+    T2["2. Feature Coalition Strategy<br/>• Semantic facial regions via parsing<br/>[Forehead, Eyes, Nose, Mouth, Cheeks, Hair, Environment]"]
+    T3["3. Surrogate / Kernel Attribution<br/>• Mask regions with blur or cohort background mean<br/>• Compute attribution mass per region R:<br/>Mass(R) = Σ |φ(u,v)| / Σ |φ_total|"]
+    T4["4. Demographic Variable Association<br/>• Compare Subgroup Mass vs. Overall Population Mass<br/>• Measure difference with 95% Bootstrap CI (B ≥ 1,000)"]
+    
+    T1 --> T2
+    T2 --> T3
+    T3 --> T4
 ```
 
 ---

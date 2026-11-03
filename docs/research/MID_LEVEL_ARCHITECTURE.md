@@ -11,51 +11,22 @@
 
 BiasAperture implements a decoupled, pipeline-oriented architecture designed around explicit data contracts and the Strategy pattern. Each subsystem encapsulates specific responsibilities while communicating across locked data schemas.
 
-```
-                          ┌──────────────────────────┐
-                          │   Raw Predictions/Data   │
-                          └─────────────┬────────────┘
-                                        │
-                                        ▼
-                          ┌──────────────────────────┐
-                          │   Data Ingestion &       │  ◄── (Strict/Profiling Validators)
-                          │   Model Interface (WP2)  │  ◄── (PredictionsFile / InProcess)
-                          └─────────────┬────────────┘
-                                        │ yields Iterator[SubjectRecord]
-                                        ▼
-                          ┌──────────────────────────┐
-                          │  CrossValidation         │  ◄── (Shared Pre-Filter: n >= 30)
-                          │  Orchestrator (WP4)      │
-                          └──────┬────────────┬──────┘
-                                 │            │
-                  ┌──────────────┴───┐    ┌───┴──────────────┐
-                  │ FairlearnBackend │    │  AIF360Backend   │
-                  └──────────────┬───┘    └───┬──────────────┘
-                                 │            │
-                                 └──────┬─────┘
-                                        │ Divergence Detection (|A - B| > ε)
-                                        ▼
-                          ┌──────────────────────────┐
-                          │   Statistical Engine     │  ◄── (Vectorized BCa/Percentile CI)
-                          │   (Chi2 + Bootstrap)     │  ◄── (Holm-Bonferroni Correction)
-                          └─────────────┬────────────┘
-                                        │ yields list[MetricResult]
-                                        ▼
-                          ┌──────────────────────────┐
-                          │  Explainability Layer    │  ◄── Triggered only if:
-                          │  (SHAP & Proxy Engine)   │      p < 0.05 AND n >= 30
-                          └─────────────┬────────────┘
-                                        │ yields dict[str, Path] (PNG base64)
-                                        ▼
-                          ┌──────────────────────────┐
-                          │  Report Generator (WP3)  │  ◄── (Jinja2 HTML Compiler)
-                          │  (Model Card/Datasheet)  │  ◄── (EU AI Act & NIST Mapping)
-                          └─────────────┬────────────┘
-                                        │
-                                        ▼
-                          ┌──────────────────────────┐
-                          │ Standalone compliance.html│
-                          └──────────────────────────┘
+```mermaid
+flowchart TD
+    Raw["Raw Predictions / Data"] --> Ingest["Data Ingestion & Model Interface (WP2)<br/>• Strict & Profiling Validators<br/>• PredictionsFile / InProcess"]
+    Ingest -- "yields Iterator[SubjectRecord]" --> Orch["CrossValidation Orchestrator (WP4)<br/>• Shared Pre-Filter: n ≥ 30"]
+    
+    Orch --> FL["FairlearnBackend"]
+    Orch --> AIF["AIF360Backend"]
+    
+    FL --> Div["Divergence Detection (|A - B| > ε)"]
+    AIF --> Div
+    
+    Div --> Stat["Statistical Engine (WP4)<br/>• Chi-squared Tests (α = 0.05)<br/>• Vectorized BCa Bootstrap CIs (B ≥ 1,000)<br/>• Benjamini-Hochberg FDR"]
+    
+    Stat -- "yields list[MetricResult]" --> Expl["Explainability Layer (WP4)<br/>• Additive Demographic Logistic Surrogate<br/>• Triggered if: p < 0.05 AND n ≥ 30"]
+    
+    Expl --> Rep["Report Generator (WP3)<br/>• Standalone Air-Gapped HTML Dossier<br/>• Companion A4 Blink Audit PDF<br/>• EU AI Act & NIST AI RMF Mappings"]
 ```
 
 ---
