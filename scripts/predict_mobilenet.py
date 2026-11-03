@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """
-MobileNetV2 Gender Classification Inference Pipeline — Model 4 Integration.
+ViT-B/16 (gc-1) Gender Classification Inference Pipeline.
+
+NOTE ON PROVENANCE: This checkpoint was previously mislabelled in historical
+documentation as 'MobileNetV2 (3.5M)'. Hub configuration inspection confirms this
+model is a Vision Transformer (`rizvandwiki/gender-classification`, 85.8M params,
+fine-tuned from `google/vit-base-patch16-224-in21k`). Output filename
+`fairface_predictions_mobilenet_val.csv` is preserved for backward-compatibility.
 
 Runs inference using the HuggingFace MobileNetV2 gender classification checkpoint
 (`rizvandwiki/gender-classification`, fine-tuned MobileNetV2 on diverse face images)
@@ -10,10 +16,10 @@ This completes the 4-model architectural comparison suite:
   1. FairFace ResNet-34 (Shallow CNN Baseline)
   2. Vision Transformer ViT-B/16 (Non-convolutional Self-Attention)
   3. ResNet-50 (Deeper Residual Bottleneck CNN)
-  4. MobileNetV2 (Ultra-Lightweight Edge / Mobile CNN — this script)
+  4. ViT-B/16 gc-1 (Alternate ViT — this script, previously mislabelled MobileNet)
 
 Model: rizvandwiki/gender-classification
-  - Architecture : MobileNetV2 (google/mobilenet_v2_1.0_224 backbone)
+  - Architecture : ViT-B/16 (google/vit-base-patch16-224-in21k backbone, 85.8M params)
   - Fine-tuned on: gender classification dataset (diverse face images)
   - Input        : 224x224, preprocessed by AutoImageProcessor
   - Output labels: {"female": 0, "male": 1} (resolved via model.config.id2label)
