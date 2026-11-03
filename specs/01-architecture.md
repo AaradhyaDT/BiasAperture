@@ -4,23 +4,15 @@
 
 ## Pipeline
 
-```text
-Predictions CSV/JSON
-        |
-        v
-PredictionsFileInterface -> SubjectRecord validation
-        |
-        v
-CLI / audit orchestration
-        |
-        v
-Fairness backend(s) -> statistical evidence -> MetricResult rows
-        |
-        v
-Targeted explainability for eligible flagged results
-        |
-        v
-Jinja2 report generator -> standalone HTML
+```mermaid
+flowchart TD
+    A["Predictions CSV / JSON"] --> B["PredictionsFileInterface<br/>(SubjectRecord Validation)"]
+    B --> C["CLI / Audit Orchestration"]
+    C --> D["Fairness Backends<br/>(Fairlearn + AIF360)"]
+    D --> E["Statistical Evidence<br/>(Chi-squared, Bootstrap CIs, MetricResult Rows)"]
+    E --> F["Targeted Explainability<br/>(Surrogate Feature Attribution for Flagged Disparities)"]
+    F --> G["Standalone HTML Compliance Dossier<br/>(Air-Gapped, Inline SVG)"]
+    G --> H["Companion A4 Audit PDF<br/>(Headless Blink Engine)"]
 ```
 
 ## Components

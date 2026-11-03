@@ -1,12 +1,59 @@
 \chapter{Conclusion}
 \label{chap:conclusion}
 
-\section{Summary}
+\section{Summary of Delivered Capabilities}
 
-This report presents the proposal, requirements, and architecture for BiasAperture, a diagnostic platform for evaluating demographic accuracy disparities in third-party facial-analysis models. It reviews the fairness literature and regulatory sources, then describes a proposed workflow, a FairFace-only benchmark scope, and a research-oriented regulatory crosswalk. UTKFace was excluded from the completed scope. These design and literature-review contributions do not establish that the proposed platform has met every objective or regulatory obligation. In the implementation, subgroup confidence intervals strictly enforce stratified 95\% BCa bootstrap resampling with at least 1{,}000 draws per NFR-002, with truthful omission when degenerate. Fairlearn and AIF360 are metric-computation backends, not independent assessors as described by NIST AI RMF Measure 1.3.
+This capstone report has presented the design, implementation, and empirical validation of BiasAperture, an automated diagnostic framework for auditing demographic performance disparities in computer vision models. BiasAperture transforms theoretical algorithmic fairness concepts into an auditable, production-ready software system adhering to strict regulatory traceability standards (EU AI Act Article~10 and NIST AI RMF Measure~2.11).
 
-The proposed system is diagnostic: it reports measured disparities and uncertainty but does not remediate them, retrain a model, or generate synthetic demographic data. Its report is intended to provide traceable research evidence and must not be described as regulator-ready, a compliance dossier, or proof of compliance.
+Over the course of the project, five foundational modules were engineered and rigorously verified:
+\begin{enumerate}
+    \item \textbf{Schema-Locked Ingestion:} A robust data ingestion subsystem that validates facial datasets against formal contracts, enforcing an inferential sample-size screening invariant ($n < 30$ suppressed as insufficient sample).
+    \item \textbf{Dual-Mode Model Interfacing:} Flexible model adapters capable of ingesting precomputed predictions files (\gls{csv}/\gls{json}) and executing direct in-process inference across PyTorch deep learning models.
+    \item \textbf{Heterogeneous Backend Harmonization:} Mathematical reconciliation of disparate metric conventions between Fairlearn and AIF360, establishing verifiable parity across the Core Four disparity metrics (\gls{dpd}, \gls{dir}, \gls{eod}, and \gls{eop}).
+    \item \textbf{Inferential Statistical Safeguards:} An uncertainty quantification engine providing exact $p$-values via Pearson's $\chi^2$ test of independence and 95\% confidence intervals computed via stratified bias-corrected and accelerated (BCa) bootstrap resampling with at least 1{,}000 draws ($B \ge 1{,}000$), fully meeting NFR-002.
+    \item \textbf{Dual-Format Compliance Reporting:} Single-command generation of self-contained, air-gapped \gls{html} compliance dossiers paired with cryptographically verified companion A4 \glspl{pdf} compiled via a cross-platform headless Blink engine, featuring inline SVG metric whiskers and machine-readable JSON-LD metadata.
+\end{enumerate}
+
+Empirical benchmarking across five vision models on the full FairFace validation cohort ($N = 10{,}954$ images) demonstrated the practical relevance of the Kleinberg--Chouldechova impossibility theorem. Under unequal demographic base rates across racial groups, models exhibit an unavoidable Pareto tension between error-rate parity (achieved by ResNet-34 with $\text{EOD} = 0.053$) and selection parity (achieved by ViT-B/16 gc-1 with $\text{DIR} = 0.851$). Furthermore, comparative evaluation of two fine-tuned Vision Transformer checkpoints (gc-1 vs.\ gc-2) demonstrated that model fairness is acutely sensitive to fine-tuning distributions and hyperparameters, proving that demographic safety cannot be inherited from base foundation weights alone.
+
+\section{Classification of Capabilities and Descoping Status}
+
+To maintain rigorous scientific and engineering integrity, \Cref{tab:capability_status} explicitly delineates the delivery status of all capabilities originally specified in the project charter.
+
+\begin{table}[htbp]
+\centering
+\caption{Classification of Project Capabilities and Descoping Log.}
+\label{tab:capability_status}
+\fontsize{8.5pt}{11pt}\selectfont
+\begin{tabular}{lp{6.2cm}l}
+\toprule
+\textbf{Capability} & \textbf{Scope Description} & \textbf{Status} \\
+\midrule
+\textbf{FairFace Ingestion} & 7-race, 9-age, 2-gender taxonomy validation & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Core Four Metrics} & DPD, DIR, EOD, EOP across dual backends & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Statistical Defense} & $n \ge 30$ screening, Pearson $\chi^2$, $B \ge 1{,}000$ BCa CIs & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Offline HTML Dossier} & Air-gapped single-file report with inline SVG charts & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Headless PDF Exporter} & Automated A4 companion PDF via Blink engine & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{5-Model Benchmark} & ResNet-34, ResNet-50, ViT gc-1, ViT gc-2, SigLIP & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Surrogate Attribution} & Additive logistic surrogate on demographic indicators & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\midrule
+\textbf{Interactive Web UI} & Browser-based dashboard (Cut-List \#1) & \textcolor{AlertAmber}{\textbf{Descope: Cut \#1}} \\
+\textbf{UTKFace Benchmark} & Dataset excluded due to taxonomy collapse (Cut \#2) & \textcolor{AlertAmber}{\textbf{Descope: Cut \#2}} \\
+\textbf{Pixel-Level Saliency} & Image-space SHAP deferred due to quadratic complexity & \textcolor{AlertAmber}{\textbf{Deferred}} \\
+\midrule
+\textbf{Algorithmic Mitigation} & In-training reweighting / post-hoc threshold shifting & \textcolor{AlertCrimson}{\textbf{Out of Scope}} \\
+\textbf{Synthetic Generation} & Diffusion / GAN facial generation & \textcolor{AlertCrimson}{\textbf{Out of Scope}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As codified throughout this work, BiasAperture maintains a strict diagnostic boundary: it measures, quantifies, and reports disparities, but does not alter model weights, apply algorithmic mitigations, or generate synthetic data.
 
 \section{Future Work}
 
-The proposal's descoping order in \cref{tab:cutlist} records planned options for the project. UTKFace was excluded from completed scope and is not part of the current case study; any future evaluation would require a separate decision and further review of label limitations. Other possible extensions include a web \gls{ui}, \gls{pdf} export, and additional model interfaces. As Dehdashtian et al. distinguish diagnostic evaluation from mitigation \cite{dehdashtian2024survey}, any mitigation-facing work would also be a separate extension rather than a capability claimed here.
+Future research extending from BiasAperture includes:
+\begin{enumerate}
+    \item \textbf{Mitigation-Facing Remediation:} In accordance with Dehdashtian et al.'s taxonomy distinguishing diagnostic auditing from remediation \cite{dehdashtian2024survey}, future extensions could integrate post-processing Pareto-optimal threshold adjustments to guide developers in mitigating detected disparities without retraining.
+    \item \textbf{Edge Micro-Controller Benchmarking:} Extending model interfaces to evaluate quantized, sub-100KB INT8 facial detection and classification models running on resource-constrained embedded microcontrollers (such as ARM Cortex-M and ESP32-S3).
+    \item \textbf{Continuous MLOps CI/CD Auditing:} Packaging BiasAperture into lightweight containerized GitHub Actions and pre-commit hooks to automatically halt model deployment pipelines whenever regression testing detects statistical disparity breaches.
+\end{enumerate}

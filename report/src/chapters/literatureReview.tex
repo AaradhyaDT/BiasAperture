@@ -24,7 +24,7 @@ Buolamwini and Gebru's \emph{Gender Shades} study audited commercial gender-clas
 
 Stanley et al. studied bias encoding in convolutional networks using controlled synthetic medical images \cite{stanley2025bias}. Their work motivates caution about interpreting subgroup differences as evidence of a particular mechanism. The demographic logistic surrogate reviewed for BiasAperture uses race, gender, and age indicators to predict model outputs. It summarizes associations between those demographic indicators and predictions; it does not analyse image pixels, determine whether a visual feature is a proxy, identify confounders, or establish the cause of a disparity.
 
-Nemavhola et al. evaluated ResNet-50, MobileNetV3, and Vision Transformer (DeiT) architectures on FairFace and UTKFace \cite{nemavhola2026reassessing}. They reported larger racial than gender disparities in their evaluated models, with reported effect sizes above \(d=1.0\). These are findings from that study, not results of the BiasAperture case study. UTKFace was excluded from BiasAperture's completed scope.
+Nemavhola et al. evaluated ResNet-50, MobileNetV3, and Vision Transformer (DeiT) architectures on FairFace and the since-excluded UTKFace dataset \cite{nemavhola2026reassessing}. They reported larger racial than gender disparities in their evaluated models, with reported effect sizes above \(d=1.0\). These are findings from that study, not results of the BiasAperture case study. UTKFace was cut and excluded from BiasAperture's completed scope.
 
 
 \section{Mathematical Formulations of Group Fairness and Disparity}
@@ -34,9 +34,9 @@ Hardt et al. introduced two widely used error-rate parity criteria in supervised
 \begin{equation}
     P(\hat{Y} = 1 \mid A = a, Y = y) = P(\hat{Y} = 1 \mid A = b, Y = y), \quad \forall y \in \{0, 1\}, \forall a, b.
 \end{equation}
-Equal Opportunity requires parity in TPR for the outcome defined as advantageous ($Y=1$). These criteria address different questions. The proposal specifies Equalized Odds Difference (\gls{eod}) and Equal Opportunity Difference (\gls{eop}) as two of its four metrics; backend agreement is a computational cross-check, not independent evaluation.
+Equal Opportunity requires parity in TPR for the outcome defined as advantageous ($Y=1$). These criteria address different questions. The framework specifies Equalized Odds Difference (\gls{eod}) and Equal Opportunity Difference (\gls{eop}) as two of its four metrics; backend agreement is a computational cross-check, not independent evaluation.
 
-Watkins et al. analysed the use of the U.S. Equal Employment Opportunity Commission's four-fifths rule in machine learning fairness \cite{watkins2022fourfifths}. Their discussion cautions against treating a ratio threshold as a context-free pass/fail test. The proposal accordingly specifies that Disparate Impact Ratio (\gls{dir}) and Demographic Parity Difference (\gls{dpd}) be presented with statistical context rather than as standalone threshold decisions.
+Watkins et al. analysed the use of the U.S. Equal Employment Opportunity Commission's four-fifths rule in machine learning fairness \cite{watkins2022fourfifths}. Their discussion cautions against treating a ratio threshold as a context-free pass/fail test. BiasAperture accordingly specifies that Disparate Impact Ratio (\gls{dir}) and Demographic Parity Difference (\gls{dpd}) be presented with statistical context rather than as standalone threshold decisions.
 
 Howard et al. evaluated face-recognition fairness measures against functional criteria, including interpretability, boundedness, and behavior at zero-error cases \cite{howard2022evaluating}. Their analysis illustrates that metric choice can affect comparative conclusions. BiasAperture proposes separate Fairlearn and AIF360 implementations to cross-check calculations; this does not establish independent expert assessment or validate every methodological choice. Howard et al.'s work addresses biometric verification error rates, whereas BiasAperture's proposed metrics concern classification disparities.
 
@@ -60,7 +60,7 @@ Feature attribution methods draw on cooperative game theory. Lloyd Shapley estab
 \begin{equation}
     \phi_i(v) = \sum_{S \subseteq N \setminus \{i\}} \frac{|S|!(|N| - |S| - 1)!}{|N|!} \left[ v(S \cup \{i\}) - v(S) \right].
 \end{equation}
-Lundberg and Lee proposed SHAP (SHapley Additive exPlanations), an additive feature-attribution framework, and derived a Shapley kernel for weighted linear regression \cite{lundberg2017unified}:
+Lundberg and Lee proposed SHAP (SHapley Additive exPlanations, for which BiasAperture utilizes a demographic surrogate fallback), an additive feature-attribution framework, and derived a Shapley kernel for weighted linear regression \cite{lundberg2017unified}:
 \begin{equation}
     \pi_x(z') = \frac{M - 1}{\binom{M}{|z'|} \cdot |z'| \cdot (M - |z'|)}.
 \end{equation}
@@ -75,7 +75,7 @@ Bilodeau et al. discuss limits on feature attribution's ability to distinguish c
 
 A diagnostic audit benefits from clear reporting for technical and non-technical readers. The proposed report structure draws on established documentation conventions and regulatory sources.
 
-Mitchell et al. proposed \emph{Model Cards for Model Reporting}, a documentation format for a model's intended domain, performance, evaluation datasets, and ethical considerations \cite{mitchell2019modelcards}. Gebru et al. proposed \emph{Datasheets for Datasets}, a framework for documenting dataset provenance, collection, annotation, and limitations \cite{gebru2018datasheets}. The planned HTML report is informed by these conventions and would describe the FairFace benchmark and the exclusion of UTKFace from completed scope.
+Mitchell et al. proposed \emph{Model Cards for Model Reporting}, a documentation format for a model's intended domain, performance, evaluation datasets, and ethical considerations \cite{mitchell2019modelcards}. Gebru et al. proposed \emph{Datasheets for Datasets}, a framework for documenting dataset provenance, collection, annotation, and limitations \cite{gebru2018datasheets}. The planned HTML report is informed by these conventions and would describe the FairFace benchmark and how UTKFace was cut and excluded from completed scope.
 
 Buscemi et al. discuss decomposing high-risk requirements in the European Union Artificial Intelligence Act (Regulation (EU) 2024/1689, as amended by Regulation (EU) 2026/1744) into technical verification activities \cite{buscemi2025assessing,euaiact2024,euomnibus2026}. The proposed BiasAperture crosswalk (\cref{sec:regmapping}) is a research aid, not a clause-level compliance assessment. Article 10(2)(f) concerns examining datasets for possible bias; paragraph 10(2)(g) concerns measures to detect, prevent, and mitigate biases; paragraph 10(3) addresses dataset quality and representativeness; and paragraph 10(4) addresses relevant geographical, contextual, behavioural, or functional settings. Regulation (EU) 2026/1744 deleted Article 10(5) and inserted Article 4a, which provides a conditional legal basis for strictly necessary processing of special categories of personal data for bias detection and correction, subject to safeguards and conditions \cite{euomnibus2026}.
 
@@ -144,7 +144,7 @@ Studies bias encoding in synthetic medical images, including associations with t
 
 Nemavhola et al. \cite{nemavhola2026reassessing} &
 Reassessing Demographic Bias (2026) &
-Multi-model audit on FairFace and UTKFace; reports larger racial than gender disparities ($d > 1.0$) in evaluated models. &
+Multi-model audit on FairFace and the since-excluded UTKFace dataset; reports larger racial than gender disparities ($d > 1.0$) in evaluated models. &
 \textbf{Supporting Literature (Tier 1).} Provides findings from a separate study for context; these are not BiasAperture case-study results. \\
 \hline
 
@@ -198,7 +198,7 @@ Axiomatic cooperative game theory defining the Shapley value through four axioms
 
 Lundberg \& Lee \cite{lundberg2017unified} &
 Unified Approach to Interpretation (2017) &
-Presents additive feature attribution (SHAP) and a Shapley kernel for weighted linear regression. &
+Presents additive feature attribution (SHAP, with BiasAperture adopting a demographic surrogate fallback) and a Shapley kernel for weighted linear regression. &
 \textbf{XAI Foundation (Tier 1).} Related attribution literature; the reviewed logistic demographic surrogate is not image-based SHAP. \\
 \hline
 
@@ -271,4 +271,4 @@ Data-driven partitioning of continuous sensitive attributes (skin tone in CIELAB
 \end{longtable}
 \end{center}
 
-These twenty works inform the proposal's empirical, statistical, explainability, governance, and engineering choices. \Cref{chap:requirements,chap:methodology} set out corresponding requirements and an architectural design; neither the literature review nor the crosswalk establishes regulatory compliance.
+These twenty works inform the platform's empirical, statistical, explainability, governance, and engineering choices. \Cref{chap:requirements,chap:methodology} set out corresponding requirements and an architectural design; neither the literature review nor the crosswalk establishes regulatory compliance.

@@ -96,9 +96,9 @@ We don’t have to pretend we wrote every algorithm from scratch. In the defense
 To test how model size and architecture affect bias propagation, we audited 5 diverse vision checkpoints on the exact same 10,954 image IDs:
 1. **ResNet-34 (21.3M parameters):** Classical residual CNN baseline (`dchen236/FairFace`).
 2. **ResNet-50 (25.6M parameters):** Deeper residual CNN (`crangana/trained-gender`).
-3. **MobileNetV2 (3.5M parameters):** Edge-optimized lightweight CNN with inverted residuals (`rizvandwiki/gender-classification`).
-4. **ViT-B/16 (86.6M parameters):** Vision Transformer using 16x16 patch self-attention (`rizvandwiki/gender-classification-2`).
-5. **SigLIP2 (93.3M parameters):** Sigmoid contrastive multimodal vision-language foundation model (`prithivMLmods/Realistic-Gender-Classification`).
+3. **ViT-B/16 gc-1 (85.8M parameters):** Vision Transformer fine-tuned for gender classification (`rizvandwiki/gender-classification`, previously mislabelled as MobileNetV2).
+4. **ViT-B/16 gc-2 (85.8M parameters):** Vision Transformer using 16x16 patch self-attention (`rizvandwiki/gender-classification-2`).
+5. **SigLIP (92.9M parameters):** Sigmoid contrastive multimodal vision-language foundation model (`prithivMLmods/Realistic-Gender-Classification`).
 
 #### D. The Data Gatekeeper: Sample Size Suppression ($n < 30$)
 * In deep intersectional audits (e.g. dividing faces into $7 \text{ races} \times 9 \text{ age groups} \times 2 \text{ genders} = 126 \text{ micro-cohorts}$), some groups inevitably have very few people (e.g. 5 elderly Asian women).
@@ -338,8 +338,8 @@ To ensure a seamless capstone completion, the remaining milestone work was parti
 | Issue | Title | Status | Primary Owner | Deliverable Status |
 | :--- | :--- | :---: | :---: | :--- |
 | **#74** | **[M5 Closeout 1/6] Finalize capstone scope & reconcile requirements** | **CLOSED** | AaradhyaDT | Sealed $N=10,954$, Male positive, race axis, NFR-002 $B \ge 1,000$ reconciled across thesis chapters. |
-| **#76** | **[M5 Closeout 3/6] Establish reproducible model comparisons & manifests** | **CLOSED** | AaradhyaDT | Published canonical 5-model table, checkpoint hashes, parameter counts, and JSON manifests. |
-| **#75** | **[M5 Closeout 2/6] Reproduce and explain one reference audit** | **CLOSED** | tiixsha / AaradhyaDT | Completed reference trace in [`docs/research/reference_audit_walkthrough.md`](../research/reference_audit_walkthrough.md) with confusion counts, Core Four derivations, and defense Q&A. |
+| **#76** | **[M5 Closeout 3/6] Establish reproducible model comparisons & manifests** | **OPEN** | AaradhyaDT | Published canonical 5-model table, checkpoint hashes, parameter counts, and JSON manifests. |
+| **#75** | **[M5 Closeout 2/6] Reproduce and explain one reference audit** | **OPEN** | tiixsha / AaradhyaDT | Completed reference trace in [`docs/research/reference_audit_walkthrough.md`](../research/reference_audit_walkthrough.md) with confusion counts, Core Four derivations, and defense Q&A. |
 | **#77** | **[M5 Closeout 4/6] Regenerate final audit reports and reconcile claims** | **OPEN** | AaradhyaDT | Batch-run the 5 models via CLI with seed-locked $B=1,000$ runner and freeze companion HTML/PDFs. |
 | **#78** | **[M5 Closeout 5/6] Finalize thesis, defense slides, and contribution statement** | **OPEN** | AaradhyaDT / tiixsha | Update thesis chapters (`report/src/chapters/`) to capstone tense and transfer slides to Canva. |
 | **#79** | **[M5 Closeout 6/6] Verify final release, reproduce results, and complete delivery** | **OPEN** | tiixsha / AaradhyaDT | Independent verification run from a clean environment, tag `v1.0.0`, and finalize delivery. |

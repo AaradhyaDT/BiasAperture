@@ -1,4 +1,4 @@
-.PHONY: help install test lint format verify audit pdf reconcile check-reports sync clean
+.PHONY: help install test test-serial test-parallel lint format verify audit pdf reconcile check-reports sync clean
 
 # Cross-platform environment resolution
 ifeq ($(OS),Windows_NT)
@@ -17,7 +17,9 @@ help:
 	@echo "BiasAperture — Engineering & Build Automation"
 	@echo ""
 	@echo "Usage:"
-	@echo "  make test          Run full test suite (pytest via uv)"
+	@echo "  make test          Run full test suite (serial default)"
+	@echo "  make test-serial   Run full test suite serially in a single process (--serial)"
+	@echo "  make test-parallel Run full test suite concurrently via pytest-xdist (--parallel)"
 	@echo "  make lint          Run ruff linter check"
 	@echo "  make format        Run ruff code formatter"
 	@echo "  make verify        Run deterministic verification suite (AST, lint, SHA, report integrity)"
@@ -34,6 +36,12 @@ install:
 
 test:
 	uv run --extra dev pytest
+
+test-serial:
+	uv run --extra dev pytest --serial
+
+test-parallel:
+	uv run --extra dev pytest -n auto --dist loadfile
 
 lint:
 	uv run --extra dev ruff check src/

@@ -11,18 +11,16 @@
 
 When evaluating any AI-assisted research finding or third-party claim, apply the **4-Tier Scrutiny Ladder**:
 
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                           THE 4-TIER SCRUTINY LADDER                      │
-└──────────────────────────────────────────────────────────────────────────┘
-
-  [ Tier 4: Boundary & Adversarial Stress-Testing ] ──► (Degenerate inputs, edge cases)
-                     ▲
-  [ Tier 3: Known-Answer Hand Calculations ]       ──► (Pen & paper validation on n=8)
-                     ▲
-  [ Tier 2: Live REPL / Minimal Probe Scripts ]    ──► (Isolated 10-line Python proofs)
-                     ▲
-  [ Tier 1: Primary Source Byte Inspection ]       ──► (Inspect raw tensors, CSVs, laws)
+```mermaid
+flowchart BT
+    T1["Tier 1: Primary Source Byte Inspection<br/>(Inspect raw tensors, CSVs, statutory laws)"]
+    T2["Tier 2: Live REPL / Minimal Probe Scripts<br/>(Isolated 10-line Python proofs)"]
+    T3["Tier 3: Known-Answer Hand Calculations<br/>(Pen & paper arithmetic on n=8 matrix)"]
+    T4["Tier 4: Boundary & Adversarial Stress-Testing<br/>(Degenerate inputs, fuzzed edge cases)"]
+    
+    T1 --> T2
+    T2 --> T3
+    T3 --> T4
 ```
 
 1. **Tier 1: Primary Source Byte Inspection**: Verify against official raw files, git repos, or legal gazettes rather than summary prose.
