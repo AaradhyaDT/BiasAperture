@@ -44,28 +44,13 @@ In machine learning feature attribution:
   $$\Delta = f(x) - \mathbb{E}[f(X)]$$
 - **Shapley Attribution ($\phi_i$):** The fair credit assigned to feature $i$.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Prediction Instance x (Image / Demographic Vector)          │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Total Payout: Δ = f(x) - E[f(X)]                            │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Cooperative Game Solver (Shapley Additive Attribution)      │
-│  - Efficiency: Σ phi_i = f(x) - E[f(X)]                     │
-│  - Symmetry: Equal marginal gain -> Equal phi               │
-│  - Dummy: Zero marginal gain -> phi = 0                     │
-│  - Additivity: phi(f1 + f2) = phi(f1) + phi(f2)             │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┼──────────────────┐
-            ▼                  ▼                  ▼
-     phi_1 (Eyes/Nose)   phi_2 (Skin ITA)   phi_M (Lighting)
+```mermaid
+flowchart TD
+    X["Prediction Instance x<br/>(Image / Demographic Vector)"] --> Delta["Total Payout: Δ = f(x) - E[f(X)]"]
+    Delta --> Game["Cooperative Game Solver<br/>(Shapley Additive Attribution)<br/>• Efficiency: Σ φ_i = f(x) - E[f(X)]<br/>• Symmetry: Equal marginal gain → Equal φ<br/>• Dummy: Zero marginal gain → φ = 0<br/>• Additivity: φ(f₁ + f₂) = φ(f₁) + φ(f₂)"]
+    Game --> P1["φ_1 (Facial Geometry)"]
+    Game --> P2["φ_2 (Skin ITA / Colorimetry)"]
+    Game --> PM["φ_M (Environment / Lighting)"]
 ```
 
 ---
