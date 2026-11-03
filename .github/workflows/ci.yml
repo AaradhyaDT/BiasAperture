@@ -22,7 +22,7 @@ jobs:
           enable-cache: true
 
       - name: Set up Python
-        run: uv python install 3.10
+        run: uv python install 3.11
 
       - name: Lint with ruff
         run: uv run --extra dev ruff check src/
@@ -32,4 +32,3 @@ jobs:
 
       - name: Run test suite
         run: uv run --extra dev pytest src/tests
-
