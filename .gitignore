@@ -298,5 +298,8 @@ scratch/
 temp/
 tmp/
 
-
+# -------------------------------------------------
+# Generated audit reports – should not be committed
+/report/*.pdf
+/report/*.pdf.provenance.json
 
