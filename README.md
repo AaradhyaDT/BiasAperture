@@ -250,13 +250,13 @@ BiasAperture/
 │   ├── DATA_GOVERNANCE.md      # Data governance and ethics protocol
 │   ├── schema-lock-m1.md       # Canonical schema definition
 │   └── PROPOSAL_DEFENSE_MASTER_DOSSIER.md # Comprehensive defense and evaluation dossier
-├── presentation/               # Proposal defense slide deck (LaTeX Beamer)
+├── presentation/               # Capstone defense slide deck (LaTeX Beamer & Canva blueprints)
 │   ├── main.tex                # 18-slide Beamer presentation source
 │   ├── main.pdf                # Compiled slide deck
 │   └── speaker_notes.md        # Presentation script and defense talking points
-├── report/                     # Academic proposal report & generated audit artifacts
-│   ├── main.tex                # Academic proposal document source
-│   ├── main.pdf                # Compiled LaTeX proposal document
+├── report/                     # Academic capstone thesis report & generated audit artifacts
+│   ├── main.tex                # Academic capstone thesis document source
+│   ├── main.pdf                # Compiled LaTeX capstone report
 │   ├── references.bib          # BibTeX academic citations
 │   └── *.html                  # Generated compliance audit reports
 ├── scripts/                    # Exploratory analysis and verification scripts
