@@ -85,20 +85,14 @@ The ingestion module transforms heterogeneous prediction outputs into standardiz
 
 To guarantee methodological independence, metric evaluation is structured via the **Strategy Pattern**.
 
-```
-                      ┌────────────────────────────┐
-                      │    FairnessBackend (ABC)   │
-                      └─────────────┬──────────────┘
-                                    │
-           ┌────────────────────────┴────────────────────────┐
-           ▼                                                 ▼
-┌────────────────────────────┐                    ┌────────────────────────────┐
-│   FairlearnBackend         │                    │   AIF360Backend            │
-├────────────────────────────┤                    ├────────────────────────────┤
-│ • Multi-class native pass  │                    │ • N one-vs-rest binary runs│
-│ • max(TPR-gap, FPR-gap)    │                    │ • Manual max-of-gaps EOD   │
-│ • Unsigned EOP [0, 1]      │                    │ • abs(signed EOP) adapter  │
-└────────────────────────────┘                    └────────────────────────────┘
+```mermaid
+flowchart TD
+    ABC["FairnessBackend (ABC)"]
+    FL["FairlearnBackend<br/>• Multi-class native pass<br/>• max(TPR-gap, FPR-gap)<br/>• Unsigned EOP [0, 1]"]
+    AIF["AIF360Backend<br/>• N one-vs-rest binary runs<br/>• Manual max-of-gaps EOD<br/>• abs(signed EOP) adapter"]
+    
+    ABC --> FL
+    ABC --> AIF
 ```
 
 #### Shared Base Architecture (`fairness/base.py`)
@@ -194,17 +188,18 @@ The reporting engine translates technical metrics and governance metadata into a
 
 The test suite in `src/tests/` verifies correctness, safety invariants, and mathematical precision.
 
-```
-                               ┌───────────────────────────┐
-                               │     pytest Test Suite     │
-                               └─────────────┬─────────────┘
-                                             │
-      ┌──────────────────────┬───────────────┴──────────────┬──────────────────────┐
-      ▼                      ▼                              ▼                      ▼
-┌──────────────┐      ┌──────────────┐               ┌──────────────┐       ┌──────────────┐
-│ Schema & M1  │      │ Known-Answer │               │ NFR-003 Hard │       │  Hypothesis  │
-│ Invariants   │      │ Verification │               │ Guard Tests  │       │  Properties  │
-└──────────────┘      └──────────────┘               └──────────────┘       └──────────────┘
+```mermaid
+flowchart TD
+    Suite["pytest Test Suite (217 Tests)"]
+    C1["Schema & M1 Invariants<br/>(schema.py immutability)"]
+    C2["Known-Answer Verification<br/>(Hard-coded confusion matrices)"]
+    C3["NFR-003 Hard Guard Tests<br/>(n < 30 suppression)"]
+    C4["Hypothesis Properties<br/>(Fuzzing demographic permutations)"]
+    
+    Suite --> C1
+    Suite --> C2
+    Suite --> C3
+    Suite --> C4
 ```
 
 1. **Schema Invariant Unit Tests (`test_schema.py`)**:
