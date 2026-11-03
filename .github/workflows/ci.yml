@@ -57,5 +57,7 @@ jobs:
       - name: Run deterministic verification suite
         run: uv run python scripts/verify.py
 
-      - name: Run test suite
-        run: uv run --extra dev pytest -n auto --dist loadfile src/tests
+      # Serial execution (53.3s-95.6s) outperforms pytest-xdist -n auto (128.2s) on 4-vCPU
+      # runners by avoiding 4x execnet cold-imports of torch/aif360/shap and OpenMP thread thrashing.
+      - name: Run test suite (serial default)
+        run: uv run --extra dev pytest src/tests

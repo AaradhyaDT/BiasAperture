@@ -59,6 +59,9 @@ where = ["src"]
 minversion = "7.0"
 testpaths = ["src/tests"]
 pythonpath = ["src", "."]
+# Serial execution is the default (53.3s-95.6s vs 128.2s under xdist -n auto on 4-vCPU CI)
+# because spawning multiple execnet workers multiplies cold-imports of torch/aif360/shap
+# and causes OpenMP/BLAS thread oversubscription. Use --parallel or make test-parallel for xdist.
 addopts = "-ra -q"
 
 [tool.ruff]

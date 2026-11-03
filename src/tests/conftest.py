@@ -29,13 +29,21 @@ def pytest_load_initial_conftests(
     parser: pytest.Parser,
     args: list[str],
 ) -> None:
-    """Default to serial locally; enable xdist in CI or via --parallel."""
+    """Default to serial execution; enable xdist only on --parallel or PYTEST_PARALLEL=1.
+
+    Empirical benchmark (#81/#90): serial single-process execution completes the
+    217-test suite in 53.3s-95.6s on GitHub Actions (ubuntu-latest, 4 vCPUs) and
+    93.9s on Windows, compared to 128.2s-128.5s under ``-n auto --dist loadfile``.
+    Spawning multiple execnet interpreters multiplies cold-import overhead across
+    torch, torchvision, scipy, aif360, fairlearn, and shap while causing OpenMP/BLAS
+    thread oversubscription during B=1,000 bootstrap resampling.
+    """
     serial_env = os.environ.get("PYTEST_SERIAL", "").strip().lower() in {
         "1",
         "true",
         "yes",
     }
-    ci_env = os.environ.get("CI", "").strip().lower() in {"1", "true", "yes"}
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
     parallel_env = os.environ.get("PYTEST_PARALLEL", "").strip().lower() in {
         "1",
         "true",
@@ -54,7 +62,7 @@ def pytest_load_initial_conftests(
         return
 
     if (
-        ("--parallel" in args or parallel_env or ci_env)
+        ("--parallel" in args or parallel_env)
         and not has_explicit_n
         and early_config.pluginmanager.hasplugin("xdist")
     ):
