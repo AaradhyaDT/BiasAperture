@@ -29,7 +29,13 @@ def pytest_load_initial_conftests(
     parser: pytest.Parser,
     args: list[str],
 ) -> None:
-    """Default to serial execution; enable xdist on --parallel or PYTEST_PARALLEL=1."""
+    """Default to serial locally; enable xdist in CI or via --parallel."""
+    serial_env = os.environ.get("PYTEST_SERIAL", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    ci_env = os.environ.get("CI", "").strip().lower() in {"1", "true", "yes"}
     parallel_env = os.environ.get("PYTEST_PARALLEL", "").strip().lower() in {
         "1",
         "true",
@@ -42,13 +48,13 @@ def pytest_load_initial_conftests(
         or arg.startswith("--numprocesses=")
         for arg in args
     )
-    if "--serial" in args:
+    if "--serial" in args or serial_env:
         if not has_explicit_n and early_config.pluginmanager.hasplugin("xdist"):
             args.extend(["-n", "0"])
         return
 
     if (
-        ("--parallel" in args or parallel_env)
+        ("--parallel" in args or parallel_env or ci_env)
         and not has_explicit_n
         and early_config.pluginmanager.hasplugin("xdist")
     ):
