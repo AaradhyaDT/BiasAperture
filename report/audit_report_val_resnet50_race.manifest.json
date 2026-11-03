@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model_id": "resnet50",
+  "model_name": "ResNet-50 (FairFace Baseline)",
+  "provenance": {
+    "model_id": "resnet50",
+    "model_name": "ResNet-50 (FairFace Baseline)",
+    "parameters": "25.6 Million",
+    "architecture": "ResNet-50 (50-layer Deep Residual Network)",
+    "hf_repository": "crangana/trained-gender",
+    "checkpoint_commit": "5cdda77753659b5a2910b793914f6edf98fc9600",
+    "task_name": "binary perceived gender classification",
+    "positive_label": "Male",
+    "negative_label": "Female",
+    "protected_axis": "race",
+    "evaluation_cohort": "FairFace validation cohort (N=10,954)",
+    "bootstrap_resamples": 1000,
+    "bootstrap_seed": 42,
+    "significance_alpha": 0.05,
+    "execution_platform": "Windows-11-10.0.26300-SP0",
+    "input_records_sha256": "b72c441a3a89ac374b1562a0a5b689fe44a02fda9c7a5d9df53d98d0dc0969af"
+  },
+  "outputs": {
+    "audit_report_val_resnet50_race.html": {
+      "sha256": "9035659f3a108db8907ae9eb91dcc6adc325a80e590b7c21c4fa847cb9436f8f",
+      "bytes": 124887
+    },
+    "audit_report_val_resnet50_race.pdf": {
+      "sha256": "6574989dd7274a19b48c5d87020777cac44075cc84458c186a93f2b092f50442",
+      "bytes": 327048
+    }
+  },
+  "records_sha256": "b72c441a3a89ac374b1562a0a5b689fe44a02fda9c7a5d9df53d98d0dc0969af",
+  "runtime_seconds": 53.67
+}
