@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "provenance": {
+    "task_name": "perceived gender classification",
+    "positive_label": "Male",
+    "negative_label": "Female",
+    "protected_axis": "race",
+    "scope": "canonical 5-model comparative demographic fairness audit",
+    "evaluation_cohort": {
+      "name": "FairFace validation split",
+      "total_records": 10954,
+      "unique_ids": 10954,
+      "annotation_file": "data/fairface-img-margin025-trainval/data/fairface_label_val.csv",
+      "annotation_sha256": "19906f6917373dc19385e23ff0bacb75767fd0f99569ae6201d268af33d4c96b",
+      "license": "CC BY 4.0",
+      "source_url": "https://github.com/joojs/fairface"
+    },
+    "inference_environment": {
+      "hardware": "NVIDIA L4 GPU (24GB VRAM)",
+      "platform": "Google Colab",
+      "cuda_version": "12.x",
+      "framework": "PyTorch 2.x, torchvision, Hugging Face transformers",
+      "total_runtime_seconds": 100.2,
+      "compute_units_consumed": 0.19,
+      "batch_size": 64
+    },
+    "audit_engine": {
+      "backends": ["fairlearn 0.14.0", "aif360 0.6.1"],
+      "bootstrap_resamples": 1000,
+      "bootstrap_ci_method": "stratified_BCa",
+      "bootstrap_seed": 42,
+      "significance_alpha": 0.05,
+      "statistical_test": "Pearson chi-squared test of independence with Holm-Bonferroni correction"
+    }
+  },
+  "models": [
+    {
+      "model_id": "resnet34",
+      "model_name": "ResNet-34",
+      "parameters": "21.3M",
+      "architecture_family": "Residual CNN",
+      "hf_repo": "dchen236/FairFace",
+      "checkpoint_commit": null,
+      "processor_type": "torchvision.transforms (Resize 224, ImageNet normalize)",
+      "prediction_export": {
+        "file": "data/processed/fairface_predictions_val.csv",
+        "sha256": "87b6789e85183b89e26d6293b2125e259b6d71e93818a0d88fad59f0e85a29be"
+      },
+      "compact_record_snapshot": {
+        "file": "docs/research/reference_audit_records.csv",
+        "sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25"
+      },
+      "accuracy": 0.9617,
+      "provenance_notes": "Retained numerical baseline export; exact checkpoint lineage historical"
+    },
+    {
+      "model_id": "resnet50",
+      "model_name": "ResNet-50",
+      "parameters": "25.6M",
+      "architecture_family": "Residual CNN (Bottleneck)",
+      "hf_repo": "crangana/trained-gender",
+      "checkpoint_commit": "5cdda77753659b5a2910b793914f6edf98fc9600",
+      "processor_type": "torchvision.transforms (Resize 224, ImageNet normalize)",
+      "prediction_export": {
+        "file": "data/processed/fairface_predictions_resnet50_val.csv",
+        "sha256": "1df588a019689f74b059b52f971acf2154b7116b54b987f199a89851b886fb9f"
+      },
+      "compact_record_snapshot": {
+        "file": "docs/research/records_resnet50.csv",
+        "sha256": "b72c441a3a89ac374b1562a0a5b689fe44a02fda9c7a5d9df53d98d0dc0969af"
+      },
+      "accuracy": 0.9099,
+      "provenance_notes": "Inference regenerated from Hugging Face checkpoint on NVIDIA L4 GPU"
+    },
+    {
+      "model_id": "vitb16_gc1",
+      "model_name": "ViT-B/16 gc-1",
+      "parameters": "85.8M",
+      "architecture_family": "Vision Transformer",
+      "hf_repo": "rizvandwiki/gender-classification",
+      "checkpoint_commit": "a2f647970d4cff44e59dbb5f90374e2ba097d91e",
+      "processor_type": "AutoImageProcessor (google/vit-base-patch16-224-in21k)",
+      "prediction_export": {
+        "file": "data/processed/fairface_predictions_mobilenet_val.csv",
+        "sha256": "1252bee3915819f976fe01bd48d557c2055be592876258fae63e4fd2475a19e8"
+      },
+      "compact_record_snapshot": {
+        "file": "docs/research/records_vitb16_gc1.csv",
+        "sha256": "6c86d48c63ded6c00c2edf87bb29caf13f87456703cc026d24fdd29ef917bd4d"
+      },
+      "accuracy": 0.8016,
+      "provenance_notes": "Corrected provenance: 85.8M Vision Transformer (previously mislabelled MobileNetV2 in historical docs); regenerated on NVIDIA L4 GPU"
+    },
+    {
+      "model_id": "vitb16_gc2",
+      "model_name": "ViT-B/16 gc-2",
+      "parameters": "85.8M",
+      "architecture_family": "Vision Transformer",
+      "hf_repo": "rizvandwiki/gender-classification-2",
+      "checkpoint_commit": "df8baee12e3e57f12e873cb7386d34e2b02e7dc9",
+      "processor_type": "AutoImageProcessor (google/vit-base-patch16-224-in21k)",
+      "prediction_export": {
+        "file": "data/processed/fairface_predictions_vit_val.csv",
+        "sha256": "4260496b6f92edf0d5ed8ea446739917d3d120f067d06dc702b8c5fd3e2c91b6"
+      },
+      "compact_record_snapshot": {
+        "file": "docs/research/records_vitb16_gc2.csv",
+        "sha256": "393b126feb9585e55ca02f5100b8054c30e325e7aeb687578bcc26384a206b61"
+      },
+      "accuracy": 0.8275,
+      "provenance_notes": "Inference regenerated from Hugging Face checkpoint on NVIDIA L4 GPU"
+    },
+    {
+      "model_id": "siglip",
+      "model_name": "SigLIP",
+      "parameters": "92.9M",
+      "architecture_family": "Sigmoid Contrastive Vision-Language",
+      "hf_repo": "prithivMLmods/Realistic-Gender-Classification",
+      "checkpoint_commit": "b24f5a639be582a2082b20fb9759c53326eb2da7",
+      "processor_type": "AutoImageProcessor (google/siglip-base-patch16-224)",
+      "prediction_export": {
+        "file": "data/processed/fairface_predictions_siglip_val.csv",
+        "sha256": "bb2d11ba0351ae94fc0933c3cca84c6addcaab75427dd6c8cf38f4f243d8f149"
+      },
+      "compact_record_snapshot": {
+        "file": "docs/research/records_siglip.csv",
+        "sha256": "4bb87c08a39825baeefd676da21453f501f6a980b80bbc6fb05fd0392c5ffc11"
+      },
+      "accuracy": 0.8534,
+      "provenance_notes": "Inference regenerated from Hugging Face checkpoint on NVIDIA L4 GPU"
+    }
+  ]
+}
