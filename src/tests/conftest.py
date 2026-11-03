@@ -29,7 +29,7 @@ def pytest_load_initial_conftests(
     parser: pytest.Parser,
     args: list[str],
 ) -> None:
-    """Default to serial execution; enable xdist only on --parallel or PYTEST_PARALLEL=1.
+    """Default to serial execution; enable xdist only on --parallel/PYTEST_PARALLEL.
 
     Empirical benchmark (#81/#90): serial single-process execution completes the
     217-test suite in 53.3s-95.6s on GitHub Actions (ubuntu-latest, 4 vCPUs) and
