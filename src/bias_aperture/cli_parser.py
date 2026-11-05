@@ -147,21 +147,22 @@ def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
         "--host",
         type=str,
         default="127.0.0.1",
-        help="Host address for the local web cockpit (default: 127.0.0.1).",
+        help="Host address for the local web Audit Studio (default: 127.0.0.1).",
     )
     parser.add_argument(
         "--port",
         "-p",
         type=int,
         default=8501,
-        help="Port for the local web cockpit server (default: 8501).",
+        help="Port for the local web Audit Studio server (default: 8501).",
     )
     parser.add_argument(
         "--open-browser",
         action=argparse.BooleanOptionalAction,
         default=True,
         help=(
-            "Automatically open the cockpit in the default web browser (default: True)."
+            "Automatically open the Audit Studio in the default web "
+            "browser (default: True)."
         ),
     )
     parser.add_argument(
@@ -169,7 +170,7 @@ def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help=(
-            "Compile and write the standalone zero-Python cockpit HTML file to "
+            "Compile and write the standalone zero-Python Audit Studio HTML file to "
             "the specified path and exit without starting the server."
         ),
     )
@@ -203,15 +204,19 @@ def build_parser(
 
     ui_parser = subparsers.add_parser(
         "ui",
-        help="Launch the interactive web cockpit GUI.",
-        description="Launch the interactive web cockpit GUI for visual bias auditing.",
+        help="Launch the interactive web Audit Studio GUI.",
+        description=(
+            "Launch the interactive web Audit Studio GUI for visual bias auditing."
+        ),
     )
     _add_ui_arguments(ui_parser)
 
     gui_parser = subparsers.add_parser(
         "gui",
-        help="Launch the interactive web cockpit GUI (alias for 'ui').",
-        description="Launch the interactive web cockpit GUI for visual bias auditing.",
+        help="Launch the interactive web Audit Studio GUI (alias for 'ui').",
+        description=(
+            "Launch the interactive web Audit Studio GUI for visual bias auditing."
+        ),
     )
     _add_ui_arguments(gui_parser)
 

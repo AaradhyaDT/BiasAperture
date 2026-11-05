@@ -47,7 +47,7 @@ def _pre_parse_config(argv: list[str]) -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Main CLI entrypoint — thin shell delegating to pipeline or cockpit."""
+    """Main CLI entrypoint — thin shell delegating to pipeline or Audit Studio."""
     if argv is None:
         argv = sys.argv[1:]
 
@@ -72,14 +72,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser(config_defaults=config_defaults)
     args = parser.parse_args(clean_argv)
 
-    # Route to GUI cockpit server or static export if ui/gui subcommand requested
+    # Route to GUI Audit Studio server or static export if ui/gui subcommand requested
     if getattr(args, "subcommand", None) in ("ui", "gui"):
-        from bias_aperture.ui.server import build_standalone_cockpit_html, run_ui_server
+        from bias_aperture.ui.server import (
+            build_standalone_studio_html,
+            run_ui_server,
+        )
 
         if getattr(args, "export_static", None) is not None:
             export_path = Path(args.export_static).resolve()
-            build_standalone_cockpit_html(export_path)
-            logger.info("Standalone zero-Python cockpit written to: %s", export_path)
+            build_standalone_studio_html(export_path)
+            logger.info(
+                "Standalone zero-Python Audit Studio written to: %s",
+                export_path,
+            )
             return 0
 
         return run_ui_server(

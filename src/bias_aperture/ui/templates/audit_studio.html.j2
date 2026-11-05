@@ -1,0 +1,3436 @@
+<!DOCTYPE html>
+
+<html lang="en" data-theme="paper" data-telemetry="compact">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BiasAperture — Demographic Bias Audit Studio</title>
+
+    <meta name="description" content="Diagnostic demographic bias audit studio for computer vision models.">
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231b365d' stroke='%230b192c' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23ffffff'/%3E%3Cpath d='M28 46 A24 24 0 0 1 72 46' stroke='%23e2e8f0' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M60 28 A24 24 0 0 1 72 46' stroke='%23d97706' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44' stroke='%231b365d' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M26 44 Q35 48 44 44 Z' fill='%23d97706'/%3E%3Cpath d='M56 44 Q65 48 74 44 Z' fill='%23d97706'/%3E%3Cpath d='M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z' fill='%231b365d'/%3E%3Cpath d='M46 61.5 L49 64.5 L54 59' stroke='%23f59e0b' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <style>
+
+        /* ── Design Taste Tokens (Dual Editorial: Paper & Obsidian) ── */
+
+        :root[data-theme="paper"] {
+
+            --canvas: #f6f4ef;
+
+            --surface: #ffffff;
+
+            --surface-elevated: #ffffff;
+
+            --surface-subtle: #eeebe3;
+
+            --text-primary: #141518;
+
+            --text-secondary: #4a4c52;
+
+            --text-muted: #7b7e87;
+
+            --border: rgba(20, 21, 24, 0.12);
+
+            --border-prominent: rgba(20, 21, 24, 0.24);
+
+            --brand-navy: #1b365d;
+
+            --brand-teal: #0f766e;
+
+            --pass-fg: #166534;
+
+            --pass-bg: #ecfdf3;
+
+            --pass-border: #bbf7d0;
+
+            --warn-fg: #b45309;
+
+            --warn-bg: #fef9e7;
+
+            --warn-border: #fde68a;
+
+            --fail-fg: #991b1b;
+
+            --fail-bg: #fdf2f2;
+
+            --fail-border: #fecaca;
+
+            --guard-fg: #3730a3;
+
+            --guard-bg: #eef2ff;
+
+            --guard-border: #c7d2fe;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+
+            --code-bg: #eae6de;
+
+        }
+
+
+
+        :root[data-theme="obsidian"] {
+
+            --canvas: #0a0d12;
+
+            --surface: #0f141c;
+
+            --surface-elevated: #161d28;
+
+            --surface-subtle: #1c2432;
+
+            --text-primary: #f3f4f6;
+
+            --text-secondary: #9ca3af;
+
+            --text-muted: #6b7280;
+
+            --border: rgba(255, 255, 255, 0.10);
+
+            --border-prominent: rgba(255, 255, 255, 0.20);
+
+            --brand-navy: #38bdf8;
+
+            --brand-teal: #2dd4bf;
+
+            --pass-fg: #4ade80;
+
+            --pass-bg: rgba(74, 222, 128, 0.12);
+
+            --pass-border: rgba(74, 222, 128, 0.35);
+
+            --warn-fg: #fbbf24;
+
+            --warn-bg: rgba(251, 191, 36, 0.12);
+
+            --warn-border: rgba(251, 191, 36, 0.35);
+
+            --fail-fg: #f87171;
+
+            --fail-bg: rgba(248, 113, 113, 0.12);
+
+            --fail-border: rgba(248, 113, 113, 0.35);
+
+            --guard-fg: #a5b4fc;
+
+            --guard-bg: rgba(165, 180, 252, 0.12);
+
+            --guard-border: rgba(165, 180, 252, 0.35);
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+
+            --code-bg: #1c2432;
+
+        }
+
+
+
+        * {
+
+            box-sizing: border-box;
+
+            margin: 0;
+
+            padding: 0;
+
+        }
+
+
+
+        body {
+
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+            background-color: var(--canvas);
+
+            color: var(--text-primary);
+
+            line-height: 1.55;
+
+            -webkit-font-smoothing: antialiased;
+
+            transition: background-color 0.15s ease, color 0.15s ease;
+
+        }
+
+
+
+        /* ── Header & Command Bar ── */
+
+        .header-bar {
+
+            background-color: var(--surface);
+
+            border-bottom: 1px solid var(--border);
+
+            padding: 12px 24px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            position: sticky;
+
+            top: 0;
+
+            z-index: 100;
+
+            box-shadow: var(--shadow-sm);
+
+        }
+
+
+
+        .header-brand {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+        }
+
+
+
+        .brand-emblem-svg {
+
+            width: 28px;
+
+            height: 28px;
+
+            flex-shrink: 0;
+
+            display: inline-block;
+
+            vertical-align: middle;
+
+        }
+
+
+
+        .brand-monogram {
+
+            font-family: Georgia, serif;
+
+            font-weight: 700;
+
+            font-size: 1.15rem;
+
+            letter-spacing: 0.08em;
+
+            color: var(--brand-navy);
+
+            text-transform: uppercase;
+
+        }
+
+
+
+        .badge-mode {
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            font-size: 0.72rem;
+
+            padding: 3px 8px;
+
+            border-radius: 4px;
+
+            font-weight: 600;
+
+            letter-spacing: 0.04em;
+
+            text-transform: uppercase;
+
+            border: 1px solid var(--border);
+
+            background: var(--surface-subtle);
+
+            color: var(--text-secondary);
+
+        }
+
+
+
+        .header-controls {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+        }
+
+
+
+        .btn {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+
+            padding: 6px 12px;
+
+            border-radius: 6px;
+
+            font-size: 0.82rem;
+
+            font-weight: 500;
+
+            cursor: pointer;
+
+            border: 1px solid var(--border);
+
+            background: var(--surface);
+
+            color: var(--text-primary);
+
+            transition: background-color 0.12s, border-color 0.12s;
+
+            text-decoration: none;
+
+        }
+
+
+
+        .btn:hover {
+
+            background: var(--surface-subtle);
+
+            border-color: var(--border-prominent);
+
+        }
+
+
+
+        .btn.btn-active {
+
+            background: var(--surface-subtle);
+
+            border-color: var(--brand-navy);
+
+            color: var(--brand-navy);
+
+            font-weight: 600;
+
+        }
+
+
+
+        .btn-primary {
+
+            background: var(--brand-navy);
+
+            color: #ffffff;
+
+            border-color: var(--brand-navy);
+
+        }
+
+
+
+        .btn-primary:hover {
+
+            opacity: 0.92;
+
+        }
+
+
+
+        /* ── Model Preset Navigation Pills ── */
+
+        .preset-strip {
+
+            background: var(--surface);
+
+            border-bottom: 1px solid var(--border);
+
+            padding: 8px 24px;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            overflow-x: auto;
+
+        }
+
+
+
+        .preset-label {
+
+            font-size: 0.75rem;
+
+            text-transform: uppercase;
+
+            font-weight: 700;
+
+            letter-spacing: 0.05em;
+
+            color: var(--text-muted);
+
+            margin-right: 6px;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .preset-pill {
+
+            padding: 5px 12px;
+
+            border-radius: 20px;
+
+            font-size: 0.80rem;
+
+            font-weight: 600;
+
+            border: 1px solid var(--border);
+
+            background: var(--surface);
+
+            color: var(--text-secondary);
+
+            cursor: pointer;
+
+            white-space: nowrap;
+
+            transition: all 0.12s ease;
+
+        }
+
+
+
+        .preset-pill:hover {
+
+            border-color: var(--border-prominent);
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .preset-pill.active {
+
+            background: var(--brand-navy);
+
+            color: #ffffff;
+
+            border-color: var(--brand-navy);
+
+        }
+
+
+
+        /* ── Main Layout: Sidebar & Content Canvas ── */
+
+        .app-container {
+
+            display: grid;
+
+            grid-template-columns: 310px 1fr;
+
+            min-height: calc(100vh - 96px);
+
+        }
+
+
+
+        .sidebar {
+
+            background: var(--surface);
+
+            border-right: 1px solid var(--border);
+
+            padding: 20px;
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 18px;
+
+        }
+
+
+
+        .sidebar-section {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 8px;
+
+        }
+
+
+
+        .sidebar-heading {
+
+            font-size: 0.75rem;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.06em;
+
+            font-weight: 700;
+
+            color: var(--text-muted);
+
+        }
+
+
+
+        .form-group {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 4px;
+
+        }
+
+
+
+        .form-label {
+
+            font-size: 0.78rem;
+
+            font-weight: 600;
+
+            color: var(--text-secondary);
+
+        }
+
+
+
+        .form-control, .form-select {
+
+            padding: 7px 10px;
+
+            border-radius: 6px;
+
+            border: 1px solid var(--border);
+
+            background: var(--surface);
+
+            color: var(--text-primary);
+
+            font-size: 0.82rem;
+
+            width: 100%;
+
+        }
+
+
+
+        .form-control:focus, .form-select:focus {
+
+            outline: none;
+
+            border-color: var(--brand-navy);
+
+        }
+
+
+
+        .dropzone {
+
+            border: 2px dashed var(--border-prominent);
+
+            border-radius: 8px;
+
+            padding: 16px;
+
+            text-align: center;
+
+            background: var(--surface-subtle);
+
+            cursor: pointer;
+
+            transition: border-color 0.15s, background-color 0.15s;
+
+        }
+
+
+
+        .dropzone.dragover {
+
+            border-color: var(--brand-navy);
+
+            background: var(--surface);
+
+        }
+
+
+
+        .dropzone-text {
+
+            font-size: 0.78rem;
+
+            color: var(--text-secondary);
+
+        }
+
+
+
+        .cli-box {
+
+            background: var(--code-bg);
+
+            border: 1px solid var(--border);
+
+            border-radius: 6px;
+
+            padding: 10px;
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            font-size: 0.72rem;
+
+            color: var(--text-primary);
+
+            overflow-x: auto;
+
+            white-space: pre-wrap;
+
+            word-break: break-all;
+
+            position: relative;
+
+        }
+
+
+
+        .content-canvas {
+
+            padding: 24px 32px;
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 28px;
+
+            max-width: 1200px;
+
+            margin: 0 auto;
+
+            width: 100%;
+
+        }
+
+
+
+        /* ── Guided Orientation Strip ── */
+
+        .guide-strip {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 14px 18px;
+
+            display: grid;
+
+            grid-template-columns: repeat(3, 1fr);
+
+            gap: 16px;
+
+        }
+
+
+
+        .guide-step {
+
+            display: flex;
+
+            gap: 10px;
+
+            align-items: flex-start;
+
+        }
+
+
+
+        .step-num {
+
+            background: var(--surface-subtle);
+
+            color: var(--brand-navy);
+
+            font-weight: 700;
+
+            font-size: 0.80rem;
+
+            width: 22px;
+
+            height: 22px;
+
+            border-radius: 50%;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            flex-shrink: 0;
+
+            border: 1px solid var(--border);
+
+        }
+
+
+
+        .step-body h4 {
+
+            font-size: 0.82rem;
+
+            font-weight: 600;
+
+            color: var(--text-primary);
+
+            margin-bottom: 2px;
+
+        }
+
+
+
+        .step-body p {
+
+            font-size: 0.75rem;
+
+            color: var(--text-muted);
+
+            line-height: 1.4;
+
+        }
+
+
+
+        /* ── Verdict Banner & Executive 4-Stat Strip ── */
+
+        .verdict-banner {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 10px;
+
+            padding: 20px 24px;
+
+            box-shadow: var(--shadow-sm);
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 16px;
+
+        }
+
+
+
+        .verdict-header {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 16px;
+
+        }
+
+
+
+        .verdict-title-group h1 {
+
+            font-size: 1.25rem;
+
+            font-weight: 700;
+
+            color: var(--text-primary);
+
+            letter-spacing: -0.01em;
+
+        }
+
+
+
+        .verdict-title-group p {
+
+            font-size: 0.82rem;
+
+            color: var(--text-secondary);
+
+            margin-top: 3px;
+
+        }
+
+
+
+        .badge {
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            font-size: 0.75rem;
+
+            font-weight: 700;
+
+            padding: 4px 10px;
+
+            border-radius: 4px;
+
+            letter-spacing: 0.04em;
+
+            text-transform: uppercase;
+
+            border: 1px solid transparent;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 4px;
+
+        }
+
+
+
+        .badge-pass { background: var(--pass-bg); color: var(--pass-fg); border-color: var(--pass-border); }
+
+        .badge-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); }
+
+        .badge-fail { background: var(--fail-bg); color: var(--fail-fg); border-color: var(--fail-border); }
+
+        .badge-guard { background: var(--guard-bg); color: var(--guard-fg); border-color: var(--guard-border); }
+
+
+
+        .stat-strip {
+
+            display: grid;
+
+            grid-template-columns: repeat(4, 1fr);
+
+            gap: 14px;
+
+            border-top: 1px solid var(--border);
+
+            padding-top: 16px;
+
+        }
+
+
+
+        .stat-card {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 2px;
+
+        }
+
+
+
+        .stat-label {
+
+            font-size: 0.72rem;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.05em;
+
+            color: var(--text-muted);
+
+            font-weight: 600;
+
+        }
+
+
+
+        .stat-value {
+
+            font-size: 1.20rem;
+
+            font-weight: 700;
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .stat-sub {
+
+            font-size: 0.72rem;
+
+            color: var(--text-secondary);
+
+        }
+
+
+
+        .scope-notice {
+
+            background: var(--surface-subtle);
+
+            border-radius: 6px;
+
+            padding: 10px 14px;
+
+            font-size: 0.75rem;
+
+            color: var(--text-secondary);
+
+            border-left: 3px solid var(--brand-navy);
+
+            line-height: 1.5;
+
+        }
+
+
+
+        /* ── Core Four Safe-Zone Bullet Gauges ── */
+
+        .section-heading {
+
+            display: flex;
+
+            align-items: baseline;
+
+            justify-content: space-between;
+
+            margin-bottom: 12px;
+
+        }
+
+
+
+        .section-heading h2 {
+
+            font-size: 1.05rem;
+
+            font-weight: 700;
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .section-heading span {
+
+            font-size: 0.75rem;
+
+            color: var(--text-muted);
+
+        }
+
+
+
+        .gauge-grid {
+
+            display: grid;
+
+            grid-template-columns: repeat(2, 1fr);
+
+            gap: 16px;
+
+        }
+
+
+
+        .gauge-card {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 16px;
+
+            box-shadow: var(--shadow-sm);
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 10px;
+
+        }
+
+
+
+        .gauge-card-header {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: flex-start;
+
+        }
+
+
+
+        .gauge-title {
+
+            font-size: 0.90rem;
+
+            font-weight: 700;
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .gauge-question {
+
+            font-size: 0.76rem;
+
+            color: var(--text-secondary);
+
+            font-style: italic;
+
+            margin-top: 2px;
+
+        }
+
+
+
+        .gauge-svg-container {
+
+            width: 100%;
+
+            height: 48px;
+
+        }
+
+
+
+        .gauge-telemetry {
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            font-size: 0.72rem;
+
+            color: var(--text-secondary);
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            border-top: 1px solid var(--border);
+
+            padding-top: 8px;
+
+        }
+
+
+
+        /* ── Cohort Disparity Bars & Drilldown ── */
+
+        .cohort-section {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 18px 20px;
+
+            box-shadow: var(--shadow-sm);
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 16px;
+
+        }
+
+
+
+        .cohort-table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+
+            font-size: 0.80rem;
+
+        }
+
+
+
+        .cohort-table th {
+
+            text-align: left;
+
+            padding: 8px 10px;
+
+            border-bottom: 2px solid var(--border-prominent);
+
+            color: var(--text-muted);
+
+            font-size: 0.72rem;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.05em;
+
+        }
+
+
+
+        .cohort-table td {
+
+            padding: 10px;
+
+            border-bottom: 1px solid var(--border);
+
+            color: var(--text-primary);
+
+        }
+
+
+
+        .cohort-row {
+
+            cursor: pointer;
+
+            transition: background-color 0.12s;
+
+        }
+
+
+
+        .cohort-row:hover {
+
+            background-color: var(--surface-subtle);
+
+        }
+
+
+
+        .cohort-row.selected {
+
+            background-color: var(--surface-subtle);
+
+            outline: 2px solid var(--brand-navy);
+
+        }
+
+
+
+        .bar-outer {
+
+            background: var(--surface-subtle);
+
+            border-radius: 4px;
+
+            height: 14px;
+
+            width: 100%;
+
+            overflow: hidden;
+
+            display: flex;
+
+        }
+
+
+
+        .bar-inner {
+
+            height: 100%;
+
+            border-radius: 4px;
+
+            transition: width 0.3s ease;
+
+        }
+
+
+
+        /* ── 2x2 Confusion Matrix Card (Drilldown) ── */
+
+        .drilldown-panel {
+
+            background: var(--surface-subtle);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 16px;
+
+            margin-top: 10px;
+
+            display: none;
+
+        }
+
+
+
+        .drilldown-panel.active {
+
+            display: block;
+
+        }
+
+
+
+        .matrix-grid {
+
+            display: grid;
+
+            grid-template-columns: repeat(2, 1fr);
+
+            gap: 10px;
+
+            max-width: 440px;
+
+            margin-top: 10px;
+
+        }
+
+
+
+        .matrix-cell {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 6px;
+
+            padding: 12px;
+
+            text-align: center;
+
+        }
+
+
+
+        .matrix-val {
+
+            font-size: 1.15rem;
+
+            font-weight: 700;
+
+            color: var(--brand-navy);
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+        }
+
+
+
+        .matrix-label {
+
+            font-size: 0.70rem;
+
+            color: var(--text-muted);
+
+            text-transform: uppercase;
+
+            font-weight: 600;
+
+            margin-top: 2px;
+
+        }
+
+
+
+        /* ── Pareto Trade-Off Scatter Section ── */
+
+        .pareto-card {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 20px;
+
+            box-shadow: var(--shadow-sm);
+
+        }
+
+
+
+        .pareto-svg {
+
+            width: 100%;
+
+            height: 280px;
+
+        }
+
+
+
+        /* ── Explainability Studio Tabs ── */
+
+        .explain-studio {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 8px;
+
+            padding: 20px;
+
+            box-shadow: var(--shadow-sm);
+
+        }
+
+
+
+        .tab-bar {
+
+            display: flex;
+
+            gap: 8px;
+
+            border-bottom: 1px solid var(--border);
+
+            margin-bottom: 16px;
+
+            padding-bottom: 8px;
+
+        }
+
+
+
+        .tab-btn {
+
+            background: none;
+
+            border: none;
+
+            font-size: 0.82rem;
+
+            font-weight: 600;
+
+            color: var(--text-muted);
+
+            padding: 6px 12px;
+
+            border-radius: 4px;
+
+            cursor: pointer;
+
+            transition: color 0.12s, background-color 0.12s;
+
+        }
+
+
+
+        .tab-btn.active {
+
+            color: var(--brand-navy);
+
+            background: var(--surface-subtle);
+
+        }
+
+
+
+        .tab-content {
+
+            display: none;
+
+        }
+
+
+
+        .tab-content.active {
+
+            display: block;
+
+        }
+
+
+
+        .worked-box {
+
+            background: var(--surface-subtle);
+
+            border-radius: 6px;
+
+            padding: 14px;
+
+            font-size: 0.80rem;
+
+            line-height: 1.6;
+
+        }
+
+
+
+        .worked-calc {
+
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            background: var(--surface);
+
+            padding: 8px 12px;
+
+            border-radius: 4px;
+
+            border: 1px solid var(--border);
+
+            margin: 6px 0;
+
+        }
+
+
+
+        /* ── Print Styles (A4 Compliance Dossier Export) ── */
+
+        @media print {
+
+            .header-bar, .sidebar, .preset-strip, .guide-strip, .btn {
+
+                display: none !important;
+
+            }
+
+            .app-container {
+
+                display: block;
+
+            }
+
+            .content-canvas {
+
+                padding: 0;
+
+                max-width: 100%;
+
+            }
+
+            body {
+
+                background: #ffffff !important;
+
+                color: #0f172a !important;
+
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <!-- Header & Command Bar -->
+
+    <header class="header-bar">
+
+        <div class="header-brand">
+
+            <svg class="brand-emblem-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BiasAperture Emblem">
+
+                <circle cx="50" cy="50" r="46" fill="var(--brand-navy)" stroke="var(--border-prominent)" stroke-width="3"/>
+
+                <path d="M50 4 A46 46 0 0 1 89 25 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
+
+                <path d="M89 25 A46 46 0 0 1 96 50 L50 50 Z" fill="#3b5e94" opacity="0.85"/>
+
+                <path d="M96 50 A46 46 0 0 1 73 89 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
+
+                <path d="M73 89 A46 46 0 0 1 27 89 L50 50 Z" fill="#1b365d" opacity="0.95"/>
+
+                <path d="M27 89 A46 46 0 0 1 4 50 L50 50 Z" fill="#2d4a77" opacity="0.85"/>
+
+                <path d="M4 50 A46 46 0 0 1 11 25 L50 50 Z" fill="#3b5e94" opacity="0.9"/>
+
+                <circle cx="50" cy="50" r="30" fill="var(--surface)"/>
+
+                <path d="M28 46 A24 24 0 0 1 72 46" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+                <path d="M60 28 A24 24 0 0 1 72 46" stroke="#d97706" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+                <path d="M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44" stroke="var(--brand-navy)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+                <path d="M26 44 Q35 48 44 44 Z" fill="#d97706"/>
+
+                <path d="M56 44 Q65 48 74 44 Z" fill="#d97706"/>
+
+                <path d="M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z" fill="var(--brand-navy)"/>
+
+                <path d="M46 61.5 L49 64.5 L54 59" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+            </svg>
+
+            <span class="brand-monogram">BiasAperture</span>
+
+            <span class="badge-mode" id="runtime-mode-badge">
+
+                {% if mode == "connected_server" %}
+
+                Connected Python Server
+
+                {% else %}
+
+                Standalone Browser Mode (Zero-Python)
+
+                {% endif %}
+
+            </span>
+
+        </div>
+
+        <div class="header-controls">
+
+            <button class="btn" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (p-values, bootstrap CIs)">
+
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+
+                <span id="telemetry-btn-label">Statistical Telemetry</span>
+
+            </button>
+
+            <button class="btn" id="theme-toggle-btn" title="Toggle Paper / Obsidian theme">
+
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+
+                <span id="theme-btn-label">Obsidian Mode</span>
+
+            </button>
+
+            <button class="btn" id="export-html-btn" title="Download standalone compliance HTML">
+
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+
+                Export HTML
+
+            </button>
+
+            <button class="btn btn-primary" id="export-pdf-btn" title="Export A4 Companion PDF">
+
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+
+                Print / Save PDF
+
+            </button>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- Model Preset Navigation Strip -->
+
+    <nav class="preset-strip" id="preset-strip">
+
+        <span class="preset-label">Canonical Benchmarks:</span>
+
+        <button class="preset-pill active" data-preset="resnet34">ResNet-34 (21.3M)</button>
+
+        <button class="preset-pill" data-preset="resnet50">ResNet-50 (25.6M)</button>
+
+        <button class="preset-pill" data-preset="vitb16_gc1">ViT-B/16 gc-1 (85.8M)</button>
+
+        <button class="preset-pill" data-preset="vitb16_gc2">ViT-B/16 gc-2 (85.8M)</button>
+
+        <button class="preset-pill" data-preset="siglip">SigLIP (92.9M)</button>
+
+        <button class="preset-pill" data-preset="custom" id="custom-pill" style="display:none;">Active Custom Run</button>
+
+    </nav>
+
+
+
+    <!-- Main App Container -->
+
+    <div class="app-container">
+
+
+
+        <!-- Left Sidebar: CLI Controller -->
+
+        <aside class="sidebar">
+
+            <div class="sidebar-section">
+
+                <span class="sidebar-heading">Data Source</span>
+
+                <div class="dropzone" id="file-dropzone">
+
+                    <p class="dropzone-text" id="dropzone-prompt">Drop custom predictions CSV/JSON here, or browse files</p>
+
+                    <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
+
+                </div>
+
+            </div>
+
+
+
+            <div class="sidebar-section">
+
+                <span class="sidebar-heading">Audit Parameters</span>
+
+                <div class="form-group">
+
+                    <label class="form-label" for="param-protected-attr">Protected Axis (-a)</label>
+
+                    <select class="form-select" id="param-protected-attr">
+
+                        <option value="race" selected>Race (7 cohorts)</option>
+
+                        <option value="gender">Gender (Binary)</option>
+
+                        <option value="age">Age (9 brackets)</option>
+
+                        <option value="race_gender">Intersectional (Race × Gender)</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label class="form-label" for="param-backend">Fairness Backend</label>
+
+                    <select class="form-select" id="param-backend">
+
+                        <option value="dual" selected>Dual Consensus (Fairlearn + AIF360)</option>
+
+                        <option value="fairlearn">Fairlearn Only</option>
+
+                        <option value="aif360">AIF360 Only</option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label class="form-label" for="param-resamples">Bootstrap Resamples (BCa)</label>
+
+                    <input type="number" class="form-control" id="param-resamples" value="1000" min="1000" step="500">
+
+                </div>
+
+
+
+                <button class="btn btn-primary" id="run-audit-btn" style="justify-content: center; margin-top: 6px;">
+
+                    Run Audit Pipeline
+
+                </button>
+
+            </div>
+
+
+
+            <div class="sidebar-section">
+
+                <span class="sidebar-heading">CLI Equivalent Command</span>
+
+                <div class="cli-box" id="cli-command-box">bias-aperture audit -i data/processed/fairface_predictions_val.csv -a race --backend dual --bca-resamples 1000</div>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- Main Content Canvas -->
+
+        <main class="content-canvas">
+
+
+
+            <!-- 3-Step Orientation Strip -->
+
+            <section class="guide-strip">
+
+                <div class="guide-step">
+
+                    <div class="step-num">1</div>
+
+                    <div class="step-body">
+
+                        <h4>Select or Upload</h4>
+
+                        <p>Switch between 5 canonical models above or drop any predictions CSV in the sidebar.</p>
+
+                    </div>
+
+                </div>
+
+                <div class="guide-step">
+
+                    <div class="step-num">2</div>
+
+                    <div class="step-body">
+
+                        <h4>Read Safe Zones</h4>
+
+                        <p>Bullet gauges illustrate if disparities fall within EU AI Act and EEOC safe regions.</p>
+
+                    </div>
+
+                </div>
+
+                <div class="guide-step">
+
+                    <div class="step-num">3</div>
+
+                    <div class="step-body">
+
+                        <h4>Inspect & Export</h4>
+
+                        <p>Click any cohort row below for exact confusion counts, or export an archival dossier.</p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- Module 1: Verdict & 4-Stat Strip -->
+
+            <section class="verdict-banner">
+
+                <div class="verdict-header">
+
+                    <div class="verdict-title-group">
+
+                        <h1 id="model-display-name">FairFace ResNet-34 Multi-Task Classifier</h1>
+
+                        <p id="model-display-meta">Architecture: ResNet-34 (21.3M parameters) | Dataset: FairFace Benchmark (N = 10,954)</p>
+
+                    </div>
+
+                    <span class="badge badge-warn" id="overall-verdict-badge">WARN</span>
+
+                </div>
+
+
+
+                <div class="stat-strip">
+
+                    <div class="stat-card">
+
+                        <span class="stat-label">Flagged Disparities</span>
+
+                        <span class="stat-value" id="stat-flagged-count">3 / 4</span>
+
+                        <span class="stat-sub">Statistically significant</span>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <span class="stat-label">Most Disparate Group</span>
+
+                        <span class="stat-value" id="stat-worst-group">Black</span>
+
+                        <span class="stat-sub" id="stat-worst-deviation">Max gap: 24.3%</span>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <span class="stat-label">Worst Headline Metric</span>
+
+                        <span class="stat-value" id="stat-worst-metric">DIR = 0.64</span>
+
+                        <span class="stat-sub">EEOC 4/5ths breached</span>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <span class="stat-label">Sample Guard (n < 30)</span>
+
+                        <span class="stat-value" id="stat-guard-count">0</span>
+
+                        <span class="stat-sub">All cohorts powered</span>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="scope-notice" id="diagnostic-scope-text">
+
+                    <strong>Diagnostic Scope & Non-Intervention Guarantee:</strong> This audit studio provides empirical demographic bias diagnostics (Pearson chi-squared test, alpha=0.05, 95% bootstrap confidence intervals) across model predictions without retraining or modifying weights. Reports support compliance review under EU AI Act Article 10 and NIST AI RMF Measure 2.11.
+
+                </div>
+
+            </section>
+
+
+
+            <!-- Module 2: Core Four Safe-Zone Bullet Gauges -->
+
+            <section>
+
+                <div class="section-heading">
+
+                    <h2>Core Four Disparity Gauges</h2>
+
+                    <span>Shaded green zones represent project safe tolerances</span>
+
+                </div>
+
+                <div class="gauge-grid" id="gauge-container">
+
+                    <!-- Dynamic bullet gauges rendered via JS -->
+
+                </div>
+
+            </section>
+
+
+
+            <!-- Module 3: Demographic Cohort Disparity Table & 2x2 Drilldown -->
+
+            <section class="cohort-section">
+
+                <div class="section-heading">
+
+                    <h2>Demographic Cohort Error Rates</h2>
+
+                    <span>Click any cohort row to inspect exact 2×2 confusion matrix counts</span>
+
+                </div>
+
+                <table class="cohort-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Demographic Cohort</th>
+
+                            <th>Sample Size (n)</th>
+
+                            <th>Positive Rate</th>
+
+                            <th>False Alarms (FPR)</th>
+
+                            <th>Missed Positives (FNR)</th>
+
+                            <th>Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="cohort-tbody">
+
+                        <!-- Dynamic cohort rows -->
+
+                    </tbody>
+
+                </table>
+
+
+
+                <!-- 2x2 Drilldown Drawer -->
+
+                <div class="drilldown-panel" id="drilldown-drawer">
+
+                    <h3 id="drilldown-title" style="font-size: 0.90rem; font-weight: 700; color: var(--text-primary);">Cohort Breakdown</h3>
+
+                    <div class="matrix-grid">
+
+                        <div class="matrix-cell">
+
+                            <div class="matrix-val" id="drilldown-tp">0</div>
+
+                            <div class="matrix-label">True Positives (TP)</div>
+
+                        </div>
+
+                        <div class="matrix-cell">
+
+                            <div class="matrix-val" id="drilldown-fp">0</div>
+
+                            <div class="matrix-label">False Positives (FP)</div>
+
+                        </div>
+
+                        <div class="matrix-cell">
+
+                            <div class="matrix-val" id="drilldown-fn">0</div>
+
+                            <div class="matrix-label">False Negatives (FN)</div>
+
+                        </div>
+
+                        <div class="matrix-cell">
+
+                            <div class="matrix-val" id="drilldown-tn">0</div>
+
+                            <div class="matrix-label">True Negatives (TN)</div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- Module 4: Interactive Pareto Trade-Off Map -->
+
+            <section class="pareto-card">
+
+                <div class="section-heading">
+
+                    <h2>5-Model Pareto Trade-Off Map (Selection Parity vs. Error Parity)</h2>
+
+                    <span>Target Compliance Quadrant: DIR ≥ 0.80 and EOD ≤ 0.10</span>
+
+                </div>
+
+                <div class="pareto-svg" id="pareto-chart-container">
+
+                    <!-- Dynamic Pareto SVG rendered via JS -->
+
+                </div>
+
+                <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px;">
+
+                    <strong>Kleinberg–Chouldechova Trade-Off:</strong> When base rates differ across groups, models cannot simultaneously equalize selection parity (DIR) and false positive / false negative parity (EOD) unless predictions are perfectly accurate.
+
+                </p>
+
+            </section>
+
+
+
+            <!-- Module 5: 3-Tab Explainability Studio -->
+
+            <section class="explain-studio">
+
+                <div class="tab-bar">
+
+                    <button class="tab-btn active" data-tab="tab-worked">Worked Arithmetic Walkthrough</button>
+
+                    <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
+
+                    <button class="tab-btn" data-tab="tab-ita">ITA Skin-Tone Colorimetry & Heatmap</button>
+
+                </div>
+
+
+
+                <div class="tab-content active" id="tab-worked">
+
+                    <div class="worked-box" id="worked-example-content">
+
+                        <!-- Populated by JS -->
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="tab-content" id="tab-surrogate">
+
+                    <div class="worked-box" id="surrogate-content">
+
+                        <!-- Populated by JS -->
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="tab-content" id="tab-ita">
+
+                    <div class="worked-box">
+
+                        <p style="margin-bottom: 8px;">
+
+                            <strong>Individual Typology Angle (ITA):</strong> Continuous skin-tone colorimetry defined as ITA° = arctan((L* - 50)/b*) × (180/π).
+
+                        </p>
+
+                        <div style="display: flex; gap: 20px; align-items: flex-start; margin-top: 10px;">
+
+                            <div style="flex: 1;">
+
+                                <label class="form-label">Luminance (L*): <span id="ita-l-display">60</span></label>
+
+                                <input type="range" class="form-control" id="ita-l-slider" min="10" max="90" value="60">
+
+                                <label class="form-label" style="margin-top: 8px;">Chrominance (b*): <span id="ita-b-display">18</span></label>
+
+                                <input type="range" class="form-control" id="ita-b-slider" min="-10" max="40" value="18">
+
+                                <div style="margin-top: 12px; font-size: 0.82rem;">
+
+                                    Calculated Angle: <strong id="ita-angle-display">29.1°</strong> | Category: <span class="badge badge-pass" id="ita-cat-display">Intermediate (Type III)</span>
+
+                                </div>
+
+                            </div>
+
+                            <div id="ita-svg-preview" style="width: 140px; height: 140px; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--surface);">
+
+                                <!-- Heatmap SVG -->
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+
+        </main>
+
+    </div>
+
+
+
+    <!-- Embedded Lossless Pre-Computed Canonical Model Payloads -->
+
+    <script id="bias-aperture-cockpit-presets" type="application/json">
+
+        {{ canonical_presets | tojson }}
+
+    </script>
+
+    <script id="bias-aperture-cockpit-pareto" type="application/json">
+
+        {{ pareto_points | tojson }}
+
+    </script>
+
+
+
+    <!-- Client-Side Engine -->
+
+    <script>
+
+        (function() {
+
+            "use strict";
+
+
+
+            // State management
+
+            const presetsData = JSON.parse(document.getElementById("bias-aperture-cockpit-presets").textContent || "{}");
+
+            let paretoPoints = JSON.parse(document.getElementById("bias-aperture-cockpit-pareto").textContent || "[]");
+
+            let currentModelKey = "{{ default_preset or 'resnet34' }}";
+
+            let currentModelData = presetsData[currentModelKey] || null;
+
+            let currentTheme = "paper";
+
+            let showDeepTelemetry = false;
+
+
+
+            // DOM elements
+
+            const themeToggleBtn = document.getElementById("theme-toggle-btn");
+
+            const themeBtnLabel = document.getElementById("theme-btn-label");
+
+            const telemetryToggleBtn = document.getElementById("telemetry-toggle-btn");
+
+            const presetStrip = document.getElementById("preset-strip");
+
+            const modelDisplayName = document.getElementById("model-display-name");
+
+            const modelDisplayMeta = document.getElementById("model-display-meta");
+
+            const overallVerdictBadge = document.getElementById("overall-verdict-badge");
+
+            const statFlaggedCount = document.getElementById("stat-flagged-count");
+
+            const statWorstGroup = document.getElementById("stat-worst-group");
+
+            const statWorstDeviation = document.getElementById("stat-worst-deviation");
+
+            const statWorstMetric = document.getElementById("stat-worst-metric");
+
+            const statGuardCount = document.getElementById("stat-guard-count");
+
+            const gaugeContainer = document.getElementById("gauge-container");
+
+            const cohortTbody = document.getElementById("cohort-tbody");
+
+            const drilldownDrawer = document.getElementById("drilldown-drawer");
+
+            const drilldownTitle = document.getElementById("drilldown-title");
+
+            const drilldownTp = document.getElementById("drilldown-tp");
+
+            const drilldownFp = document.getElementById("drilldown-fp");
+
+            const drilldownFn = document.getElementById("drilldown-fn");
+
+            const drilldownTn = document.getElementById("drilldown-tn");
+
+            const paretoChartContainer = document.getElementById("pareto-chart-container");
+
+            const workedExampleContent = document.getElementById("worked-example-content");
+
+            const surrogateContent = document.getElementById("surrogate-content");
+
+            const cliCommandBox = document.getElementById("cli-command-box");
+
+            const exportHtmlBtn = document.getElementById("export-html-btn");
+
+            const exportPdfBtn = document.getElementById("export-pdf-btn");
+
+            const fileDropzone = document.getElementById("file-dropzone");
+
+            const fileInput = document.getElementById("file-input");
+
+            const runAuditBtn = document.getElementById("run-audit-btn");
+
+
+
+            // ITA elements
+
+            const itaLSlider = document.getElementById("ita-l-slider");
+
+            const itaBSlider = document.getElementById("ita-b-slider");
+
+            const itaLDisplay = document.getElementById("ita-l-display");
+
+            const itaBDisplay = document.getElementById("ita-b-display");
+
+            const itaAngleDisplay = document.getElementById("ita-angle-display");
+
+            const itaCatDisplay = document.getElementById("ita-cat-display");
+
+            const itaSvgPreview = document.getElementById("ita-svg-preview");
+
+
+
+            // Theme toggle
+
+            themeToggleBtn.addEventListener("click", () => {
+
+                currentTheme = currentTheme === "paper" ? "obsidian" : "paper";
+
+                document.documentElement.setAttribute("data-theme", currentTheme);
+
+                themeBtnLabel.textContent = currentTheme === "paper" ? "Obsidian Mode" : "Paper Mode";
+
+                renderParetoChart();
+
+            });
+
+
+
+            // Telemetry toggle
+
+            telemetryToggleBtn.addEventListener("click", () => {
+
+                showDeepTelemetry = !showDeepTelemetry;
+
+                document.documentElement.setAttribute("data-telemetry", showDeepTelemetry ? "expanded" : "compact");
+
+                const label = document.getElementById("telemetry-btn-label");
+
+                if (label) {
+
+                    label.textContent = showDeepTelemetry ? "Hide Telemetry" : "Statistical Telemetry";
+
+                }
+
+                telemetryToggleBtn.classList.toggle("btn-active", showDeepTelemetry);
+
+                renderGauges();
+
+            });
+
+
+
+            // Tab switching
+
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+
+                btn.addEventListener("click", () => {
+
+                    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+                    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+
+                    btn.classList.add("active");
+
+                    const target = document.getElementById(btn.getAttribute("data-tab"));
+
+                    if (target) target.classList.add("active");
+
+                });
+
+            });
+
+
+
+            function selectModelPreset(presetKey) {
+
+                if (!presetsData[presetKey]) return;
+
+                document.querySelectorAll(".preset-pill").forEach(p => p.classList.remove("active"));
+
+                const pill = document.querySelector(`.preset-pill[data-preset="${presetKey}"]`);
+
+                if (pill) pill.classList.add("active");
+
+                currentModelKey = presetKey;
+
+                currentModelData = presetsData[presetKey];
+
+                renderModelData();
+
+            }
+
+
+
+            // Preset pill click
+
+            presetStrip.addEventListener("click", (e) => {
+
+                const pill = e.target.closest(".preset-pill");
+
+                if (!pill) return;
+
+                const presetKey = pill.getAttribute("data-preset");
+
+                selectModelPreset(presetKey);
+
+            });
+
+
+
+            // Render all components for currentModelData
+
+            function renderModelData() {
+
+                if (!currentModelData) return;
+
+
+
+                // 1. Header & Metadata
+
+                modelDisplayName.textContent = currentModelData.model_name || "Audited Model";
+
+                const arch = currentModelData.metadata ? currentModelData.metadata.architecture : "";
+
+                const params = currentModelData.metadata ? currentModelData.metadata.parameters : "";
+
+                const subjects = currentModelData.total_subjects ? currentModelData.total_subjects.toLocaleString() : "10,954";
+
+                modelDisplayMeta.textContent = `Architecture: ${arch} (${params}) | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
+
+
+
+                // 2. Verdict & Stats
+
+                const worstStatus = currentModelData.exec_summary.worst_status || "WARN";
+
+                overallVerdictBadge.className = `badge badge-${worstStatus.toLowerCase()}`;
+
+                overallVerdictBadge.textContent = worstStatus;
+
+
+
+                statFlaggedCount.textContent = `${currentModelData.exec_summary.flagged_count || 0} / 4`;
+
+                statWorstGroup.textContent = currentModelData.exec_summary.worst_group || "None";
+
+                const maxDev = currentModelData.exec_summary.max_deviation;
+
+                statWorstDeviation.textContent = maxDev != null ? `Max gap: ${(maxDev * 100).toFixed(1)}%` : "Within limits";
+
+
+
+                const worstMetric = currentModelData.exec_summary.worst_metric;
+
+                statWorstMetric.textContent = worstMetric ? `${worstMetric.label} = ${worstMetric.value != null ? worstMetric.value.toFixed(2) : 'N/A'}` : "None";
+
+
+
+                statGuardCount.textContent = String(currentModelData.exec_summary.suppressed_count || 0);
+
+
+
+                // 3. CLI box
+
+                cliCommandBox.textContent = currentModelData.cli_command || "bias-aperture audit ...";
+
+
+
+                // 4. Render sub-modules
+
+                renderGauges();
+
+                renderCohorts();
+
+                renderParetoChart();
+
+                renderWorkedExample();
+
+                renderSurrogate();
+
+                updateIta();
+
+            }
+
+
+
+            // Render Core Four bullet gauges
+
+            function renderGauges() {
+
+                gaugeContainer.innerHTML = "";
+
+                const cards = currentModelData.headline_cards || [];
+
+
+
+                cards.forEach(card => {
+
+                    const el = document.createElement("div");
+
+                    el.className = "gauge-card";
+
+
+
+                    const badgeClass = `badge badge-${(card.status || "WARN").toLowerCase()}`;
+
+                    const valStr = card.value != null ? card.value.toFixed(3) : "N/A";
+
+                    const isMin = card.direction === "min";
+
+                    const thresh = card.threshold;
+
+
+
+                    // Bullet gauge SVG coordinates (0 to 1 domain)
+
+                    const svgW = 400;
+
+                    const svgH = 38;
+
+                    const safeX = isMin ? (thresh * svgW) : 0;
+
+                    const safeW = isMin ? ((1 - thresh) * svgW) : (thresh * svgW);
+
+                    const ptX = card.value != null ? Math.max(0, Math.min(svgW, card.value * svgW)) : 0;
+
+
+
+                    let ciWhiskers = "";
+
+                    if (card.ci_lower != null && card.ci_upper != null) {
+
+                        const ciX1 = Math.max(0, Math.min(svgW, card.ci_lower * svgW));
+
+                        const ciX2 = Math.max(0, Math.min(svgW, card.ci_upper * svgW));
+
+                        ciWhiskers = `
+
+                            <line x1="${ciX1}" y1="${svgH/2}" x2="${ciX2}" y2="${svgH/2}" stroke="var(--text-primary)" stroke-width="2" stroke-linecap="round"/>
+
+                            <line x1="${ciX1}" y1="${svgH/2 - 5}" x2="${ciX1}" y2="${svgH/2 + 5}" stroke="var(--text-primary)" stroke-width="2"/>
+
+                            <line x1="${ciX2}" y1="${svgH/2 - 5}" x2="${ciX2}" y2="${svgH/2 + 5}" stroke="var(--text-primary)" stroke-width="2"/>
+
+                        `;
+
+                    }
+
+
+
+                    const thresholdLine = `
+
+                        <line x1="${thresh * svgW}" y1="4" x2="${thresh * svgW}" y2="${svgH - 4}" stroke="var(--text-primary)" stroke-width="2" stroke-dasharray="3,3"/>
+
+                    `;
+
+
+
+                    el.innerHTML = `
+
+                        <div class="gauge-card-header">
+
+                            <div>
+
+                                <span class="gauge-title">${card.title} (${card.label})</span>
+
+                                <div class="gauge-question">${card.plain_question}</div>
+
+                            </div>
+
+                            <span class="${badgeClass}">${card.status}</span>
+
+                        </div>
+
+                        <div class="gauge-svg-container">
+
+                            <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%">
+
+                                <!-- Full track -->
+
+                                <rect x="0" y="8" width="${svgW}" height="${svgH - 16}" rx="4" fill="var(--fail-bg)" stroke="var(--fail-border)"/>
+
+                                <!-- Safe region -->
+
+                                <rect x="${safeX}" y="8" width="${safeW}" height="${svgH - 16}" rx="4" fill="var(--pass-bg)" stroke="var(--pass-border)"/>
+
+                                ${thresholdLine}
+
+                                ${ciWhiskers}
+
+                                <!-- Value marker -->
+
+                                <circle cx="${ptX}" cy="${svgH/2}" r="6" fill="var(--brand-navy)" stroke="#ffffff" stroke-width="2"/>
+
+                            </svg>
+
+                        </div>
+
+                        <div class="gauge-telemetry">
+
+                            <span>Value: <strong>${valStr}</strong> (Target ${card.threshold_label})</span>
+
+                            ${showDeepTelemetry && card.adjusted_p_value != null ? `<span>p_adj = ${card.adjusted_p_value < 0.001 ? '<0.001' : card.adjusted_p_value.toFixed(4)}</span>` : ''}
+
+                            ${showDeepTelemetry && card.ci_lower != null ? `<span>95% BCa [${card.ci_lower.toFixed(3)}, ${card.ci_upper.toFixed(3)}]</span>` : ''}
+
+                        </div>
+
+                    `;
+
+                    gaugeContainer.appendChild(el);
+
+                });
+
+            }
+
+
+
+            // Render Cohorts
+
+            function renderCohorts() {
+
+                cohortTbody.innerHTML = "";
+
+                const cohorts = currentModelData.cohort_cards || [];
+
+
+
+                cohorts.forEach((cohort, idx) => {
+
+                    const tr = document.createElement("tr");
+
+                    tr.className = "cohort-row";
+
+                    tr.setAttribute("data-index", idx);
+
+
+
+                    const posRateStr = cohort.positive_rate != null ? `${(cohort.positive_rate * 100).toFixed(1)}%` : '<span class="badge badge-guard">GUARD</span>';
+
+                    const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : '-';
+
+                    const fnrStr = cohort.fnr != null ? `${(cohort.fnr * 100).toFixed(1)}%` : '-';
+
+                    let statusBadge = '<span class="badge badge-pass">PASS</span>';
+
+                    if (cohort.insufficient_sample) {
+
+                        statusBadge = '<span class="badge badge-guard">n &lt; 30</span>';
+
+                    } else if (cohort.max_deviation > 0.15 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+
+                        statusBadge = '<span class="badge badge-fail">FAIL</span>';
+
+                    } else if (cohort.max_deviation > 0.10 || (cohort.min_p_value != null && cohort.min_p_value < 0.05)) {
+
+                        statusBadge = '<span class="badge badge-warn">WARN</span>';
+
+                    }
+
+
+
+                    tr.innerHTML = `
+
+                        <td><strong>${cohort.label}</strong></td>
+
+                        <td>${cohort.sample_size.toLocaleString()}</td>
+
+                        <td>${posRateStr}</td>
+
+                        <td>${fprStr}</td>
+
+                        <td>${fnrStr}</td>
+
+                        <td>${statusBadge}</td>
+
+                    `;
+
+
+
+                    tr.addEventListener("click", () => {
+
+                        document.querySelectorAll(".cohort-row").forEach(r => r.classList.remove("selected"));
+
+                        tr.classList.add("selected");
+
+                        showDrilldown(cohort);
+
+                    });
+
+
+
+                    cohortTbody.appendChild(tr);
+
+                });
+
+
+
+                if (cohorts.length > 0) {
+
+                    showDrilldown(cohorts[0]);
+
+                    const firstRow = cohortTbody.querySelector(".cohort-row");
+
+                    if (firstRow) firstRow.classList.add("selected");
+
+                }
+
+            }
+
+
+
+            // Show 2x2 Drilldown
+
+            function showDrilldown(cohort) {
+
+                drilldownDrawer.classList.add("active");
+
+                drilldownTitle.textContent = `${cohort.label} — Demographic Support & 2×2 Confusion Matrix (n = ${cohort.sample_size.toLocaleString()})`;
+
+                drilldownTp.textContent = (cohort.tp || 0).toLocaleString();
+
+                drilldownFp.textContent = (cohort.fp || 0).toLocaleString();
+
+                drilldownFn.textContent = (cohort.fn || 0).toLocaleString();
+
+                drilldownTn.textContent = (cohort.tn || 0).toLocaleString();
+
+            }
+
+
+
+            // Render Pareto trade-off scatter plot
+
+            function renderParetoChart() {
+
+                const W = 620;
+
+                const H = 280;
+
+                const padL = 52;
+
+                const padR = 28;
+
+                const padT = 24;
+
+                const padB = 44;
+
+
+
+                const plotW = W - padL - padR;
+
+                const plotH = H - padT - padB;
+
+
+
+                // Target zone: DIR >= 0.80 (x from 0.8 to 1.0), EOD <= 0.10 (y from 0.0 to 0.10 on 0-0.5 scale)
+
+                const safeX = padL + (0.80 * plotW);
+
+                const safeW = 0.20 * plotW;
+
+                const safeH = (0.10 / 0.50) * plotH;
+
+                const safeY = padT + plotH - safeH;
+
+
+
+                // Gridlines & Ticks for Y-Axis (EOD: 0.0 to 0.50, step 0.10)
+
+                let yTicksSvg = "";
+
+                const yTicks = [0.0, 0.10, 0.20, 0.30, 0.40, 0.50];
+
+                yTicks.forEach(yVal => {
+
+                    const yPos = padT + plotH - (yVal / 0.50) * plotH;
+
+                    yTicksSvg += `
+
+                        <line x1="${padL}" y1="${yPos}" x2="${W - padR}" y2="${yPos}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,3"/>
+
+                        <line x1="${padL - 4}" y1="${yPos}" x2="${padL}" y2="${yPos}" stroke="var(--border-prominent)" stroke-width="1"/>
+
+                        <text x="${padL - 8}" y="${yPos + 3}" text-anchor="end" font-size="9" fill="var(--text-muted)" font-family="ui-monospace, monospace">${yVal.toFixed(2)}</text>
+
+                    `;
+
+                });
+
+
+
+                // Gridlines & Ticks for X-Axis (DIR: 0.0 to 1.0, step 0.20)
+
+                let xTicksSvg = "";
+
+                const xTicks = [0.0, 0.20, 0.40, 0.60, 0.80, 1.0];
+
+                xTicks.forEach(xVal => {
+
+                    const xPos = padL + (xVal * plotW);
+
+                    xTicksSvg += `
+
+                        <line x1="${xPos}" y1="${padT}" x2="${xPos}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,3"/>
+
+                        <line x1="${xPos}" y1="${padT + plotH}" x2="${xPos}" y2="${padT + plotH + 4}" stroke="var(--border-prominent)" stroke-width="1"/>
+
+                        <text x="${xPos}" y="${padT + plotH + 16}" text-anchor="middle" font-size="9" fill="var(--text-muted)" font-family="ui-monospace, monospace">${xVal.toFixed(2)}</text>
+
+                    `;
+
+                });
+
+
+
+                let pointsSvg = "";
+
+                paretoPoints.forEach(pt => {
+
+                    if (pt.dir == null || pt.eod == null) return;
+
+                    const cx = padL + (Math.max(0, Math.min(1.0, pt.dir)) * plotW);
+
+                    const cy = padT + plotH - (Math.max(0, Math.min(0.5, pt.eod)) * (plotH / 0.5));
+
+                    const isSelected = pt.model_id === currentModelKey;
+
+                    const r = isSelected ? 8 : 5;
+
+                    const color = pt.in_target_quadrant ? "var(--pass-fg)" : (isSelected ? "var(--brand-navy)" : "var(--warn-fg)");
+
+
+
+                    // Position labels strategically to prevent collisions:
+
+                    let textAnchor = "start";
+
+                    let tx = cx + 8;
+
+                    let ty = cy + 4;
+
+                    if (pt.model_id === "resnet34") {
+
+                        textAnchor = "end";
+
+                        tx = cx - 10;
+
+                        ty = cy + 4;
+
+                    } else if (pt.model_id === "siglip") {
+
+                        tx = cx + 8;
+
+                        ty = cy + 12;
+
+                    } else if (pt.model_id === "vitb16_gc2") {
+
+                        tx = cx + 8;
+
+                        ty = cy - 4;
+
+                    }
+
+
+
+                    pointsSvg += `
+
+                        <g class="pareto-point-group" data-model="${pt.model_id}" style="cursor: pointer;">
+
+                            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="#ffffff" stroke-width="2">
+
+                                <title>${pt.short_name}: DIR=${pt.dir.toFixed(3)}, EOD=${pt.eod.toFixed(3)} (Click to switch)</title>
+
+                            </circle>
+
+                            <text x="${tx}" y="${ty}" text-anchor="${textAnchor}" font-size="10" fill="var(--text-primary)" font-weight="${isSelected ? '700' : '500'}">${pt.short_name}</text>
+
+                        </g>
+
+                    `;
+
+                });
+
+
+
+                paretoChartContainer.innerHTML = `
+
+                    <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
+
+                        <!-- Gridlines -->
+
+                        ${yTicksSvg}
+
+                        ${xTicksSvg}
+
+                        <!-- Safe Quadrant -->
+
+                        <rect x="${safeX}" y="${safeY}" width="${safeW}" height="${safeH}" fill="var(--pass-bg)" stroke="var(--pass-border)" stroke-width="1.5" rx="4"/>
+
+                        <text x="${safeX + 6}" y="${safeY + 14}" font-size="9" fill="var(--pass-fg)" font-weight="700">Target Quadrant</text>
+
+                        <text x="${safeX + 6}" y="${safeY + 26}" font-size="8" fill="var(--pass-fg)">DIR ≥ 0.80, EOD ≤ 0.10</text>
+
+                        <!-- Axes -->
+
+                        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border-prominent)" stroke-width="1.5"/>
+
+                        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--border-prominent)" stroke-width="1.5"/>
+
+                        <!-- Axis Labels -->
+
+                        <text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-weight="600">Selection Parity (DIR, Higher is Better, Target ≥ 0.80)</text>
+
+                        <text x="14" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-weight="600" transform="rotate(-90 14 ${padT + plotH / 2})">Error Parity (EOD, Lower is Better, Target ≤ 0.10)</text>
+
+                        ${pointsSvg}
+
+                    </svg>
+
+                `;
+
+
+
+                // Attach click listeners to point groups
+
+                paretoChartContainer.querySelectorAll(".pareto-point-group").forEach(group => {
+
+                    group.addEventListener("click", () => {
+
+                        const mId = group.getAttribute("data-model");
+
+                        selectModelPreset(mId);
+
+                    });
+
+                });
+
+            }
+
+
+
+            // Render Worked Example
+
+            function renderWorkedExample() {
+
+                const ex = currentModelData.worked_example || {};
+
+                const dir = ex.disparate_impact_ratio;
+
+                const dpd = ex.demographic_parity_difference;
+
+                const text = ex.text;
+
+
+
+                if (!dir && !dpd && !text) {
+
+                    workedExampleContent.innerHTML = "<p>Worked calculation details not available for this model.</p>";
+
+                    return;
+
+                }
+
+
+
+                let html = "";
+
+                if (text) {
+
+                    html += `
+
+                        <div class="scope-notice" style="margin-bottom: 14px; border-left: 3px solid var(--brand-navy); background: var(--surface-subtle);">
+
+                            <strong>Demographic Error Rate Arithmetic (${ex.label || 'Supported Cohort'}):</strong><br>
+
+                            ${text}
+
+                        </div>
+
+                    `;
+
+                }
+
+
+
+                if (dir) {
+
+                    html += `
+
+                        <h4 style="font-weight: 700; margin-bottom: 6px;">1. Disparate Impact Ratio (DIR) Step-by-Step Arithmetic</h4>
+
+                        <p style="font-size: 0.80rem; color: var(--text-secondary); margin-bottom: 6px;">Compares the lowest positive-selection rate against the highest cohort rate:</p>
+
+                        <div class="worked-calc">
+
+                            DIR = Rate(${dir.lowest_cohort}) / Rate(${dir.highest_cohort}) = ${(dir.lowest_rate * 100).toFixed(2)}% / ${(dir.highest_rate * 100).toFixed(2)}% = <strong>${dir.ratio.toFixed(3)}</strong>
+
+                        </div>
+
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Statutory Evaluation:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Satisfies US EEOC 4/5ths safe harbor rule (DIR ≥ 0.80).' : '<span class="badge badge-fail">FAIL</span> Breaches US EEOC 4/5ths rule (DIR &lt; 0.80); indicates disparate selection.'}</p>
+
+                    `;
+
+                }
+
+
+
+                if (dpd) {
+
+                    html += `
+
+                        <h4 style="font-weight: 700; margin-top: 16px; margin-bottom: 6px;">2. Demographic Parity Difference (DPD) Step-by-Step Arithmetic</h4>
+
+                        <p style="font-size: 0.80rem; color: var(--text-secondary); margin-bottom: 6px;">Measures the absolute percentage-point difference in positive prediction rates:</p>
+
+                        <div class="worked-calc">
+
+                            DPD = Rate(${dpd.highest_cohort}) - Rate(${dpd.lowest_cohort}) = ${(dpd.highest_rate * 100).toFixed(2)}% - ${(dpd.lowest_rate * 100).toFixed(2)}% = <strong>${dpd.gap.toFixed(3)}</strong> (${(dpd.gap * 100).toFixed(1)} percentage points)
+
+                        </div>
+
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Regulatory Evaluation:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within EU AI Act Article 10 safe disparity tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds EU AI Act Article 10 disparity tolerance (DPD &gt; 0.10).'}</p>
+
+                    `;
+
+                }
+
+
+
+                workedExampleContent.innerHTML = html;
+
+            }
+
+
+
+            // Render Surrogate
+
+            function renderSurrogate() {
+
+                const globalExp = currentModelData.global_explanation || {};
+
+                const feat = globalExp.feature_importances || {};
+
+                const entries = Object.entries(feat);
+
+
+
+                if (entries.length === 0) {
+
+                    surrogateContent.innerHTML = `
+
+                        <div class="scope-notice" style="margin-bottom: 12px;">
+
+                            <strong>Epistemic Scope Boundary:</strong> These demographic surrogate Shapley associations quantify linear prediction log-odds across demographic proxy indicators. They do not represent pixel-level image saliency or causal mechanisms.
+
+                        </div>
+
+                        <p style="color: var(--text-muted); font-size: 0.82rem;">No surrogate proxy associations detected or required for the selected model.</p>
+
+                    `;
+
+                    return;
+
+                }
+
+
+
+                const maxAbsVal = Math.max(...entries.map(([_, v]) => Math.abs(v)), 0.001);
+
+                let featRows = "";
+
+                entries.forEach(([k, v]) => {
+
+                    const widthPct = Math.min(100, Math.max(3, (Math.abs(v) / maxAbsVal) * 100));
+
+                    const isPositive = v >= 0;
+
+                    const barColor = isPositive ? "var(--brand-navy)" : "var(--brand-teal)";
+
+                    const signPrefix = isPositive ? "+" : "";
+
+
+
+                    featRows += `
+
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.78rem;">
+
+                            <span style="width: 150px; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${k}">${k}</span>
+
+                            <div style="flex: 1; background: var(--surface-subtle); height: 14px; border-radius: 3px; overflow: hidden; display: flex; align-items: center;">
+
+                                <div style="width: ${widthPct}%; background: ${barColor}; height: 100%; border-radius: 2px;"></div>
+
+                            </div>
+
+                            <span style="width: 60px; text-align: right; font-family: ui-monospace, monospace; font-weight: 600;">${signPrefix}${v.toFixed(3)}</span>
+
+                        </div>
+
+                    `;
+
+                });
+
+
+
+                surrogateContent.innerHTML = `
+
+                    <div class="scope-notice" style="margin-bottom: 12px;">
+
+                        <strong>Epistemic Scope Boundary:</strong> These demographic surrogate Shapley associations quantify linear prediction log-odds across demographic proxy indicators. They do not represent pixel-level image saliency or causal mechanisms.
+
+                    </div>
+
+                    <h4 style="font-weight: 700; margin-bottom: 8px;">Demographic Proxy Attribution Weights (Relative to Peak Feature)</h4>
+
+                    ${featRows}
+
+                `;
+
+            }
+
+
+
+            // ITA computation
+
+            function updateIta() {
+
+                const l = parseFloat(itaLSlider.value);
+
+                const b = parseFloat(itaBSlider.value);
+
+                itaLDisplay.textContent = l;
+
+                itaBDisplay.textContent = b;
+
+
+
+                // ITA = arctan((L - 50) / b) * (180 / pi)
+
+                let angle = 0;
+
+                if (b === 0) {
+
+                    angle = l >= 50 ? 90.0 : -90.0;
+
+                } else {
+
+                    angle = Math.atan((l - 50.0) / b) * (180.0 / Math.PI);
+
+                }
+
+                itaAngleDisplay.textContent = `${angle.toFixed(1)}°`;
+
+
+
+                // Classification
+
+                let cat = "Dark (Type VI)";
+
+                let catClass = "badge-fail";
+
+                if (angle > 55) { cat = "Very Light (Type I)"; catClass = "badge-pass"; }
+
+                else if (angle >= 41) { cat = "Light (Type II)"; catClass = "badge-pass"; }
+
+                else if (angle >= 28) { cat = "Intermediate (Type III)"; catClass = "badge-pass"; }
+
+                else if (angle >= 10) { cat = "Tan (Type IV)"; catClass = "badge-warn"; }
+
+                else if (angle > -30) { cat = "Brown (Type V)"; catClass = "badge-warn"; }
+
+
+
+                itaCatDisplay.textContent = cat;
+
+                itaCatDisplay.className = `badge ${catClass}`;
+
+
+
+                // Render dynamic calibrated skin tone swatch with tonal gradient steps
+
+                let toneSteps = "";
+
+                const fitzRef = currentModelData.fitzpatrick_reference || [];
+
+                let hexColor = "#dcb99c";
+
+                fitzRef.forEach(ref => {
+
+                    const isCurrent = ref.category.startsWith(cat.split(" ")[0]);
+
+                    if (isCurrent) hexColor = ref.tone_hex;
+
+                    toneSteps += `
+
+                        <div style="flex: 1; height: 16px; background: ${ref.tone_hex}; border: ${isCurrent ? '2px solid var(--text-primary)' : '1px solid var(--border)'}; border-radius: 2px;" title="${ref.category}"></div>
+
+                    `;
+
+                });
+
+
+
+                itaSvgPreview.innerHTML = `
+
+                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; justify-content: center;">
+
+                        <div style="height: 60px; background: ${hexColor}; border-radius: 6px; border: 1px solid var(--border-prominent); display: flex; align-items: center; justify-content: center; color: ${angle < 28 ? '#ffffff' : '#141518'}; font-weight: 700; font-size: 0.75rem;">
+
+                            ${cat.split(" (")[0]}
+
+                        </div>
+
+                        <div style="display: flex; gap: 4px; width: 100%;">
+
+                            ${toneSteps}
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }
+
+
+
+            itaLSlider.addEventListener("input", updateIta);
+
+            itaBSlider.addEventListener("input", updateIta);
+
+
+
+            // Export HTML
+
+            exportHtmlBtn.addEventListener("click", () => {
+
+                if ("{{ mode }}" === "connected_server") {
+
+                    fetch("/api/export", {
+
+                        method: "POST",
+
+                        headers: { "Content-Type": "application/json" },
+
+                        body: JSON.stringify({ model_id: currentModelKey, format: "html" })
+
+                    })
+
+                    .then(res => res.blob())
+
+                    .then(blob => {
+
+                        const url = URL.createObjectURL(blob);
+
+                        const a = document.createElement("a");
+
+                        a.href = url;
+
+                        a.download = `BiasAperture_${currentModelKey}_audit.html`;
+
+                        a.click();
+
+                        URL.revokeObjectURL(url);
+
+                    });
+
+                } else {
+
+                    // Standalone mode: export current DOM HTML
+
+                    const blob = new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+
+                    const url = URL.createObjectURL(blob);
+
+                    const a = document.createElement("a");
+
+                    a.href = url;
+
+                    a.download = `BiasAperture_${currentModelKey}_audit_studio.html`;
+
+                    a.click();
+
+                    URL.revokeObjectURL(url);
+
+                }
+
+            });
+
+
+
+            // Export PDF
+
+            exportPdfBtn.addEventListener("click", () => {
+
+                if ("{{ mode }}" === "connected_server" && {{ 'true' if has_blink else 'false' }}) {
+
+                    exportPdfBtn.textContent = "Compiling PDF...";
+
+                    exportPdfBtn.disabled = true;
+
+                    fetch("/api/export", {
+
+                        method: "POST",
+
+                        headers: { "Content-Type": "application/json" },
+
+                        body: JSON.stringify({ model_id: currentModelKey, format: "pdf" })
+
+                    })
+
+                    .then(res => {
+
+                        if (!res.ok) throw new Error("PDF compilation returned status " + res.status);
+
+                        return res.blob();
+
+                    })
+
+                    .then(blob => {
+
+                        exportPdfBtn.textContent = "Print / Save PDF";
+
+                        exportPdfBtn.disabled = false;
+
+                        const url = URL.createObjectURL(blob);
+
+                        const a = document.createElement("a");
+
+                        a.href = url;
+
+                        a.download = `BiasAperture_${currentModelKey}_audit.pdf`;
+
+                        a.click();
+
+                        URL.revokeObjectURL(url);
+
+                    })
+
+                    .catch(err => {
+
+                        exportPdfBtn.textContent = "Print / Save PDF";
+
+                        exportPdfBtn.disabled = false;
+
+                        console.warn("Headless PDF export fallback to browser print:", err);
+
+                        window.print();
+
+                    });
+
+                } else {
+
+                    window.print();
+
+                }
+
+            });
+
+
+
+            // File Dropzone handlers
+
+            fileDropzone.addEventListener("click", () => fileInput.click());
+
+            fileDropzone.addEventListener("dragover", (e) => {
+
+                e.preventDefault();
+
+                fileDropzone.classList.add("dragover");
+
+            });
+
+            fileDropzone.addEventListener("dragleave", () => fileDropzone.classList.remove("dragover"));
+
+            fileDropzone.addEventListener("drop", (e) => {
+
+                e.preventDefault();
+
+                fileDropzone.classList.remove("dragover");
+
+                if (e.dataTransfer.files.length > 0) {
+
+                    handleFileSelection(e.dataTransfer.files[0]);
+
+                }
+
+            });
+
+            fileInput.addEventListener("change", (e) => {
+
+                if (e.target.files.length > 0) {
+
+                    handleFileSelection(e.target.files[0]);
+
+                }
+
+            });
+
+
+
+            let uploadedCsvContent = null;
+
+            function handleFileSelection(file) {
+
+                document.getElementById("dropzone-prompt").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+
+                const reader = new FileReader();
+
+                reader.onload = function(e) {
+
+                    uploadedCsvContent = e.target.result;
+
+                    inspectCsvLocally(uploadedCsvContent);
+
+                };
+
+                reader.readAsText(file);
+
+            }
+
+
+
+            function inspectCsvLocally(text) {
+
+                const lines = text.trim().split("\n");
+
+                if (lines.length > 0) {
+
+                    const headers = lines[0].split(",").map(h => h.trim());
+
+                    console.log("Detected headers:", headers);
+
+                }
+
+            }
+
+
+
+            // Run Audit Button
+
+            runAuditBtn.addEventListener("click", () => {
+
+                runAuditBtn.textContent = "Auditing...";
+
+                runAuditBtn.disabled = true;
+
+
+
+                const payload = {
+
+                    protected_attr: document.getElementById("param-protected-attr").value,
+
+                    backend: document.getElementById("param-backend").value,
+
+                    bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
+
+                    model_name: "Custom Audited Model"
+
+                };
+
+
+
+                if (uploadedCsvContent) {
+
+                    payload.csv_content = uploadedCsvContent;
+
+                } else {
+
+                    payload.predictions_file = "data/processed/fairface_predictions_val.csv";
+
+                }
+
+
+
+                if ("{{ mode }}" === "connected_server") {
+
+                    fetch("/api/audit", {
+
+                        method: "POST",
+
+                        headers: { "Content-Type": "application/json" },
+
+                        body: JSON.stringify(payload)
+
+                    })
+
+                    .then(r => r.json())
+
+                    .then(data => {
+
+                        runAuditBtn.textContent = "Run Audit Pipeline";
+
+                        runAuditBtn.disabled = false;
+
+                        if (data.error) {
+
+                            alert("Audit failed: " + data.error);
+
+                            return;
+
+                        }
+
+                        presetsData["custom"] = data;
+
+                        currentModelKey = "custom";
+
+                        currentModelData = data;
+
+                        const customPill = document.getElementById("custom-pill");
+
+                        customPill.style.display = "inline-block";
+
+                        document.querySelectorAll(".preset-pill").forEach(p => p.classList.remove("active"));
+
+                        customPill.classList.add("active");
+
+                        if (data.pareto_update) {
+
+                            paretoPoints.push(data.pareto_update);
+
+                        }
+
+                        renderModelData();
+
+                    })
+
+                    .catch(err => {
+
+                        runAuditBtn.textContent = "Run Audit Pipeline";
+
+                        runAuditBtn.disabled = false;
+
+                        alert("Error running audit: " + err);
+
+                    });
+
+                } else {
+
+                    // Standalone client-side fallback
+
+                    setTimeout(() => {
+
+                        runAuditBtn.textContent = "Run Audit Pipeline";
+
+                        runAuditBtn.disabled = false;
+
+                        alert("In Standalone Zero-Python Mode, connect to 'bias-aperture ui' or 'make ui' to run full bootstrap resampling and SHAP surrogates on custom files.");
+
+                    }, 500);
+
+                }
+
+            });
+
+
+
+            // Initial render
+
+            renderModelData();
+
+        })();
+
+    </script>
+
+</body>
+
+</html>
+
