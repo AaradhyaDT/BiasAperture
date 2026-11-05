@@ -141,6 +141,40 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
+    """Configure arguments for the ui / gui subcommands."""
+    parser.add_argument(
+        "--host",
+        type=str,
+        default="127.0.0.1",
+        help="Host address for the local web cockpit (default: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--port",
+        "-p",
+        type=int,
+        default=8501,
+        help="Port for the local web cockpit server (default: 8501).",
+    )
+    parser.add_argument(
+        "--open-browser",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "Automatically open the cockpit in the default web browser (default: True)."
+        ),
+    )
+    parser.add_argument(
+        "--export-static",
+        type=Path,
+        default=None,
+        help=(
+            "Compile and write the standalone zero-Python cockpit HTML file to "
+            "the specified path and exit without starting the server."
+        ),
+    )
+
+
 def build_parser(
     config_defaults: dict[str, Any] | None = None,
 ) -> argparse.ArgumentParser:
@@ -166,6 +200,21 @@ def build_parser(
         description="Audit demographic fairness of model predictions.",
     )
     _add_audit_arguments(audit_parser)
+
+    ui_parser = subparsers.add_parser(
+        "ui",
+        help="Launch the interactive web cockpit GUI.",
+        description="Launch the interactive web cockpit GUI for visual bias auditing.",
+    )
+    _add_ui_arguments(ui_parser)
+
+    gui_parser = subparsers.add_parser(
+        "gui",
+        help="Launch the interactive web cockpit GUI (alias for 'ui').",
+        description="Launch the interactive web cockpit GUI for visual bias auditing.",
+    )
+    _add_ui_arguments(gui_parser)
+
     _add_audit_arguments(parser)
 
     if config_defaults:
