@@ -1,12 +1,12 @@
 {
   "version": 1,
   "model_id": "vitb16_gc2",
-  "model_name": "ViT-B/16 (FairFace Baseline)",
+  "model_name": "ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
   "provenance": {
     "model_id": "vitb16_gc2",
-    "model_name": "ViT-B/16 (FairFace Baseline)",
+    "model_name": "ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
     "parameters": "85.8 Million",
-    "architecture": "Vision Transformer Base (ViT-B/16, Patch size 16\u00d716)",
+    "architecture": "Vision Transformer Base (ViT-B/16, Patch size 16×16)",
     "hf_repository": "rizvandwiki/gender-classification-2",
     "checkpoint_commit": "df8baee12e3e57f12e873cb7386d34e2b02e7dc9",
     "task_name": "binary perceived gender classification",
@@ -22,12 +22,12 @@
   },
   "outputs": {
     "audit_report_val_vit_race.html": {
-      "sha256": "75dd6ec973b096fb519968acaa05cd11dbeb75391e2cf59f2d5625383aa9c601",
-      "bytes": 146857
+      "sha256": "d289bae49a8384913ac1edfc9bd7bb0339ced43ae30cb14cd083a6380e89c411",
+      "bytes": 146972
     },
     "audit_report_val_vit_race.pdf": {
-      "sha256": "ef5bdf4f93a8dcfcc0c7a4be6fb839459d9a3312633d5c42486eb08221f8ced5",
-      "bytes": 327326
+      "sha256": "73250ccbe4f5e517732d78aef3d8dd7b7c08cb8bc989e202f4e10f0f9363fd3d",
+      "bytes": 327533
     }
   },
   "records_sha256": "393b126feb9585e55ca02f5100b8054c30e325e7aeb687578bcc26384a206b61",

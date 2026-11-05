@@ -76,7 +76,7 @@ REPORT_MODELS = [
     },
     {
         "id": "vitb16_gc1",
-        "name": "ViT-B/16 gc-1 (Historical MobileNetV2 Label)",
+        "name": "ViT-B/16 gc-1 (Rizvandwiki Gender Classification)",
         "report_basename": "audit_report_val_mobilenet_race",
         "records_file": ROOT / "docs/research/records_vitb16_gc1.csv",
         "description": (
@@ -91,7 +91,7 @@ REPORT_MODELS = [
     },
     {
         "id": "vitb16_gc2",
-        "name": "ViT-B/16 (FairFace Baseline)",
+        "name": "ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
         "report_basename": "audit_report_val_vit_race",
         "records_file": ROOT / "docs/research/records_vitb16_gc2.csv",
         "description": (

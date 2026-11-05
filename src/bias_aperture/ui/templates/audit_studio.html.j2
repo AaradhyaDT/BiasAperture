@@ -2329,10 +2329,10 @@
                 statFlaggedCount.textContent = `${flaggedBreaches} / ${totalGlobal}`;
 
                 if (statFlaggedSub) {
-                    const sigCount = currentModelData.exec_summary ? currentModelData.exec_summary.flagged_significant_count : null;
-                    statFlaggedSub.textContent = (sigCount != null && sigCount > 0)
-                        ? `${sigCount} statistically significant`
-                        : "Global results exceeding tolerance";
+                    // Scope note: this card counts global (summary) metrics only.
+                    // Cohort-level significance is reported in the findings table
+                    // and verdict narrative, never as this card's denominator.
+                    statFlaggedSub.textContent = "Global results exceeding tolerance";
                 }
 
 

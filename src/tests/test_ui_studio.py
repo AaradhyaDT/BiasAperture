@@ -473,3 +473,25 @@ def test_cli_studio_subcommand_dispatch() -> None:
             port=7777,
             open_browser=False,
         )
+
+
+def test_canonical_presets_vit_metadata_provenance_consistency() -> None:
+    """ViT presets must not expose contradictory header provenance (R-015 UI).
+
+    Source of the original defect: the legacy ``vit`` metadata registry entry
+    advertised 86.6M parameters while the same preset's provenance block and
+    model description reported the retained 85.8M checkpoint. The Audit Studio
+    header renders ``metadata.parameters`` next to a ``gc-2 (85.8M)`` pill, so
+    any divergence is user-visible.
+    """
+    presets = load_canonical_presets()["presets"]
+
+    gc2 = presets["vitb16_gc2"]
+    assert gc2["metadata"]["parameters"] == gc2["provenance"]["parameters"]
+    assert gc2["metadata"]["parameters"].startswith("85.8")
+    assert gc2["provenance"]["hf_repository"].endswith("gender-classification-2")
+    assert "FairFace Baseline" not in gc2["model_name"]
+
+    gc1 = presets["vitb16_gc1"]
+    assert gc1["metadata"]["parameters"] == gc1["provenance"]["parameters"]
+    assert "Historical MobileNetV2" not in gc1["model_name"]
