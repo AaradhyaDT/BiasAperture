@@ -138,9 +138,12 @@ class ModelMetadataRegistry:
             input_shape="224 × 224 × 3",
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
-                "Vision Transformer (ViT-B/16) pre-trained on ImageNet-21k / "
-                "ImageNet-1k and fine-tuned on FairFace, evaluating self-attention "
-                "mechanisms against demographic disparity propagation."
+                "Vision Transformer (ViT-B/16, 85.8M parameters) image classifier "
+                "fine-tuned for binary perceived-gender classification "
+                "(rizvandwiki/gender-classification-2, HuggingPics-trained). The "
+                "upstream model card does not publish its demographic training "
+                "corpus; FairFace is the evaluation cohort used by this audit, "
+                "not a documented training set."
             ),
             citation=(
                 "Dosovitskiy et al., 'An Image is Worth 16x16 Words: Transformers for "

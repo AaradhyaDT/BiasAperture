@@ -41,6 +41,16 @@ logger = logging.getLogger(__name__)
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
+STUDIO_TEMPLATE_NAME = "audit_studio.html.j2"
+
+
+if not (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file():  # pragma: no cover
+    raise RuntimeError(
+        f"Audit Studio template {STUDIO_TEMPLATE_NAME!r} is missing from "
+        f"{TEMPLATES_DIR}. Restore the template before starting the studio."
+    )
+
+
 def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     """Render single-file standalone Audit Studio HTML with pre-embedded canonical data.
 
@@ -71,11 +81,7 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
         autoescape=True,
     )
 
-    template = env.get_template(
-        "audit_studio.html.j2"
-        if (TEMPLATES_DIR / "audit_studio.html.j2").exists()
-        else "cockpit.html.j2"
-    )
+    template = env.get_template(STUDIO_TEMPLATE_NAME)
 
     canonical_data = load_canonical_presets()
 
@@ -104,7 +110,7 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
         out.write_text(clean_html, encoding="utf-8")
 
         logger.info(
-            "Compiled standalone zero-Python cockpit to %s (%d bytes)",
+            "Compiled standalone zero-Python Audit Studio to %s (%d bytes)",
             out,
             len(clean_html),
         )
@@ -161,11 +167,7 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                 autoescape=True,
             )
 
-            template = env.get_template(
-                "audit_studio.html.j2"
-                if (TEMPLATES_DIR / "audit_studio.html.j2").exists()
-                else "cockpit.html.j2"
-            )
+            template = env.get_template(STUDIO_TEMPLATE_NAME)
 
             canonical_data = load_canonical_presets()
 
@@ -432,7 +434,7 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                     total_subjects=result.records_ingested,
                     backend=backend,
                     backend_status=(
-                        f"Executed via local Web Cockpit with "
+                        f"Executed via local Audit Studio with "
                         f"{result.divergence_count} backend discrepancies."
                     ),
                 )

@@ -2056,13 +2056,13 @@
 
     <!-- Embedded Lossless Pre-Computed Canonical Model Payloads -->
 
-    <script id="bias-aperture-cockpit-presets" type="application/json">
+    <script id="bias-aperture-studio-presets" type="application/json">
 
         {{ canonical_presets | tojson }}
 
     </script>
 
-    <script id="bias-aperture-cockpit-pareto" type="application/json">
+    <script id="bias-aperture-studio-pareto" type="application/json">
 
         {{ pareto_points | tojson }}
 
@@ -2082,9 +2082,9 @@
 
             // State management
 
-            const presetsData = JSON.parse(document.getElementById("bias-aperture-cockpit-presets").textContent || "{}");
+            const presetsData = JSON.parse(document.getElementById("bias-aperture-studio-presets").textContent || "{}");
 
-            let paretoPoints = JSON.parse(document.getElementById("bias-aperture-cockpit-pareto").textContent || "[]");
+            let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
 
             let currentModelKey = "{{ default_preset or 'resnet34' }}";
 
@@ -3337,7 +3337,99 @@
 
             let uploadedCsvContent = null;
 
+            let uploadedCsvFileName = null;
+
+            const REQUIRED_PREDICTION_COLUMNS = ["true_label", "predicted_label"];
+
+            function summarizeCsvInspection(fileName, headers, rowCount, axes) {
+
+                const axisLabels = axes ? [axes.race, axes.gender, axes.age].filter(Boolean) : [];
+
+                const parts = [`Loaded: ${fileName}`, `${rowCount.toLocaleString()} rows`, `${headers.length} columns`];
+
+                if (axisLabels.length) {
+
+                    parts.push(`axes: ${axisLabels.join(", ")}`);
+
+                }
+
+                const missing = REQUIRED_PREDICTION_COLUMNS.filter(col => !headers.some(h => h.toLowerCase() === col));
+
+                if (missing.length) {
+
+                    parts.push(`missing: ${missing.join(", ")}`);
+
+                }
+
+                return parts.join(" · ");
+
+            }
+
+            async function inspectUploadedCsv(text, fileName) {
+
+                const prompt = document.getElementById("dropzone-prompt");
+
+                if (/\.json$/i.test(fileName)) {
+
+                    prompt.textContent = `Loaded: ${fileName} · JSON predictions`;
+
+                    return;
+
+                }
+
+                const lines = text.trim().split(/\r?\n/);
+
+                const headers = lines.length ? lines[0].split(",").map(h => h.trim()).filter(Boolean) : [];
+
+                const rowCount = Math.max(lines.length - 1, 0);
+
+                prompt.textContent = summarizeCsvInspection(fileName, headers, rowCount, null);
+
+                // The live server resolves canonical axis column names; the
+
+                // standalone (file://) build has no server, so it stops at the
+
+                // local header/row summary above and never issues a request.
+
+                if ("{{ mode }}" !== "connected_server") {
+
+                    return;
+
+                }
+
+                try {
+
+                    const response = await fetch("/api/inspect-csv", {
+
+                        method: "POST",
+
+                        headers: { "Content-Type": "application/json" },
+
+                        body: JSON.stringify({ content: text })
+
+                    });
+
+                    if (!response.ok) {
+
+                        throw new Error(`HTTP ${response.status}`);
+
+                    }
+
+                    const info = await response.json();
+
+                    prompt.textContent = summarizeCsvInspection(fileName, info.headers || headers, info.row_count != null ? info.row_count : rowCount, info.detected_axes);
+
+                } catch (err) {
+
+                    console.warn("Server-side CSV inspection unavailable:", err);
+
+                }
+
+            }
+
             function handleFileSelection(file) {
+
+                uploadedCsvFileName = file.name;
 
                 document.getElementById("dropzone-prompt").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
@@ -3347,27 +3439,11 @@
 
                     uploadedCsvContent = e.target.result;
 
-                    inspectCsvLocally(uploadedCsvContent);
+                    inspectUploadedCsv(uploadedCsvContent, file.name);
 
                 };
 
                 reader.readAsText(file);
-
-            }
-
-
-
-            function inspectCsvLocally(text) {
-
-                const lines = text.trim().split("\n");
-
-                if (lines.length > 0) {
-
-                    const headers = lines[0].split(",").map(h => h.trim());
-
-                    console.log("Detected headers:", headers);
-
-                }
 
             }
 
@@ -3391,7 +3467,7 @@
 
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
-                    model_name: "Custom Audited Model"
+                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"
 
                 };
 
@@ -3403,7 +3479,15 @@
 
                 } else {
 
+                    // The bundled reference export holds the ResNet-34 retained
+
+                    // predictions, so the run is labelled with that model rather
+
+                    // than a generic "Custom Audited Model" placeholder.
+
                     payload.predictions_file = "data/processed/fairface_predictions_val.csv";
+
+                    document.getElementById("dropzone-prompt").textContent = "No file selected · auditing the bundled ResNet-34 reference export";
 
                 }
 

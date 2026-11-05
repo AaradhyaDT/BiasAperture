@@ -1,11 +1,12 @@
 """Unit and integration test suite for the BiasAperture Audit Studio GUI.
 
 Verifies:
-1. CLI parser argument handling for 'ui' and 'gui' subcommands.
+1. CLI parser argument handling for 'ui', 'gui', and 'studio' subcommands.
 2. Lossless serialization parity and n < 30 sample suppression invariant.
 3. Standalone zero-Python HTML compilation and R-015 offline contract.
 4. Local HTTP server endpoints (/api/status, /api/presets, /api/ita, /api/inspect-csv).
 5. Anti-slop token hygiene and calm-authority writing conformance.
+6. Dropzone inspection wiring and bundled-export labelling (issue #117).
 """
 
 from __future__ import annotations
@@ -25,13 +26,18 @@ from bias_aperture.cli import main as cli_main
 from bias_aperture.cli_parser import build_parser
 from bias_aperture.report.generator import ReportContext
 from bias_aperture.schema import MetricResult
+from bias_aperture.ui import (
+    build_standalone_cockpit_html,
+    build_standalone_studio_html,
+)
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
     serialize_report_context_for_ui,
 )
 from bias_aperture.ui.server import (
+    STUDIO_TEMPLATE_NAME,
+    TEMPLATES_DIR,
     StudioHTTPRequestHandler,
-    build_standalone_studio_html,
 )
 
 
@@ -495,3 +501,48 @@ def test_canonical_presets_vit_metadata_provenance_consistency() -> None:
     gc1 = presets["vitb16_gc1"]
     assert gc1["metadata"]["parameters"] == gc1["provenance"]["parameters"]
     assert "Historical MobileNetV2" not in gc1["model_name"]
+
+
+def test_studio_template_resolves_existing_file() -> None:
+    """The studio template must exist; no silent fallback to a dead filename."""
+    assert (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file()
+
+    # The pre-#110 fallback pointed at cockpit.html.j2, which never existed in
+    # this repository, turning a missing template into an opaque TemplateNotFound.
+    assert not (TEMPLATES_DIR / "cockpit.html.j2").exists()
+    assert "cockpit" not in STUDIO_TEMPLATE_NAME
+
+
+def test_standalone_aliases_are_equivalent() -> None:
+    """The deprecated cockpit symbol must remain a working alias."""
+    assert build_standalone_cockpit_html is build_standalone_studio_html
+
+
+def test_dropzone_inspection_and_fallback_labelling() -> None:
+    """Dropped CSVs must be inspected through the server contract (#117).
+
+    The standalone build has no server, so it must render the local header
+    summary without issuing a request. Both builds must name the bundled
+    reference export correctly instead of a generic custom-model placeholder.
+    """
+    html = build_standalone_studio_html()
+
+    # Inspection is wired to the tested endpoint rather than console.log.
+    assert "/api/inspect-csv" in html
+    assert "summarizeCsvInspection" in html
+    assert "inspectUploadedCsv" in html
+    assert 'console.log("Detected headers' not in html
+    assert "inspectCsvLocally" not in html
+
+    # Offline contract: the standalone mode short-circuits before any fetch.
+    assert 'if ("standalone" !== "connected_server")' in html
+
+    # Bundled-export fallback is named for the model that produced it.
+    assert 'model_name: "Custom Audited Model"' not in html
+    assert "FairFace ResNet-34 Multi-Task Classifier" in html
+    assert "bundled ResNet-34 reference export" in html
+
+    # Nomenclature: no legacy DOM ids or dead template references remain.
+    assert "bias-aperture-cockpit-" not in html
+    assert "bias-aperture-studio-presets" in html
+    assert "bias-aperture-studio-pareto" in html
