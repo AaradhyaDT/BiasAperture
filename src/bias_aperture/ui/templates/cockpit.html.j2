@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BiasAperture — Demographic Bias Auditing Cockpit</title>
     <meta name="description" content="Diagnostic demographic bias auditing cockpit for computer vision models.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231b365d' stroke='%230b192c' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23ffffff'/%3E%3Cpath d='M28 46 A24 24 0 0 1 72 46' stroke='%23e2e8f0' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M60 28 A24 24 0 0 1 72 46' stroke='%23d97706' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44' stroke='%231b365d' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M26 44 Q35 48 44 44 Z' fill='%23d97706'/%3E%3Cpath d='M56 44 Q65 48 74 44 Z' fill='%23d97706'/%3E%3Cpath d='M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z' fill='%231b365d'/%3E%3Cpath d='M46 61.5 L49 64.5 L54 59' stroke='%23f59e0b' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <style>
         /* ── Design Taste Tokens (Dual Editorial: Paper & Obsidian) ── */
         :root[data-theme="paper"] {
@@ -97,7 +98,15 @@
         .header-brand {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+        }
+
+        .brand-emblem-svg {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            display: inline-block;
+            vertical-align: middle;
         }
 
         .brand-monogram {
@@ -720,6 +729,23 @@
     <!-- Header & Command Bar -->
     <header class="header-bar">
         <div class="header-brand">
+            <svg class="brand-emblem-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BiasAperture Emblem">
+                <circle cx="50" cy="50" r="46" fill="var(--brand-navy)" stroke="var(--border-prominent)" stroke-width="3"/>
+                <path d="M50 4 A46 46 0 0 1 89 25 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
+                <path d="M89 25 A46 46 0 0 1 96 50 L50 50 Z" fill="#3b5e94" opacity="0.85"/>
+                <path d="M96 50 A46 46 0 0 1 73 89 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
+                <path d="M73 89 A46 46 0 0 1 27 89 L50 50 Z" fill="#1b365d" opacity="0.95"/>
+                <path d="M27 89 A46 46 0 0 1 4 50 L50 50 Z" fill="#2d4a77" opacity="0.85"/>
+                <path d="M4 50 A46 46 0 0 1 11 25 L50 50 Z" fill="#3b5e94" opacity="0.9"/>
+                <circle cx="50" cy="50" r="30" fill="var(--surface)"/>
+                <path d="M28 46 A24 24 0 0 1 72 46" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M60 28 A24 24 0 0 1 72 46" stroke="#d97706" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44" stroke="var(--brand-navy)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path d="M26 44 Q35 48 44 44 Z" fill="#d97706"/>
+                <path d="M56 44 Q65 48 74 44 Z" fill="#d97706"/>
+                <path d="M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z" fill="var(--brand-navy)"/>
+                <path d="M46 61.5 L49 64.5 L54 59" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <span class="brand-monogram">BiasAperture</span>
             <span class="badge-mode" id="runtime-mode-badge">
                 {% if mode == "connected_server" %}

@@ -141,6 +141,11 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
             f"Banned marketing superlative '{banned}' found in HTML"
         )
 
+    # Brand Emblem & Favicon Integrity
+    assert "brand-emblem-svg" in html_content
+    assert 'aria-label="BiasAperture Emblem"' in html_content
+    assert "data:image/svg+xml" in html_content
+
 
 def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
     """Test local ThreadingHTTPServer on an ephemeral port with real HTTP requests."""
