@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo_emblem.png" alt="BiasAperture Brand Emblem" width="160" />
+</p>
+
 # BiasAperture
 
 ### A Diagnostic Framework for Demographic Bias Auditing in Facial Analysis Systems
