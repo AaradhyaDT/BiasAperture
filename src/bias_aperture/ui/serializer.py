@@ -316,7 +316,12 @@ def serialize_report_context_for_ui(
 
     plain_summary: PlainLanguageSummary = prep["plain_summary"]
 
-    exec_summary = prep["exec_summary"]
+    exec_summary = dict(prep["exec_summary"])
+    exec_summary["worst_status"] = plain_summary.verdict_badge
+    if cohort_cards and not cohort_cards[0].get("insufficient_sample"):
+        exec_summary["max_deviation"] = cohort_cards[0].get("max_deviation")
+    else:
+        exec_summary["max_deviation"] = None
 
     # 5. CLI command generation
 
@@ -568,7 +573,10 @@ def load_canonical_presets(repo_root: Path | None = None) -> dict[str, Any]:
                 "dpd": dpd_val,
                 "eop": eop_val,
                 "in_target_quadrant": in_quadrant,
-                "status": serialized["exec_summary"].get("worst_status", "WARN"),
+                "status": serialized.get("narrative", {}).get(
+                    "verdict_badge",
+                    serialized.get("exec_summary", {}).get("worst_status", "WARN"),
+                ),
             }
         )
 
