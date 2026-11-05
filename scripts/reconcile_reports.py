@@ -13,6 +13,11 @@ import argparse
 import logging
 import sys
 from pathlib import Path
+import os
+
+# Self-heal invalid SSL_CERT_FILE pointing to non-existent path
+if "SSL_CERT_FILE" in os.environ and not os.path.exists(os.environ["SSL_CERT_FILE"]):
+    del os.environ["SSL_CERT_FILE"]
 
 # Ensure src is in python path
 ROOT = Path(__file__).resolve().parent.parent

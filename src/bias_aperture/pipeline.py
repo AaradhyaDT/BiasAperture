@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,8 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset: str = "fairface",
+        explainability: str = "shap",
+        gradcam_sample_size: int = 100,
     ) -> AuditResult:
         """Execute the full audit pipeline and return structured results."""
 
@@ -149,8 +152,25 @@ class AuditPipeline:
 
         # 3. Conditional Explainability
         explanations: list[ExplanationResult] = []
+        visual_explainability_paths: list[str] = []
         if explain:
-            explanations = self._run_explainability(metrics, records)
+            if explainability == "gradcam":
+                from bias_aperture.explainability.gradcam import GradCamExplainer
+
+                gradcam_explainer = GradCamExplainer(
+                    model=getattr(self, "_model", None),
+                    sample_size=gradcam_sample_size,
+                    output_dir=Path("report/visual_explainability") / model_name,
+                )
+                explanations = gradcam_explainer.run(
+                    records=records,
+                    predictions=metrics,
+                )
+                visual_explainability_paths = [
+                    str(p) for p in getattr(gradcam_explainer, "generated_paths", [])
+                ]
+            else:
+                explanations = self._run_explainability(metrics, records)
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
         # 4. Report Generation
@@ -179,6 +199,7 @@ class AuditPipeline:
                 model_description=model_description,
                 report_format=report_format,
                 dataset_limitations=result.label_limitations,
+                visual_explainability_paths=visual_explainability_paths,
             )
 
         return AuditResult(
@@ -244,6 +265,7 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
+        visual_explainability_paths: Sequence[str] = (),
     ) -> Path:
         """Compile and save compliance reports in HTML, PDF, or both formats."""
         logger.info("Compiling offline compliance report to: %s...", output_report)
@@ -258,6 +280,7 @@ class AuditPipeline:
             "backend": backend,
             "backend_status": backend_status,
             "dataset_limitations": dataset_limitations,
+            "visual_explainability_paths": visual_explainability_paths,
         }
         truth, predictions = encode_binary_labels(
             [record.true_label for record in records],

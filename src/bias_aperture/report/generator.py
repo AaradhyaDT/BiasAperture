@@ -83,6 +83,7 @@ class ReportContext:
     subgroup_support: dict[str, dict[str, int]] = field(default_factory=dict)
     provenance: dict[str, Any] = field(default_factory=dict)
     cohort_counts: dict[str, dict[str, int]] = field(default_factory=dict)
+    visual_explainability_paths: Sequence[str] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         if not self.attributions and self.explanations:
@@ -200,6 +201,7 @@ class HTMLReportGenerator:
 
         return {
             "context": context,
+            "visual_explainability_paths": context.visual_explainability_paths,
             "summary_metrics": summary_metrics,
             "subgroup_matrix": valid_groups,
             "insufficient_groups": insufficient_groups,

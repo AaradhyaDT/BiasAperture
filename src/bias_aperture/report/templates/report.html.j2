@@ -505,6 +505,25 @@
         </div>
         {% endif %}
 
+        {# --------------------------------------------------------------
+           Grad‑CAM visual explanation gallery
+           Show only when Grad‑CAM was requested and PNGs were generated
+           -------------------------------------------------------------- #}
+        {% if visual_explainability_paths %}
+        <section class="section-card">
+            <h2>Visual Explainability (Grad‑CAM)</h2>
+            <p>Grad‑CAM heat‑maps for a sampled subset of images, illustrating which regions most influenced the model’s predictions.</p>
+            <div class="reader-visual">
+                {% for img_path in visual_explainability_paths %}
+                    <figure style="margin:0.8rem 0;">
+                        <img src="{{ img_path }}" alt="Grad‑CAM heat‑map" style="max-width:100%; height:auto; border:1px solid var(--border-color);">
+                        <figcaption>Image {{ loop.index }}</figcaption>
+                    </figure>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         <!-- Governance Documentation & Intended Use -->
         <div class="section-card section-governance">
             <h2>{% if has_attributions %}4{% else %}3{% endif %}. Governance Documentation &amp; Intended Use</h2>

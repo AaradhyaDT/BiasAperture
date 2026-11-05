@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             model_description=getattr(args, "model_description", None),
             report_format=getattr(args, "format", None),
             dataset=getattr(args, "dataset", "fairface"),
+            explainability=getattr(args, "explainability", "shap"),
+            gradcam_sample_size=getattr(args, "gradcam_sample_size", 100),
         )
     except (ValueError, RuntimeError) as exc:
         logger.error("Audit failed: %s", exc)

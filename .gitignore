@@ -303,3 +303,4 @@ tmp/
 /report/*.pdf
 /report/*.pdf.provenance.json
 
+report/visual_explainability/*.png
