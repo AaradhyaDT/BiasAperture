@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bias_aperture"
-version = "0.1.0"
+version = "1.0.0"
 description = "A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems"
 readme = "README.md"
 requires-python = ">=3.11"
