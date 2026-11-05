@@ -1,7 +1,7 @@
 @echo off
 setlocal
 REM ============================================================================
-REM BiasAperture Interactive Web Cockpit Launcher (Windows)
+REM BiasAperture Interactive Audit Studio Launcher (Windows)
 REM Zero-friction double-click launcher for non-technical reviewers and engineers.
 REM Automatically resolves Python/uv; falls back cleanly to standalone browser mode.
 REM ============================================================================
@@ -14,7 +14,7 @@ if exist ".venv\Scripts\python.exe" (
 ) else (
     where uv >nul 2>nul
     if %ERRORLEVEL% equ 0 (
-        echo [BiasAperture] Launching interactive cockpit server via uv...
+        echo [BiasAperture] Launching interactive Audit Studio server via uv...
         uv run --extra dev python -m bias_aperture.cli ui %*
         goto done
     )
@@ -25,7 +25,7 @@ if exist ".venv\Scripts\python.exe" (
 )
 
 if defined PYTHON_EXE (
-    echo [BiasAperture] Starting local web cockpit server on http://127.0.0.1:8501...
+    echo [BiasAperture] Starting local Audit Studio server on http://127.0.0.1:8501...
     set "PYTHONPATH=src;%PYTHONPATH%"
     "%PYTHON_EXE%" -m bias_aperture.cli ui %*
     goto done
@@ -33,15 +33,15 @@ if defined PYTHON_EXE (
 
 REM ── Zero-Python Fallback ──
 echo [BiasAperture] Python was not detected on this system.
-echo [BiasAperture] Opening standalone zero-Python cockpit in your default web browser...
+echo [BiasAperture] Opening standalone zero-Python Audit Studio in your default web browser...
 
-if not exist "BiasAperture_Cockpit.html" (
-    echo [Error] BiasAperture_Cockpit.html not found in current directory.
+if not exist "BiasAperture_Audit_Studio.html" (
+    echo [Error] BiasAperture_Audit_Studio.html not found in current directory.
     pause
     exit /b 1
 )
 
-start "" "%~dp0BiasAperture_Cockpit.html"
+start "" "%~dp0BiasAperture_Audit_Studio.html"
 
 :done
 exit /b %ERRORLEVEL%

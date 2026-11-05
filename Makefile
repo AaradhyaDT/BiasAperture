@@ -27,8 +27,8 @@ help:
 	@echo "  make pdf           Export HTML compliance report to A4 PDF"
 	@echo "  make reconcile     Self-heal and regenerate all HTML reports and companion PDFs"
 	@echo "  make check-reports Audit reports against offline contract and consistency"
-	@echo "  make ui            Launch interactive web cockpit GUI"
-	@echo "  make ui-static     Build standalone zero-Python BiasAperture_Cockpit.html"
+	@echo "  make ui            Launch interactive Audit Studio GUI"
+	@echo "  make ui-static     Build standalone zero-Python BiasAperture_Audit_Studio.html"
 	@echo "  make sync          Synchronize across remotes (compulsory: origin, duo; optional: org)"
 	@echo "  make install       Install project and development dependencies via uv"
 	@echo "  make clean         Remove bytecode, pytest, and ruff cache artifacts"
@@ -71,7 +71,7 @@ ui:
 	uv run --extra dev python -m bias_aperture.cli ui
 
 ui-static:
-	uv run --extra dev python -m bias_aperture.cli ui --export-static BiasAperture_Cockpit.html
+	uv run --extra dev python -m bias_aperture.cli ui --export-static BiasAperture_Audit_Studio.html
 
 sync:
 	$(SYNC_RUNNER) $(ARGS)

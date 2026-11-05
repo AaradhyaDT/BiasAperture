@@ -74,7 +74,7 @@ uv run --extra dev python -m bias_aperture.cli ui %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_ui_static
-uv run --extra dev python -m bias_aperture.cli ui --export-static BiasAperture_Cockpit.html %1 %2 %3 %4 %5 %6 %7 %8 %9
+uv run --extra dev python -m bias_aperture.cli ui --export-static BiasAperture_Audit_Studio.html %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_sync
@@ -103,8 +103,8 @@ echo   make audit         Run CLI audit pipeline on sample predictions
 echo   make pdf           Export HTML compliance report to A4 PDF
 echo   make reconcile     Self-heal and regenerate all HTML reports and companion PDFs
 echo   make check-reports Audit reports against offline contract and consistency
-echo   make ui            Launch interactive web cockpit GUI
-echo   make ui-static     Build standalone zero-Python BiasAperture_Cockpit.html
+echo   make ui            Launch interactive Audit Studio GUI
+echo   make ui-static     Build standalone zero-Python BiasAperture_Audit_Studio.html
 echo   make sync          Synchronize across remotes [compulsory: origin, duo; optional: org]
 echo   make install       Install project and development dependencies via uv
 echo   make clean         Remove bytecode, pytest, and ruff cache artifacts

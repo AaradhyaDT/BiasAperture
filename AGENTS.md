@@ -85,6 +85,7 @@ BiasAperture/
   - `feat/ui-ux-report`: UI/UX & Jinja2 design iterations (fully absorbed into `main`).
   - `feat/wp4-engine`: WP4 — Fairness backends & statistical testing (fully absorbed into `main`).
   - `feat/wp5-integration`: WP5 — Orchestration & mock-to-real integration (fully absorbed into `main`).
+  - `feat/audit-studio`: Phase 2 — Dual-runtime interactive Audit Studio, zero-Python engine & worked arithmetic (fully absorbed into `main`).
   - `update-literature-review`: PR #1 matrix & literature expansion (merged into `main`).
     _(Note: These branches are intentionally preserved as milestone snapshots across remotes; new work should branch from or target `main` directly)._
 
