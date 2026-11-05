@@ -1770,9 +1770,9 @@
 
                         <span class="stat-label">Flagged Disparities</span>
 
-                        <span class="stat-value" id="stat-flagged-count">3 / 4</span>
+                        <span class="stat-value" id="stat-flagged-count">— / 4</span>
 
-                        <span class="stat-sub">Statistically significant</span>
+                        <span class="stat-sub" id="stat-flagged-sub">Global results exceeding tolerance</span>
 
                     </div>
 
@@ -1780,9 +1780,9 @@
 
                         <span class="stat-label">Most Disparate Group</span>
 
-                        <span class="stat-value" id="stat-worst-group">Black</span>
+                        <span class="stat-value" id="stat-worst-group">—</span>
 
-                        <span class="stat-sub" id="stat-worst-deviation">Max gap: 24.3%</span>
+                        <span class="stat-sub" id="stat-worst-deviation">Max gap: —</span>
 
                     </div>
 
@@ -1790,19 +1790,19 @@
 
                         <span class="stat-label">Worst Headline Metric</span>
 
-                        <span class="stat-value" id="stat-worst-metric">DIR = 0.64</span>
+                        <span class="stat-value" id="stat-worst-metric">—</span>
 
-                        <span class="stat-sub">EEOC 4/5ths breached</span>
+                        <span class="stat-sub" id="stat-worst-sub">Tolerance threshold</span>
 
                     </div>
 
                     <div class="stat-card">
 
-                        <span class="stat-label">Sample Guard (n < 30)</span>
+                        <span class="stat-label">Sample Guard (n &lt; 30)</span>
 
                         <span class="stat-value" id="stat-guard-count">0</span>
 
-                        <span class="stat-sub">All cohorts powered</span>
+                        <span class="stat-sub" id="stat-guard-sub">All cohorts powered</span>
 
                     </div>
 
@@ -2114,13 +2114,19 @@
 
             const statFlaggedCount = document.getElementById("stat-flagged-count");
 
+            const statFlaggedSub = document.getElementById("stat-flagged-sub");
+
             const statWorstGroup = document.getElementById("stat-worst-group");
 
             const statWorstDeviation = document.getElementById("stat-worst-deviation");
 
             const statWorstMetric = document.getElementById("stat-worst-metric");
 
+            const statWorstSub = document.getElementById("stat-worst-sub");
+
             const statGuardCount = document.getElementById("stat-guard-count");
+
+            const statGuardSub = document.getElementById("stat-guard-sub");
 
             const gaugeContainer = document.getElementById("gauge-container");
 
@@ -2292,13 +2298,17 @@
 
                 const subjects = currentModelData.total_subjects ? currentModelData.total_subjects.toLocaleString() : "10,954";
 
-                modelDisplayMeta.textContent = `Architecture: ${arch} (${params}) | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
+                const metaParam = params ? ` • ${params}` : "";
+
+                modelDisplayMeta.textContent = `Architecture: ${arch}${metaParam} | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
 
 
 
                 // 2. Verdict & Stats
 
-                const worstStatus = currentModelData.exec_summary.worst_status || "WARN";
+                const worstStatus = (currentModelData.narrative && currentModelData.narrative.verdict_badge) ||
+                                    (currentModelData.exec_summary && currentModelData.exec_summary.worst_status) ||
+                                    "WARN";
 
                 overallVerdictBadge.className = `badge badge-${worstStatus.toLowerCase()}`;
 
@@ -2306,23 +2316,82 @@
 
 
 
-                statFlaggedCount.textContent = `${currentModelData.exec_summary.flagged_count || 0} / 4`;
+                const flaggedBreaches = (currentModelData.reader_findings && currentModelData.reader_findings.global_breach_count != null)
+                    ? currentModelData.reader_findings.global_breach_count
+                    : (currentModelData.exec_summary && currentModelData.exec_summary.flagged_breach_count != null
+                        ? currentModelData.exec_summary.flagged_breach_count
+                        : 0);
 
-                statWorstGroup.textContent = currentModelData.exec_summary.worst_group || "None";
+                const totalGlobal = (currentModelData.reader_findings && currentModelData.reader_findings.global_complete_count != null)
+                    ? currentModelData.reader_findings.global_complete_count
+                    : 4;
 
-                const maxDev = currentModelData.exec_summary.max_deviation;
+                statFlaggedCount.textContent = `${flaggedBreaches} / ${totalGlobal}`;
+
+                if (statFlaggedSub) {
+                    const sigCount = currentModelData.exec_summary ? currentModelData.exec_summary.flagged_significant_count : null;
+                    statFlaggedSub.textContent = (sigCount != null && sigCount > 0)
+                        ? `${sigCount} statistically significant`
+                        : "Global results exceeding tolerance";
+                }
+
+
+
+                const worstGroup = (currentModelData.exec_summary && (currentModelData.exec_summary.worst_group_label || currentModelData.exec_summary.worst_group)) || "None";
+
+                statWorstGroup.textContent = worstGroup;
+
+
+
+                let maxDev = currentModelData.exec_summary ? currentModelData.exec_summary.max_deviation : null;
+
+                if (maxDev == null && currentModelData.cohort_cards && currentModelData.cohort_cards.length > 0 && !currentModelData.cohort_cards[0].insufficient_sample) {
+                    maxDev = currentModelData.cohort_cards[0].max_deviation;
+                }
 
                 statWorstDeviation.textContent = maxDev != null ? `Max gap: ${(maxDev * 100).toFixed(1)}%` : "Within limits";
 
 
 
-                const worstMetric = currentModelData.exec_summary.worst_metric;
+                const worstMetricLabel = currentModelData.exec_summary
+                    ? (currentModelData.exec_summary.worst_metric_label || (currentModelData.exec_summary.worst_metric && currentModelData.exec_summary.worst_metric.label))
+                    : null;
 
-                statWorstMetric.textContent = worstMetric ? `${worstMetric.label} = ${worstMetric.value != null ? worstMetric.value.toFixed(2) : 'N/A'}` : "None";
+                const worstMetricVal = currentModelData.exec_summary
+                    ? (currentModelData.exec_summary.worst_metric_value != null
+                        ? currentModelData.exec_summary.worst_metric_value
+                        : (currentModelData.exec_summary.worst_metric ? currentModelData.exec_summary.worst_metric.value : null))
+                    : null;
+
+                statWorstMetric.textContent = worstMetricLabel ? `${worstMetricLabel} = ${worstMetricVal != null ? worstMetricVal.toFixed(2) : 'N/A'}` : "None";
 
 
 
-                statGuardCount.textContent = String(currentModelData.exec_summary.suppressed_count || 0);
+                if (statWorstSub) {
+                    if (!worstMetricLabel) {
+                        statWorstSub.textContent = "Within tolerance";
+                    } else if (worstMetricLabel === "DIR") {
+                        statWorstSub.textContent = "EEOC 4/5ths breached (DIR < 0.80)";
+                    } else {
+                        statWorstSub.textContent = `Tolerance threshold exceeded (${worstMetricLabel} > 0.10)`;
+                    }
+                }
+
+
+
+                const suppressedCount = currentModelData.exec_summary
+                    ? (currentModelData.exec_summary.insufficient_count != null
+                        ? currentModelData.exec_summary.insufficient_count
+                        : (currentModelData.exec_summary.suppressed_count || 0))
+                    : 0;
+
+                statGuardCount.textContent = String(suppressedCount);
+
+                if (statGuardSub) {
+                    statGuardSub.textContent = suppressedCount === 0
+                        ? "All cohorts powered (n ≥ 30)"
+                        : `${suppressedCount} cohort${suppressedCount > 1 ? 's' : ''} suppressed (n < 30)`;
+                }
 
 
 
@@ -2428,7 +2497,7 @@
 
                             <div>
 
-                                <span class="gauge-title">${card.title} (${card.label})</span>
+                                <span class="gauge-title">${card.title}</span>
 
                                 <div class="gauge-question">${card.plain_question}</div>
 
@@ -2514,7 +2583,7 @@
 
                         statusBadge = '<span class="badge badge-guard">n &lt; 30</span>';
 
-                    } else if (cohort.max_deviation > 0.15 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+                    } else if (cohort.max_deviation > 0.10 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
 
                         statusBadge = '<span class="badge badge-fail">FAIL</span>';
 

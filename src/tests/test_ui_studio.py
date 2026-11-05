@@ -247,3 +247,88 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_serializer_contract_parity_with_ui() -> None:
+    """Verify serialized payloads adhere strictly to UI hydration contracts (#112).
+
+    Guarantees:
+    1. executive_summary contains worst_status, worst_group_label,
+       worst_metric_label/value, insufficient_count, and max_deviation.
+    2. reader_findings contains global_breach_count and global_complete_count.
+    3. pareto_points status reflects authentic narrative verdict_badge.
+    4. SigLIP benchmark exhibits FAIL verdict and 4/4 global breaches.
+    """
+    data = load_canonical_presets()
+    presets = data["presets"]
+    pareto_points = data["pareto_points"]
+
+    pareto_status_by_id = {pt["model_id"]: pt["status"] for pt in pareto_points}
+
+    for model_id, preset in presets.items():
+        # 1. Narrative and Verdict
+        narrative = preset.get("narrative", {})
+        verdict = narrative.get("verdict_badge")
+        assert verdict in {"PASS", "WARN", "FAIL"}, (
+            f"Invalid verdict for {model_id}: {verdict}"
+        )
+
+        # 2. Executive Summary Keys
+        exec_sum = preset.get("exec_summary", {})
+        assert "worst_status" in exec_sum, (
+            f"worst_status missing in exec_summary for {model_id}"
+        )
+        assert exec_sum["worst_status"] == verdict
+        assert "worst_group_label" in exec_sum, (
+            f"worst_group_label missing for {model_id}"
+        )
+        assert isinstance(exec_sum["worst_group_label"], str)
+        assert "worst_metric_label" in exec_sum, (
+            f"worst_metric_label missing for {model_id}"
+        )
+        assert "worst_metric_value" in exec_sum, (
+            f"worst_metric_value missing for {model_id}"
+        )
+        assert "insufficient_count" in exec_sum, (
+            f"insufficient_count missing for {model_id}"
+        )
+        assert isinstance(exec_sum["insufficient_count"], int)
+        assert "max_deviation" in exec_sum, f"max_deviation missing for {model_id}"
+
+        # 3. Reader Findings Keys
+        reader_findings = preset.get("reader_findings", {})
+        assert "global_breach_count" in reader_findings
+        assert "global_complete_count" in reader_findings
+        assert reader_findings["global_complete_count"] == 4
+
+        # 4. Pareto Point Status Integrity
+        assert model_id in pareto_status_by_id
+        actual_status = pareto_status_by_id[model_id]
+        assert actual_status == verdict, (
+            f"Pareto status mismatch for {model_id}: {actual_status} != {verdict}"
+        )
+
+        # 5. Headline Card Titles (no duplicated acronyms)
+        for card in preset.get("headline_cards", []):
+            title = card.get("title", "")
+            label = card.get("label", "")
+            # Ensure no double acronym like (DPD) (DPD)
+            assert f"({label}) ({label})" not in title
+
+    # SigLIP Ground Truth Verification
+    siglip = presets["siglip"]
+    assert siglip["narrative"]["verdict_badge"] == "FAIL"
+    assert siglip["exec_summary"]["worst_status"] == "FAIL"
+    assert siglip["reader_findings"]["global_breach_count"] == 4
+    assert siglip["exec_summary"]["worst_group_label"] == "Middle Eastern"
+    assert siglip["exec_summary"]["worst_metric_label"] == "DPD"
+    assert siglip["exec_summary"]["insufficient_count"] == 0
+
+
+def test_cli_import_smoke() -> None:
+    """Smoke test ensuring bias_aperture.cli imports without syntax or export errors."""
+    import bias_aperture.cli as cli_module
+
+    assert hasattr(cli_module, "main")
+    assert hasattr(cli_module, "build_parser")
+    assert callable(cli_module.main)
