@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(clean_argv)
 
     # Route to GUI Audit Studio server or static export if ui/gui subcommand requested
-    if getattr(args, "subcommand", None) in ("ui", "gui"):
+    if getattr(args, "subcommand", None) in ("ui", "gui", "studio"):
         from bias_aperture.ui.server import (
             build_standalone_studio_html,
             run_ui_server,

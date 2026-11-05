@@ -1,0 +1,29 @@
+# BiasAperture Graphify Ignore Rules
+# Exclude scratch, ephemeral logs, raw data transcripts, and LaTeX compilation artifacts
+
+dev-logs/
+dev-logs/*
+scratch/
+scratch/*
+vendor/
+vendor/*
+.venv/
+.venv/*
+__pycache__/
+*.pyc
+*.pyo
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+report/*.bbl
+report/*.blg
+
+# Raw JSON data caches
+data/*.cache.json
+data/*.raw.json

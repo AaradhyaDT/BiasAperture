@@ -220,6 +220,15 @@ def build_parser(
     )
     _add_ui_arguments(gui_parser)
 
+    studio_parser = subparsers.add_parser(
+        "studio",
+        help="Launch the interactive web Audit Studio GUI (alias for 'ui').",
+        description=(
+            "Launch the interactive web Audit Studio GUI for visual bias auditing."
+        ),
+    )
+    _add_ui_arguments(studio_parser)
+
     _add_audit_arguments(parser)
 
     if config_defaults:

@@ -13,10 +13,15 @@ from __future__ import annotations
 import json
 import re
 import threading
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
+import pytest
+
+from bias_aperture.cli import main as cli_main
 from bias_aperture.cli_parser import build_parser
 from bias_aperture.report.generator import ReportContext
 from bias_aperture.schema import MetricResult
@@ -50,6 +55,15 @@ def test_cli_ui_parser_flags() -> None:
     assert args_gui.subcommand == "gui"
     assert args_gui.port == 8888
     assert args_gui.export_static == Path("test_studio.html")
+
+    # studio subcommand
+    args_studio = parser.parse_args(
+        ["studio", "--host", "127.0.0.1", "-p", "7777", "--no-open-browser"]
+    )
+    assert args_studio.subcommand == "studio"
+    assert args_studio.host == "127.0.0.1"
+    assert args_studio.port == 7777
+    assert args_studio.open_browser is False
 
 
 def test_serializer_load_canonical_presets() -> None:
@@ -332,3 +346,130 @@ def test_cli_import_smoke() -> None:
     assert hasattr(cli_module, "main")
     assert hasattr(cli_module, "build_parser")
     assert callable(cli_module.main)
+
+
+def test_server_error_handling_boundaries() -> None:
+    """Verify HTTP error codes and JSON error messages for invalid requests."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    base_url = f"http://127.0.0.1:{port}"
+
+    try:
+        # 1. 404 on unknown GET endpoint
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(f"{base_url}/nonexistent")
+        assert exc_info.value.code == 404
+
+        # 2. 404 on unknown POST endpoint
+        req_unknown = urllib.request.Request(
+            f"{base_url}/api/unknown_post",
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_unknown)
+        assert exc_info.value.code == 404
+
+        # 3. 400 on malformed JSON payload in POST
+        req_malformed = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=b"INVALID_NON_JSON",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_malformed)
+        assert exc_info.value.code == 400
+        data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "Invalid JSON" in data["error"]
+
+        # 4. 400 on POST /api/inspect-csv without file_path or content
+        req_missing = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=json.dumps({}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_missing)
+        assert exc_info.value.code == 400
+        data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "Either 'file_path' or 'content'" in data["error"]
+
+        # 5. 400 on POST /api/ita without rgb or l_star/b_star
+        req_ita_empty = urllib.request.Request(
+            f"{base_url}/api/ita",
+            data=json.dumps({}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_ita_empty)
+        assert exc_info.value.code == 400
+        data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "Provide either 'rgb'" in data["error"]
+
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_server_export_endpoint() -> None:
+    """Verify POST /api/export endpoint returns standalone HTML report."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    base_url = f"http://127.0.0.1:{port}"
+
+    try:
+        # Export valid preset (resnet34) as HTML
+        req = urllib.request.Request(
+            f"{base_url}/api/export",
+            data=json.dumps({"model_id": "resnet34", "format": "html"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            assert response.status == 200
+            assert "text/html" in response.headers.get("Content-Type", "")
+            body = response.read().decode("utf-8")
+            assert "BiasAperture" in body
+
+        # Error on unknown preset
+        req_bad = urllib.request.Request(
+            f"{base_url}/api/export",
+            data=json.dumps({"model_id": "nonexistent_model", "format": "html"}).encode(
+                "utf-8"
+            ),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_bad, timeout=10)
+        assert exc_info.value.code == 400
+        data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "Unknown preset model ID" in data["error"]
+
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_cli_studio_subcommand_dispatch() -> None:
+    """Verify the 'studio' subcommand in cli.py dispatches to run_ui_server."""
+    with patch("bias_aperture.ui.server.run_ui_server", return_value=0) as mock_run:
+        exit_code = cli_main(
+            ["studio", "--host", "127.0.0.1", "-p", "7777", "--no-open-browser"]
+        )
+        assert exit_code == 0
+        mock_run.assert_called_once_with(
+            host="127.0.0.1",
+            port=7777,
+            open_browser=False,
+        )
