@@ -2010,7 +2010,7 @@
 
                     <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
 
-                    <button class="tab-btn" data-tab="tab-ita">ITA Skin-Tone Colorimetry & Heatmap</button>
+                    <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
                 </div>
 
@@ -2041,45 +2041,7 @@
 
 
                 <div class="tab-content" id="tab-ita">
-
-                    <div class="worked-box">
-
-                        <p style="margin-bottom: 8px;">
-
-                            <strong>Individual Typology Angle (ITA):</strong> Continuous skin-tone colorimetry defined as ITA° = arctan((L* - 50)/b*) × (180/π).
-
-                        </p>
-
-                        <div style="display: flex; gap: 20px; align-items: flex-start; margin-top: 10px;">
-
-                            <div style="flex: 1;">
-
-                                <label class="form-label">Luminance (L*): <span id="ita-l-display">60</span></label>
-
-                                <input type="range" class="form-control" id="ita-l-slider" min="10" max="90" value="60">
-
-                                <label class="form-label" style="margin-top: 8px;">Chrominance (b*): <span id="ita-b-display">18</span></label>
-
-                                <input type="range" class="form-control" id="ita-b-slider" min="-10" max="40" value="18">
-
-                                <div style="margin-top: 12px; font-size: 0.82rem;">
-
-                                    Calculated Angle: <strong id="ita-angle-display">29.1°</strong> | Category: <span class="badge badge-pass" id="ita-cat-display">Intermediate (Type III)</span>
-
-                                </div>
-
-                            </div>
-
-                            <div id="ita-svg-preview" style="width: 140px; height: 140px; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--surface);">
-
-                                <!-- Heatmap SVG -->
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
+                    <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
                 </div>
 
             </section>
@@ -2202,21 +2164,7 @@
 
 
 
-            // ITA elements
 
-            const itaLSlider = document.getElementById("ita-l-slider");
-
-            const itaBSlider = document.getElementById("ita-b-slider");
-
-            const itaLDisplay = document.getElementById("ita-l-display");
-
-            const itaBDisplay = document.getElementById("ita-b-display");
-
-            const itaAngleDisplay = document.getElementById("ita-angle-display");
-
-            const itaCatDisplay = document.getElementById("ita-cat-display");
-
-            const itaSvgPreview = document.getElementById("ita-svg-preview");
 
 
 
@@ -2461,7 +2409,7 @@
 
                 renderSurrogate();
 
-                updateIta();
+                renderSkinToneEvidence();
 
             }
 
@@ -3105,115 +3053,35 @@
 
 
 
-            // ITA computation
-
-            function updateIta() {
-
-                const l = parseFloat(itaLSlider.value);
-
-                const b = parseFloat(itaBSlider.value);
-
-                itaLDisplay.textContent = l;
-
-                itaBDisplay.textContent = b;
-
-
-
-                // ITA = arctan((L - 50) / b) * (180 / pi)
-
-                let angle = 0;
-
-                if (b === 0) {
-
-                    angle = l >= 50 ? 90.0 : -90.0;
-
-                } else {
-
-                    angle = Math.atan((l - 50.0) / b) * (180.0 / Math.PI);
-
+            function renderSkinToneEvidence() {
+                const panel = document.getElementById("skin-tone-evidence");
+                panel.replaceChildren();
+                const evidence = currentModelData.skin_tone_evidence || [];
+                function paragraph(text, parent = panel) {
+                    const p = document.createElement("p");
+                    p.textContent = text;
+                    parent.appendChild(p);
                 }
-
-                itaAngleDisplay.textContent = `${angle.toFixed(1)}°`;
-
-
-
-                // Classification
-
-                let cat = "Dark (Type VI)";
-
-                let catClass = "badge-fail";
-
-                if (angle > 55) { cat = "Very Light (Type I)"; catClass = "badge-pass"; }
-
-                else if (angle >= 41) { cat = "Light (Type II)"; catClass = "badge-pass"; }
-
-                else if (angle >= 28) { cat = "Intermediate (Type III)"; catClass = "badge-pass"; }
-
-                else if (angle >= 10) { cat = "Tan (Type IV)"; catClass = "badge-warn"; }
-
-                else if (angle > -30) { cat = "Brown (Type V)"; catClass = "badge-warn"; }
-
-
-
-                itaCatDisplay.textContent = cat;
-
-                itaCatDisplay.className = `badge ${catClass}`;
-
-
-
-                // Render dynamic calibrated skin tone swatch with tonal gradient steps
-
-                let toneSteps = "";
-
-                const fitzRef = currentModelData.fitzpatrick_reference || [];
-
-                let hexColor = "#dcb99c";
-
-                fitzRef.forEach(ref => {
-
-                    const isCurrent = ref.category.startsWith(cat.split(" ")[0]);
-
-                    if (isCurrent) hexColor = ref.tone_hex;
-
-                    toneSteps += `
-
-                        <div style="flex: 1; height: 16px; background: ${ref.tone_hex}; border: ${isCurrent ? '2px solid var(--text-primary)' : '1px solid var(--border)'}; border-radius: 2px;" title="${ref.category}"></div>
-
-                    `;
-
+                if (!evidence.length) {
+                    paragraph("Skin-tone measurements are unavailable for this audit.");
+                    paragraph("This report contains prediction-based demographic findings and attribution, without recorded image-derived skin-tone measurements.");
+                    return;
+                }
+                paragraph("Recorded ITA estimates from this report. These describe color measurements; they are not fairness verdicts or Fitzpatrick phototypes.");
+                evidence.forEach(item => {
+                    const article = document.createElement("article");
+                    article.style.cssText = "padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere;";
+                    const title = document.createElement("h3");
+                    title.textContent = `ITA estimate: ${item.ita_value}°`;
+                    article.appendChild(title);
+                    paragraph(`Group: ${item.subgroup || "Unspecified"} · Metric: ${item.metric || "Unspecified"}`, article);
+                    if (item.category) paragraph(`Recorded category: ${item.category.replace(/\s*\(Type [IVX]+\)/g, "")}`, article);
+                    paragraph(`Source: ${item.source || "Not recorded"}. Measurement method: ${item.measurement_method || "Not recorded"}.`, article);
+                    paragraph("The report does not establish that a validated skin region was measured.", article);
+                    if (item.details) paragraph(item.details, article);
+                    panel.appendChild(article);
                 });
-
-
-
-                itaSvgPreview.innerHTML = `
-
-                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; justify-content: center;">
-
-                        <div style="height: 60px; background: ${hexColor}; border-radius: 6px; border: 1px solid var(--border-prominent); display: flex; align-items: center; justify-content: center; color: ${angle < 28 ? '#ffffff' : '#141518'}; font-weight: 700; font-size: 0.75rem;">
-
-                            ${cat.split(" (")[0]}
-
-                        </div>
-
-                        <div style="display: flex; gap: 4px; width: 100%;">
-
-                            ${toneSteps}
-
-                        </div>
-
-                    </div>
-
-                `;
-
             }
-
-
-
-            itaLSlider.addEventListener("input", updateIta);
-
-            itaBSlider.addEventListener("input", updateIta);
-
-
 
             // Export HTML
 

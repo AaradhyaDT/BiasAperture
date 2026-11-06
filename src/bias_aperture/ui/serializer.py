@@ -420,6 +420,19 @@ def serialize_report_context_for_ui(
         "cohort_cards": cohort_cards,
         "worked_example": worked_ex if worked_ex else None,
         "global_explanation": global_exp,
+        "skin_tone_evidence": [
+            {
+                "ita_value": explanation.ita_value,
+                "category": explanation.ita_category,
+                "subgroup": explanation.subgroup,
+                "metric": explanation.metric_name,
+                "details": explanation.details,
+                "measurement_method": None,
+                "source": None,
+            }
+            for explanation in (context.explanations or context.attributions)
+            if explanation.ita_value is not None
+        ],
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
         "cli_command": cli_command,
     }

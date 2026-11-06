@@ -25,6 +25,7 @@ import pytest
 
 from bias_aperture.cli import main as cli_main
 from bias_aperture.cli_parser import build_parser
+from bias_aperture.explainability import ExplanationResult
 from bias_aperture.report.generator import ReportContext
 from bias_aperture.schema import MetricResult
 from bias_aperture.ui import (
@@ -560,6 +561,49 @@ def test_custom_json_audit_and_export() -> None:
 def test_presets_resolve_outside_repository(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
     assert len(load_canonical_presets()["presets"]) == 5
+
+
+@pytest.mark.parametrize("values", [[], [29.1], [0.0], [0.0, -12.5, 40.0]])
+def test_skin_tone_report_evidence(values) -> None:
+    explanations = [
+        ExplanationResult(
+            subgroup=f"group-{index}",
+            metric_name="equalized_odds_difference",
+            ita_value=value,
+            ita_category="Intermediate",
+            details="Recorded estimate",
+        )
+        for index, value in enumerate(values)
+    ]
+    explanations.append(ExplanationResult(subgroup="missing", metric_name="test"))
+    context = ReportContext(metrics=[], explanations=explanations)
+    payload = serialize_report_context_for_ui(context)
+    evidence = payload["skin_tone_evidence"]
+    assert [item["ita_value"] for item in evidence] == values
+    assert [item["subgroup"] for item in evidence] == [
+        f"group-{index}" for index in range(len(values))
+    ]
+    assert all(item["details"] == "Recorded estimate" for item in evidence)
+    assert all(item["source"] is None for item in evidence)
+    assert all(item["measurement_method"] is None for item in evidence)
+    with patch(
+        "bias_aperture.ui.server.load_canonical_presets",
+        return_value={
+            "presets": {"example": payload},
+            "default_preset": "example",
+        },
+    ):
+        html = build_standalone_studio_html()
+    embedded = re.search(
+        r'<script id="bias-aperture-studio-presets" '
+        r'type="application/json">(.*?)</script>',
+        html,
+        re.S,
+    )
+    assert json.loads(embedded.group(1))["example"]["skin_tone_evidence"] == evidence
+    assert "ita-l-slider" not in html
+    assert "ita-b-slider" not in html
+    assert "Skin-tone measurements are unavailable for this audit." in html
 
 
 def test_cli_studio_subcommand_dispatch() -> None:
