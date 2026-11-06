@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -258,11 +259,36 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req_file, timeout=10) as response:
-            assert response.status == 200
-            data_file = json.loads(response.read().decode("utf-8"))
-            assert "headers" in data_file
-            assert data_file["row_count"] == 2
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_file, timeout=10)
+        assert exc_info.value.code == 400
+
+        # Quoted commas and embedded newlines represent one CSV record.
+        quoted = '"image,name",true_label\n"one\ntwo",1\n'
+        req_quoted = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=json.dumps({"content": quoted}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req_quoted, timeout=10) as response:
+            inspected = json.load(response)
+            assert inspected["headers"] == ["image,name", "true_label"]
+            assert inspected["row_count"] == 1
+            assert inspected["detected_axes"]["race"] is None
+
+        for headers, expected in [
+            ({"Content-Type": "text/plain"}, 415),
+            (
+                {"Content-Type": "application/json", "Origin": "https://evil.example"},
+                403,
+            ),
+        ]:
+            request = urllib.request.Request(
+                f"{base_url}/api/inspect-csv", data=b"{}", headers=headers
+            )
+            with pytest.raises(urllib.error.HTTPError) as rejected:
+                urllib.request.urlopen(request, timeout=10)
+            assert rejected.value.code == expected
 
     finally:
         server.shutdown()
@@ -404,7 +430,7 @@ def test_server_error_handling_boundaries() -> None:
             urllib.request.urlopen(req_missing)
         assert exc_info.value.code == 400
         data = json.loads(exc_info.value.read().decode("utf-8"))
-        assert "Either 'file_path' or 'content'" in data["error"]
+        assert "CSV content must be supplied" in data["error"]
 
         # 5. 400 on POST /api/ita without rgb or l_star/b_star
         req_ita_empty = urllib.request.Request(
@@ -465,6 +491,75 @@ def test_server_export_endpoint() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_custom_json_audit_and_export() -> None:
+    """Preserve JSON format and dataset provenance through audit and export."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    context = ReportContext(
+        metrics=[], model_name="Uploaded", dataset_name="Custom Dataset"
+    )
+    seen = {}
+
+    def run(**kwargs):
+        seen.update(kwargs)
+        assert kwargs["predictions_file"].suffix == ".json"
+        assert json.loads(kwargs["predictions_file"].read_text()) == []
+        return SimpleNamespace(records_ingested=1, report_path=kwargs["output_report"])
+
+    try:
+        with (
+            patch("bias_aperture.ui.server.AuditPipeline.run", side_effect=run),
+            patch(
+                "bias_aperture.report.reconciliation_extraction."
+                "extract_metrics_and_context_from_html",
+                return_value=context,
+            ),
+            patch(
+                "bias_aperture.ui.server.serialize_report_context_for_ui",
+                return_value={"headline_cards": [], "exec_summary": {}},
+            ),
+            patch(
+                "bias_aperture.report.generator.HTMLReportGenerator.generate",
+                return_value="custom report",
+            ),
+        ):
+            request = urllib.request.Request(
+                f"{url}/api/audit",
+                data=json.dumps(
+                    {"csv_content": "[]", "file_type": "json", "dataset": "custom"}
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                result = json.load(response)
+            assert seen["dataset"] == "custom"
+            assert seen["dataset_name"] == "Custom Dataset"
+            assert result["pareto_update"]["model_id"] == "custom"
+            request = urllib.request.Request(
+                f"{url}/api/export",
+                data=json.dumps(
+                    {
+                        "model_id": "custom",
+                        "audit_id": result["audit_id"],
+                        "format": "html",
+                    }
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                assert response.read() == b"custom report"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_presets_resolve_outside_repository(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert len(load_canonical_presets()["presets"]) == 5
 
 
 def test_cli_studio_subcommand_dispatch() -> None:

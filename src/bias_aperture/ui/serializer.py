@@ -452,7 +452,9 @@ def load_canonical_presets(repo_root: Path | None = None) -> dict[str, Any]:
 
     """
 
-    root = Path(repo_root or ".").resolve()
+    root = (
+        Path(repo_root).resolve() if repo_root else Path(__file__).resolve().parents[3]
+    )
 
     report_dir = root / "report"
 

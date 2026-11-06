@@ -1426,6 +1426,18 @@
 
 
 
+        @media screen and (max-width: 760px) {
+            .header-bar { position: static; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+            .header-controls { flex-wrap: wrap; }
+            .app-container { display: block; }
+            .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+            .content-canvas { padding: 20px 16px; min-width: 0; }
+            .guide-strip, .gauge-grid { grid-template-columns: 1fr; }
+            .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .cohort-table { display: block; overflow-x: auto; }
+            .worked-calc { overflow-wrap: anywhere; }
+        }
+
         /* ── Print Styles (A4 Compliance Dossier Export) ── */
 
         @media print {
@@ -1616,6 +1628,14 @@
 
                 <div class="form-group">
 
+                    <label class="form-label" for="param-dataset">Uploaded dataset</label>
+                    <select class="form-select" id="param-dataset">
+                        <option value="custom" selected>Custom (canonical labels)</option>
+                        <option value="fairface">FairFace</option>
+                        <option value="utkface">UTKFace</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label class="form-label" for="param-protected-attr">Protected Axis (-a)</label>
 
                     <select class="form-select" id="param-protected-attr">
@@ -2082,7 +2102,7 @@
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
 
-            let currentModelKey = "resnet34";
+            let currentModelKey = document.documentElement.dataset.selectedPreset || "resnet34";
 
             let currentModelData = presetsData[currentModelKey] || null;
 
@@ -2280,7 +2300,15 @@
 
             function renderModelData() {
 
-                if (!currentModelData) return;
+                if (!currentModelData) {
+                    modelDisplayName.textContent = "Canonical reports unavailable";
+                    modelDisplayMeta.textContent = "Restore the repository report directory to load presets.";
+                    return;
+                }
+
+                document.querySelectorAll(".preset-pill").forEach(p => {
+                    p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
+                });
 
 
 
@@ -3175,11 +3203,14 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "html" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "html" })
 
                     })
 
-                    .then(res => res.blob())
+                    .then(res => {
+                        if (!res.ok) return res.json().then(data => { throw new Error(data.error || `HTTP ${res.status}`); });
+                        return res.blob();
+                    })
 
                     .then(blob => {
 
@@ -3195,13 +3226,14 @@
 
                         URL.revokeObjectURL(url);
 
-                    });
+                    }).catch(err => alert("HTML export failed: " + err.message));
 
                 } else {
 
                     // Standalone mode: export current DOM HTML
 
-                    const blob = new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+                    document.documentElement.dataset.selectedPreset = currentModelKey;
+                    const blob = new Blob(["<!DOCTYPE html>\n", document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 
                     const url = URL.createObjectURL(blob);
 
@@ -3237,7 +3269,7 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "pdf" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "pdf" })
 
                     })
 
@@ -3275,9 +3307,7 @@
 
                         exportPdfBtn.disabled = false;
 
-                        console.warn("Headless PDF export fallback to browser print:", err);
-
-                        window.print();
+                        alert("PDF export failed: " + err.message);
 
                     });
 
@@ -3373,11 +3403,24 @@
 
                 }
 
-                const lines = text.trim().split(/\r?\n/);
-
-                const headers = lines.length ? lines[0].split(",").map(h => h.trim()).filter(Boolean) : [];
-
-                const rowCount = Math.max(lines.length - 1, 0);
+                const rows = [];
+                let row = [], field = "", quoted = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === '"') {
+                        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+                        else quoted = !quoted;
+                    } else if (!quoted && c === ',') { row.push(field); field = ""; }
+                    else if (!quoted && (c === '\n' || c === '\r')) {
+                        if (c === '\r' && text[i + 1] === '\n') i++;
+                        row.push(field); if (row.some(v => v !== "")) rows.push(row);
+                        row = []; field = "";
+                    } else field += c;
+                }
+                if (quoted) { prompt.textContent = "Invalid CSV: unterminated quoted field"; return; }
+                if (field || row.length) { row.push(field); rows.push(row); }
+                const headers = (rows[0] || []).map(h => h.trim().replace(/^\uFEFF/, ""));
+                const rowCount = Math.max(rows.length - 1, 0);
 
                 prompt.textContent = summarizeCsvInspection(fileName, headers, rowCount, null);
 
@@ -3426,6 +3469,8 @@
             function handleFileSelection(file) {
 
                 uploadedCsvFileName = file.name;
+                uploadedCsvContent = null;
+                runAuditBtn.disabled = true;
 
                 document.getElementById("dropzone-prompt").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
@@ -3434,9 +3479,16 @@
                 reader.onload = function(e) {
 
                     uploadedCsvContent = e.target.result;
+                    runAuditBtn.disabled = false;
 
                     inspectUploadedCsv(uploadedCsvContent, file.name);
 
+                };
+
+                reader.onerror = function() {
+                    uploadedCsvFileName = null;
+                    runAuditBtn.disabled = false;
+                    document.getElementById("dropzone-prompt").textContent = "Could not read file.";
                 };
 
                 reader.readAsText(file);
@@ -3448,6 +3500,11 @@
             // Run Audit Button
 
             runAuditBtn.addEventListener("click", () => {
+
+                if (uploadedCsvFileName && !uploadedCsvContent) {
+                    alert("The selected file is empty.");
+                    return;
+                }
 
                 runAuditBtn.textContent = "Auditing...";
 
@@ -3463,7 +3520,8 @@
 
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
-                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"
+                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier",
+                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
 
                 };
 
@@ -3472,6 +3530,8 @@
                 if (uploadedCsvContent) {
 
                     payload.csv_content = uploadedCsvContent;
+                    payload.file_type = /\.json$/i.test(uploadedCsvFileName) ? "json" : "csv";
+                    payload.upload_name = uploadedCsvFileName;
 
                 } else {
 
@@ -3533,6 +3593,7 @@
 
                         if (data.pareto_update) {
 
+                            paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
                             paretoPoints.push(data.pareto_update);
 
                         }

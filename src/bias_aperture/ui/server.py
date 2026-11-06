@@ -12,12 +12,16 @@ live audits, ITA colorimetry, and export.
 
 from __future__ import annotations
 
+import csv
+import io
+import ipaddress
 import json
 import logging
 import os
 import tempfile
 import threading
 import time
+import uuid
 import webbrowser
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +40,8 @@ from bias_aperture.ui.serializer import (
 )
 
 logger = logging.getLogger(__name__)
+
+_CUSTOM_REPORTS_LOCK = threading.Lock()
 
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -145,8 +151,6 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self.send_header("Content-Length", str(len(body)))
 
-        self.send_header("Access-Control-Allow-Origin", "*")
-
         self.end_headers()
 
         self.wfile.write(body)
@@ -156,6 +160,10 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
         self._send_json({"error": message, "status": status}, status=status)
 
     def do_GET(self) -> None:
+
+        if not self._same_origin():
+            self._send_error_json("Cross-origin requests are not permitted.", 403)
+            return
 
         parsed = urlparse(self.path)
 
@@ -219,6 +227,13 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
 
+        if not self._same_origin():
+            self._send_error_json("Cross-origin requests are not permitted.", 403)
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._send_error_json("Content-Type must be application/json.", 415)
+            return
+
         parsed = urlparse(self.path)
 
         path = parsed.path.rstrip("/")
@@ -233,6 +248,10 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
         except Exception as exc:
             self._send_error_json(f"Invalid JSON payload: {exc}", status=400)
 
+            return
+
+        if not isinstance(payload, dict):
+            self._send_error_json("JSON payload must be an object.")
             return
 
         if path == "/api/inspect-csv":
@@ -257,10 +276,26 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self.send_error(HTTPStatus.NOT_FOUND, "POST endpoint not found")
 
+    def _same_origin(self) -> bool:
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        parsed = urlparse(origin)
+        try:
+            loopback = (
+                parsed.hostname == "localhost"
+                or ipaddress.ip_address(parsed.hostname or "").is_loopback
+            )
+        except ValueError:
+            loopback = False
+        return (
+            loopback
+            and parsed.scheme == "http"
+            and parsed.netloc == self.headers.get("Host")
+        )
+
     def _handle_inspect_csv(self, payload: dict[str, Any]) -> None:
         """Inspect column headers and sample count from a CSV path or text."""
-
-        file_path_str = payload.get("file_path")
 
         content_text = payload.get("content")
 
@@ -269,54 +304,30 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
         row_count = 0
 
         try:
-            if file_path_str:
-                path = Path(file_path_str).resolve()
-
-                if not path.is_file():
-                    self._send_error_json(f"File not found: {file_path_str}")
-
-                    return
-
-                with open(path, encoding="utf-8") as f:
-                    first = f.readline().strip()
-
-                    headers = [h.strip() for h in first.split(",") if h.strip()]
-
-                    row_count = sum(1 for _ in f)
-
-            elif content_text:
-                lines = content_text.strip().splitlines()
-
-                if lines:
-                    headers = [h.strip() for h in lines[0].split(",") if h.strip()]
-
-                    row_count = len(lines) - 1
-
-            else:
-                self._send_error_json(
-                    "Either 'file_path' or 'content' must be supplied."
-                )
-
+            if not isinstance(content_text, str) or not content_text.strip():
+                self._send_error_json("CSV content must be supplied.")
                 return
+
+            rows = csv.reader(io.StringIO(content_text, newline=""), strict=True)
+            headers = [h.strip().lstrip("\ufeff") for h in next(rows, [])]
+            row_count = sum(1 for row in rows if row)
 
             self._send_json(
                 {
                     "headers": headers,
                     "row_count": row_count,
                     "detected_axes": {
-                        "race": next(
-                            (h for h in headers if "race" in h.lower()), "race"
-                        ),
+                        "race": next((h for h in headers if "race" in h.lower()), None),
                         "gender": next(
-                            (h for h in headers if "gender" in h.lower()), "gender"
+                            (h for h in headers if "gender" in h.lower()), None
                         ),
-                        "age": next((h for h in headers if "age" in h.lower()), "age"),
+                        "age": next((h for h in headers if "age" in h.lower()), None),
                         "true_label": next(
-                            (h for h in headers if "true" in h.lower()), "true_label"
+                            (h for h in headers if "true" in h.lower()), None
                         ),
                         "predicted_label": next(
                             (h for h in headers if "pred" in h.lower()),
-                            "predicted_label",
+                            None,
                         ),
                     },
                 }
@@ -338,7 +349,7 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         bca_resamples = max(1000, int(payload.get("bca_resamples", 1000)))
 
-        dataset = payload.get("dataset", "fairface")
+        dataset = payload.get("dataset", "custom" if csv_content else "fairface")
 
         model_name = payload.get("model_name", "Custom Audited Model")
 
@@ -350,8 +361,12 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
             if csv_content:
                 # Save uploaded text to temporary CSV file
 
+                file_type = payload.get("file_type", "csv")
+                if file_type not in ("csv", "json"):
+                    self._send_error_json("Unsupported upload format.")
+                    return
                 fd, tmp_path_str = tempfile.mkstemp(
-                    suffix=".csv", prefix="bias_audit_upload_"
+                    suffix=f".{file_type}", prefix="bias_audit_upload_"
                 )
 
                 os.write(fd, csv_content.encode("utf-8"))
@@ -363,7 +378,10 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                 target_path = temp_file
 
             elif predictions_file:
-                target_path = Path(predictions_file).resolve()
+                target_path = Path(predictions_file)
+                if predictions_file == "data/processed/fairface_predictions_val.csv":
+                    target_path = Path(__file__).resolve().parents[3] / target_path
+                target_path = target_path.resolve()
 
                 if not target_path.is_file():
                     self._send_error_json(f"File not found: {predictions_file}")
@@ -404,10 +422,20 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                 backend=backend,
                 bca_resamples=bca_resamples,
                 dataset=dataset,
+                dataset_name={
+                    "fairface": "FairFace Benchmark Dataset",
+                    "utkface": "UTKFace Benchmark Dataset",
+                    "custom": "Custom Dataset",
+                }.get(dataset, dataset),
                 model_name=model_name,
                 explain=explain,
                 output_report=temp_rep_path,
             )
+
+            if not result.records_ingested or not result.report_path:
+                temp_rep_path.unlink(missing_ok=True)
+                self._send_error_json("Audit produced no valid report.")
+                return
 
             from bias_aperture.report.reconciliation_extraction import (
                 extract_metrics_and_context_from_html,
@@ -442,7 +470,11 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
             serialized = serialize_report_context_for_ui(
                 context,
                 cli_args={
-                    "predictions_file": str(target_path),
+                    "predictions_file": payload.get(
+                        "upload_name", "uploaded_predictions"
+                    )
+                    if csv_content
+                    else str(target_path),
                     "protected_attr": protected_attr,
                     "backend": backend,
                     "bca_resamples": bca_resamples,
@@ -450,6 +482,15 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                     "model_name": model_name,
                 },
             )
+
+            audit_id = uuid.uuid4().hex
+            with _CUSTOM_REPORTS_LOCK:
+                reports = getattr(self.server, "custom_audit_contexts", {})
+                reports[audit_id] = context
+                while len(reports) > 20:
+                    reports.pop(next(iter(reports)))
+                self.server.custom_audit_contexts = reports
+            serialized["audit_id"] = audit_id
 
             # Extract DIR and EOD for Pareto update
 
@@ -472,7 +513,7 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
             )
 
             serialized["pareto_update"] = {
-                "model_id": "custom_run",
+                "model_id": "custom",
                 "short_name": "Active Run",
                 "model_name": model_name,
                 "architecture": "Evaluated Model",
@@ -557,7 +598,12 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
             model_data = canonical_data.get("presets", {}).get(model_id)
 
-            if not model_data:
+            with _CUSTOM_REPORTS_LOCK:
+                custom_context = getattr(self.server, "custom_audit_contexts", {}).get(
+                    payload.get("audit_id")
+                )
+
+            if not model_data and not (model_id == "custom" and custom_context):
                 self._send_error_json(f"Unknown preset model ID: {model_id}")
 
                 return
@@ -568,7 +614,8 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
             report_filename = f"audit_report_val_{model_id}_race.html"
 
-            report_path = Path("report") / report_filename
+            report_dir = Path(__file__).resolve().parents[3] / "report"
+            report_path = report_dir / report_filename
 
             if not report_path.is_file():
                 # Fallback mapping
@@ -581,11 +628,15 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                     "siglip": "audit_report_val_siglip_race.html",
                 }
 
-                report_path = Path("report") / mapping.get(
+                report_path = report_dir / mapping.get(
                     model_id, "audit_report_val_resnet_race.html"
                 )
 
-            context = extract_metrics_and_context_from_html(report_path)
+            context = (
+                custom_context
+                if model_id == "custom"
+                else extract_metrics_and_context_from_html(report_path)
+            )
 
             if not context:
                 self._send_error_json(
