@@ -1426,6 +1426,13 @@
 
 
 
+        /* Reading navigation and comfortable text sizing */
+        .section-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+        .section-nav a { color: var(--brand-navy); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+        .section-nav a:focus-visible { outline: 3px solid var(--brand-navy); outline-offset: 3px; }
+        .content-canvas section[id] { scroll-margin-top: 100px; }
+        .scope-notice, .step-body p, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
+        .cohort-table { font-size: 0.9rem; }
         @media screen and (max-width: 760px) {
             .header-bar { position: static; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
             .header-controls { flex-wrap: wrap; }
@@ -1442,7 +1449,7 @@
 
         @media print {
 
-            .header-bar, .sidebar, .preset-strip, .guide-strip, .btn {
+            .header-bar, .sidebar, .preset-strip, .guide-strip, .section-nav, .btn {
 
                 display: none !important;
 
@@ -1712,6 +1719,14 @@
 
         <main class="content-canvas">
 
+            <nav class="section-nav" aria-label="Audit sections">
+                <a href="#overview">Overview</a>
+                <a href="#metrics">Fairness metrics</a>
+                <a href="#groups">Demographic groups</a>
+                <a href="#compare">Compare models</a>
+                <a href="#explanations">How it works</a>
+            </nav>
+
 
 
             <!-- 3-Step Orientation Strip -->
@@ -1766,7 +1781,8 @@
 
             <!-- Module 1: Verdict & 4-Stat Strip -->
 
-            <section class="verdict-banner">
+            <section class="verdict-banner" id="overview">
+                <p id="overview-summary" style="font-size: 1rem; line-height: 1.6; margin-bottom: 16px;"></p>
 
                 <div class="verdict-header">
 
@@ -1842,11 +1858,11 @@
 
             <!-- Module 2: Core Four Safe-Zone Bullet Gauges -->
 
-            <section>
+            <section id="metrics">
 
                 <div class="section-heading">
 
-                    <h2>Core Four Disparity Gauges</h2>
+                    <h2>Fairness metrics</h2>
 
                     <span>Shaded green zones represent project safe tolerances</span>
 
@@ -1864,11 +1880,11 @@
 
             <!-- Module 3: Demographic Cohort Disparity Table & 2x2 Drilldown -->
 
-            <section class="cohort-section">
+            <section class="cohort-section" id="groups">
 
                 <div class="section-heading">
 
-                    <h2>Demographic Cohort Error Rates</h2>
+                    <h2>Demographic groups</h2>
 
                     <span>Click any cohort row to inspect exact 2×2 confusion matrix counts</span>
 
@@ -1956,11 +1972,12 @@
 
             <!-- Module 4: Interactive Pareto Trade-Off Map -->
 
-            <section class="pareto-card">
+            <section class="pareto-card" id="compare">
 
                 <div class="section-heading">
 
-                    <h2>5-Model Pareto Trade-Off Map (Selection Parity vs. Error Parity)</h2>
+                    <h2>Compare models</h2>
+                    <span>Further right means more similar selection rates; lower means more similar error rates.</span>
 
                     <span>Target Compliance Quadrant: DIR ≥ 0.80 and EOD ≤ 0.10</span>
 
@@ -1984,7 +2001,8 @@
 
             <!-- Module 5: 3-Tab Explainability Studio -->
 
-            <section class="explain-studio">
+            <section class="explain-studio" id="explanations" aria-label="How it works">
+                <h2>How it works</h2>
 
                 <div class="tab-bar">
 
@@ -2309,6 +2327,8 @@
                     modelDisplayMeta.textContent = "Restore the repository report directory to load presets.";
                     return;
                 }
+                document.getElementById("overview-summary").textContent =
+                    currentModelData.narrative?.verdict_narrative || "Review the results below for this model and dataset.";
 
                 document.querySelectorAll(".preset-pill").forEach(p => {
                     p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
