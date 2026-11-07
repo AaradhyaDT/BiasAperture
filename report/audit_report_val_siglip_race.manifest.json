@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model_id": "siglip",
+  "model_name": "SigLIP (Realistic Gender Classification)",
+  "provenance": {
+    "model_id": "siglip",
+    "model_name": "SigLIP (Realistic Gender Classification)",
+    "parameters": "92.9 Million",
+    "architecture": "Sigmoid Contrastive Vision-Language (google/siglip-base-patch16-224)",
+    "hf_repository": "prithivMLmods/Realistic-Gender-Classification",
+    "checkpoint_commit": "b24f5a639be582a2082b20fb9759c53326eb2da7",
+    "task_name": "binary perceived gender classification",
+    "positive_label": "Male",
+    "negative_label": "Female",
+    "protected_axis": "race",
+    "evaluation_cohort": "FairFace validation cohort (N=10,954)",
+    "bootstrap_resamples": 1000,
+    "bootstrap_seed": 42,
+    "significance_alpha": 0.05,
+    "execution_platform": "Windows-11-10.0.26300-SP0",
+    "input_records_sha256": "4bb87c08a39825baeefd676da21453f501f6a980b80bbc6fb05fd0392c5ffc11"
+  },
+  "outputs": {
+    "audit_report_val_siglip_race.html": {
+      "sha256": "557e8ca98fb41298fc3ff27b464a50a4e72cf1fe7455a9d7dd676d571cbb5cd5",
+      "bytes": 147273
+    },
+    "audit_report_val_siglip_race.pdf": {
+      "sha256": "7dff8dde2accc756b55445f9d9fee4e9b6b19eefc2e454ca6746d886c78474fa",
+      "bytes": 327713
+    }
+  },
+  "records_sha256": "4bb87c08a39825baeefd676da21453f501f6a980b80bbc6fb05fd0392c5ffc11",
+  "runtime_seconds": 56.27
+}

@@ -11,34 +11,16 @@ BiasAperture operates under a **strict diagnostic scope**:
 - The framework **never** retrains models, debiases model weights, or generates synthetic training samples.
 - The pipeline adheres strictly to **Milestone M1 Schema Invariance** (`src/bias_aperture/schema.py`), ensuring complete separation between data ingestion, inference logging, metric computation, and report rendering.
 
-```
-Raw FairFace Archive
-  (Images & CSVs)
-        │
-        ▼
-Data Ingestion & Integrity Validation
-  (FairFaceImageDataset / data_ingestion.py)
-        │
-        ├──▶ In-Process / Batch Inference (ViT-B/16 & ResNet-34)
-        │         │
-        │         ▼
-        │    Standardized Predictions File (CSV)
-        │         │
-        ▼         ▼
-Demographic Alignment & Cohort Partitioning
-  (PredictionsFileInterface / SubjectRecord)
-        │
-        ▼
-Intersectional Contingency Matrix (126 Cohorts)
-  - 7 Race × 2 Gender × 9 Age cohorts
-  - Sample threshold check (n >= 30)
-        │
-        ▼
-Disparity Evaluation & Statistical Confidence
-  (Chi-Square, 95% Bootstrap CI, Statistical Parity, Equal Opportunity)
-        │
-        ▼
-Dual-Format Compliance Dossiers (HTML + Immutable A4 PDF)
+```mermaid
+flowchart TD
+    Raw["Raw FairFace Archive<br/>(Images & Annotations CSV)"] --> Ingest["Data Ingestion & Integrity Validation<br/>(data_ingestion.py)"]
+    Ingest --> Infer["Inference Pipeline<br/>(ViT, ResNet-50, SigLIP)"]
+    Infer --> Pred["Standardized Predictions File (CSV)"]
+    Ingest --> Align["Demographic Alignment & Cohort Partitioning<br/>(PredictionsFileInterface / SubjectRecord)"]
+    Pred --> Align
+    Align --> Matrix["Intersectional Contingency Matrix (126 Cohorts)<br/>• 7 Race × 2 Gender × 9 Age cohorts<br/>• Sample threshold check (n ≥ 30)"]
+    Matrix --> Disp["Disparity Evaluation & Statistical Confidence<br/>(Chi-Square, 95% BCa Bootstrap CI, Core Four Metrics)"]
+    Disp --> Dossiers["Dual-Format Compliance Dossiers<br/>(Air-Gapped HTML + Immutable A4 PDF)"]
 ```
 
 ---

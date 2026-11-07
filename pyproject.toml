@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "bias_aperture"
-version = "0.1.0"
+version = "1.0.0"
 description = "A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
     { name = "Aaradhya Dev Tamrakar", email = "aaradhyadevtmr@gmail.com" },
@@ -23,7 +23,7 @@ dependencies = [
     "pyyaml>=6.0.0",
     "torch>=2.0.0",
     "torchvision>=0.15.0",
-    "pillow>=9.0.0",
+    "pillow>=13.0.0",
     "transformers>=5.19.0",
     "tqdm>=4.65.0",
 ]
@@ -40,7 +40,7 @@ dev = [
     "ruff>=0.4.0",
     "torch>=2.0.0",
     "torchvision>=0.15.0",
-    "pillow>=9.0.0",
+    "pillow>=13.0.0",
     "fairlearn>=0.10.0",
     "aif360>=0.6.0",
     "scikit-learn>=1.3.0",
@@ -59,7 +59,10 @@ where = ["src"]
 minversion = "7.0"
 testpaths = ["src/tests"]
 pythonpath = ["src", "."]
-addopts = "-ra -q -n auto --dist loadfile"
+# Serial execution is the default (53.3s-95.6s vs 128.2s under xdist -n auto on 4-vCPU CI)
+# because spawning multiple execnet workers multiplies cold-imports of torch/aif360/shap
+# and causes OpenMP/BLAS thread oversubscription. Use --parallel or make test-parallel for xdist.
+addopts = "-ra -q"
 
 [tool.ruff]
 line-length = 88

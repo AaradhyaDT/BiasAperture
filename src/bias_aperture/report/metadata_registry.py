@@ -32,8 +32,7 @@ class ModelMetadata:
     intended_use: str = (
         "Diagnostic benchmarking and demographic disparity auditing in facial analysis "
         "models. Not intended for production biometrics, identity verification, "
-        "or automated "
-        "surveillance decision systems."
+        "or automated surveillance decision systems."
     )
 
 
@@ -50,8 +49,8 @@ class ModelMetadataRegistry:
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
                 "ImageNet-pretrained ResNet-34 terminating in an 18-unit linear "
-                "multi-task head "
-                "sliced for race (7), gender (2), and age (9) classification."
+                "multi-task head sliced for race (7), gender (2), and age (9) "
+                "classification."
             ),
             citation=(
                 "Kärkkäinen & Joo, 'FairFace: Face Attribute Dataset for Balanced "
@@ -60,9 +59,8 @@ class ModelMetadataRegistry:
             license="CC BY 4.0 (FairFace Benchmark Weights)",
             intended_use=(
                 "Diagnostic demographic fairness auditing on balanced facial "
-                "attribute benchmarks. "
-                "Explicitly prohibited from deployment in unconstrained "
-                "surveillance or punitive legal systems."
+                "attribute benchmarks. Explicitly prohibited from deployment in "
+                "unconstrained surveillance or punitive legal systems."
             ),
         ),
         "resnet50": ModelMetadata(
@@ -74,9 +72,8 @@ class ModelMetadataRegistry:
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
                 "ImageNet-1k pretrained ResNet-50 feature extractor fine-tuned on "
-                "the FairFace balanced "
-                "demographic training split, evaluating baseline residual scaling "
-                "on subgroup disparity."
+                "the FairFace balanced demographic training split, evaluating "
+                "baseline residual scaling on subgroup disparity."
             ),
             citation=(
                 "He et al., 'Deep Residual Learning for Image Recognition', CVPR 2016."
@@ -84,8 +81,8 @@ class ModelMetadataRegistry:
             license="Academic Research Only",
             intended_use=(
                 "Baseline demographic disparity profiling and comparative "
-                "fairness auditing against "
-                "ResNet-34 and Vision Transformer architectures."
+                "fairness auditing against ResNet-34 and Vision Transformer "
+                "architectures."
             ),
         ),
         "mobilenet": ModelMetadata(
@@ -97,9 +94,8 @@ class ModelMetadataRegistry:
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
                 "Lightweight MobileNetV2 architecture with depthwise separable "
-                "convolutions and inverted "
-                "residual blocks fine-tuned on FairFace, evaluating edge-scale "
-                "model fairness trade-offs."
+                "convolutions and inverted residual blocks fine-tuned on FairFace, "
+                "evaluating edge-scale model fairness trade-offs."
             ),
             citation=(
                 "Sandler et al., 'MobileNetV2: Inverted Residuals and Linear "
@@ -111,18 +107,43 @@ class ModelMetadataRegistry:
                 "disparity benchmarking."
             ),
         ),
-        "vit": ModelMetadata(
-            name="ViT-B/16 (FairFace Baseline)",
-            architecture="Vision Transformer Base (ViT-B/16, Patch size 16×16)",
-            parameters="86.6 Million",
+        "vitb16_gc1": ModelMetadata(
+            name="ViT-B/16 gc-1 (Rizvandwiki Gender Classification)",
+            architecture="Vision Transformer Base (google/vit-base-patch16-224-in21k)",
+            parameters="85.8 Million",
             backbone_family="Vision Transformer",
             input_shape="224 × 224 × 3",
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
-                "Vision Transformer (ViT-B/16) pre-trained on ImageNet-21k / "
-                "ImageNet-1k and fine-tuned "
-                "on FairFace, evaluating self-attention mechanisms against "
-                "demographic disparity propagation."
+                "Vision Transformer (ViT-B/16) fine-tuned for perceived gender "
+                "classification (rizvandwiki/gender-classification). Historical notes "
+                "mislabelled this checkpoint as 'MobileNetV2, 3.5M'; empirical weight "
+                "and config verification proved it is an 85.8M parameter ViT-B/16."
+            ),
+            citation=(
+                "Dosovitskiy et al., 'An Image is Worth 16x16 Words: Transformers for "
+                "Image Recognition at Scale', ICLR 2021."
+            ),
+            license="Apache 2.0 / Academic Research",
+            intended_use=(
+                "Diagnostic demographic fairness auditing on facial analysis "
+                "benchmarks."
+            ),
+        ),
+        "vit": ModelMetadata(
+            name="ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
+            architecture="Vision Transformer Base (ViT-B/16, Patch size 16×16)",
+            parameters="85.8 Million",
+            backbone_family="Vision Transformer",
+            input_shape="224 × 224 × 3",
+            tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
+            description=(
+                "Vision Transformer (ViT-B/16, 85.8M parameters) image classifier "
+                "fine-tuned for binary perceived-gender classification "
+                "(rizvandwiki/gender-classification-2, HuggingPics-trained). The "
+                "upstream model card does not publish its demographic training "
+                "corpus; FairFace is the evaluation cohort used by this audit, "
+                "not a documented training set."
             ),
             citation=(
                 "Dosovitskiy et al., 'An Image is Worth 16x16 Words: Transformers for "
@@ -132,6 +153,30 @@ class ModelMetadataRegistry:
             intended_use=(
                 "Attention-based demographic disparity benchmarking and "
                 "cross-architecture disparity comparison."
+            ),
+        ),
+        "siglip": ModelMetadata(
+            name="SigLIP (Realistic Gender Classification)",
+            architecture=(
+                "Sigmoid Contrastive Vision-Language (google/siglip-base-patch16-224)"
+            ),
+            parameters="92.9 Million",
+            backbone_family="SigLIP",
+            input_shape="224 × 224 × 3",
+            tasks=["Gender Classification (2 classes)"],
+            description=(
+                "Contrastive vision-language foundation model fine-tuned for perceived "
+                "gender classification, evaluating multimodal representations on "
+                "facial demographic bias."
+            ),
+            citation=(
+                "Zhai et al., 'Sigmoid Loss for Language Image Pre-Training', "
+                "ICCV 2023."
+            ),
+            license="Apache 2.0 / Academic Research",
+            intended_use=(
+                "Diagnostic demographic fairness auditing and disparity benchmarking "
+                "in contrastive vision-language models."
             ),
         ),
     }
@@ -151,7 +196,11 @@ class ModelMetadataRegistry:
         normalized = model_name.strip().lower()
 
         matched_key: str | None = None
-        if "vit" in normalized or "transformer" in normalized:
+        if "siglip" in normalized:
+            matched_key = "siglip"
+        elif "vit-b/16 gc-1" in normalized or "gc-1" in normalized:
+            matched_key = "vitb16_gc1"
+        elif "vit" in normalized or "transformer" in normalized:
             matched_key = "vit"
         elif "mobilenet" in normalized or "mobile" in normalized:
             matched_key = "mobilenet"
@@ -205,8 +254,7 @@ class ModelMetadataRegistry:
             if custom_description
             else (
                 "Custom computer vision architecture evaluated for demographic "
-                f"disparities across "
-                f"protected demographic axis '{target_axis}'."
+                f"disparities across protected demographic axis '{target_axis}'."
             )
         )
         return ModelMetadata(
@@ -221,8 +269,7 @@ class ModelMetadataRegistry:
             license="Academic Research Only",
             intended_use=(
                 "Diagnostic demographic fairness auditing on facial analysis "
-                "benchmarks. "
-                "Not certified for production facial recognition or high-risk "
-                "legal/surveillance deployment."
+                "benchmarks. Not certified for production facial recognition or "
+                "high-risk legal/surveillance deployment."
             ),
         )

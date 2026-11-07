@@ -23,12 +23,12 @@
     \end{column}
 
     \begin{column}{0.48\textwidth}
-      \begin{statcard}{Validation Target Model}
+      \begin{statcard}{Validation Benchmark Suite (5 Models)}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item \textbf{Architecture:} ResNet-34 multi-task classifier.
-          \item \textbf{Pre-processing:} \texttt{dlib} 5-point alignment, $300 \times 300$ chips, $0.25$ padding.
-          \item \textbf{Validation Run:} Full inference executed over all \textbf{10,954 validation images} (\texttt{fairface\_predictions\_val.csv}).
+          \item \textbf{Architectures:} ResNet-34 (21.3M), ResNet-50 (23.5M), ViT-B/16 gc-1 (85.8M), ViT-B/16 gc-2 (85.8M), SigLIP (92.9M).
+          \item \textbf{Task:} Binary perceived gender across 7 racial cohorts ($n \ge 1,209$).
+          \item \textbf{Validation Run:} Full inference executed over all \textbf{10,954 validation images} (\texttt{fairface\_val\_*.csv}).
         \end{itemize}
       \end{statcard}
 
@@ -36,8 +36,8 @@
       \begin{alertcard}{Formally Descoping UTKFace (Cut \#2)}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item Initial proposal evaluated UTKFace as secondary benchmark.
-          \item Falsified during data audit: UTKFace suffers severe \hlcoral{3-of-7 race collapse} and \hlcoral{noisy model-estimated age labels}.
+          \item Initial proposal evaluated UTKFace, but it was dropped and cut per Cut-List \#2.
+          \item Falsified during data audit: UTKFace was cut and excluded due to severe \hlcoral{3-of-7 race collapse} and \hlcoral{noisy model-estimated age labels}.
           \item Descoping formally executed to protect audit integrity.
         \end{itemize}
       \end{alertcard}

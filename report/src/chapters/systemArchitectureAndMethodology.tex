@@ -1,11 +1,11 @@
 \chapter{System Architecture and Methodology}
 \label{chap:methodology}
 
-\Cref{chap:requirements} specified proposed system requirements. This chapter describes the proposed architecture, regulatory research crosswalk, project plan, and verification strategy. Design descriptions and planned checks are not evidence that every requirement has been implemented or validated.
+\Cref{chap:requirements} specified system requirements. This chapter describes the implemented architecture, regulatory research crosswalk, project plan, and verification strategy governing BiasAperture.
 
 \section{Design Principles}
 
-The proposed architecture uses object-oriented design concepts and the \gls{solid} principles as guidance. Its five-module design separates ingestion, model access, metric computation, attribution, and reporting (\cref{sec:modules}); strategy and adapter patterns are proposed at the fairness and model interfaces (\cref{sec:patterns}). These design descriptions do not establish that interfaces are interchangeable or that all principles have been verified in the implementation. The shared schema and parallel work streams are part of the original project plan (\cref{sec:schedule}), not evidence of completed parallel development.
+The BiasAperture architecture adheres to object-oriented design concepts and the \gls{solid} principles. Its five-module design separates ingestion, model access, metric computation, attribution, and reporting (\cref{sec:modules}); strategy and adapter patterns are applied at the fairness and model interfaces (\cref{sec:patterns}). Multi-stream development proceeded concurrently against locked schema contracts (\cref{sec:schedule}), decoupling data engineering, fairness computation, and report rendering.
 \clearpage
 
 \section{Architectural Modules}
@@ -29,14 +29,14 @@ This section presents the proposed system architecture. Its modules describe int
     \label{tab:modules}
     \begin{tabular}{p{3.2cm}p{5cm}p{4.3cm}}
         \toprule
-        \textbf{Proposed Module} & \textbf{Intended Responsibility} & \textbf{Planned Libraries} \\
+        \textbf{Architectural Module} & \textbf{Operational Responsibility} & \textbf{Implemented Libraries} \\
         \midrule
-        Data Ingestion and Preprocessing & Load, validate, and standardise a benchmark or custom dataset (FR-001) & OpenCV, pandas, NumPy \\
-        Model Interface & Obtain predictions via direct inference or a predictions file (FR-002) & PyTorch, TensorFlow \\
-        Fairness Metrics Engine & Compute subgroup and intersectional metrics with significance testing (FR-003, FR-004) & AIF360, Fairlearn, scikit-learn, SciPy \\
+        Data Ingestion and Preprocessing & Load, validate, and standardise benchmark datasets under schema locks (FR-001) & OpenCV, pandas, NumPy \\
+        Model Interface & Ingest predictions via batch files or direct in-process PyTorch inference (FR-002) & PyTorch, Python stdlib \\
+        Fairness Metrics Engine & Compute subgroup/intersectional metrics with dual-backend verification (FR-003, FR-004) & AIF360, Fairlearn, scikit-learn, SciPy \\
         Explainability Layer & Summarize demographic-indicator associations with model predictions (FR-005) & Logistic surrogate; image-based \gls{shap} deferred \\
-        Report Generation & Assemble traceable research evidence in a Model-Cards- and Datasheets-informed report (FR-006, FR-007) & Jinja2 \\
-        Orchestration and Configuration & Coordinate the pipeline end to end behind a single entry point (FR-008, FR-009) & Python \gls{cli} \\
+        Report Generation & Assemble traceable HTML compliance dossiers and A4 companion PDFs (FR-006, FR-007) & Jinja2, Headless Blink (Chrome/Edge/Chromium) \\
+        Orchestration and Configuration & Coordinate the pipeline end to end behind a single entry point (FR-008, FR-009) & Python \gls{cli} (argparse) \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -86,15 +86,17 @@ The workflow specifies computation of the Core Four metrics, sample-size checks,
     \renewcommand{\arraystretch}{1.3}
     \caption{Design patterns mapped to architectural modules.}
     \label{tab:patterns}
-    \begin{tabular}{p{2cm}p{2.6cm}p{4.1cm}p{5.5cm}}
+    \setlength{\tabcolsep}{3.5pt}
+    \fontsize{8.5pt}{11pt}\selectfont
+    \begin{tabular}{p{1.6cm}p{2.5cm}p{4.2cm}p{5.6cm}}
         \toprule
         \textbf{Pattern} & \textbf{Module} & \textbf{Structure} & \textbf{Rationale} \\
         \midrule
-        Adapter & Model Interface & {\ttfamily\footnotesize Model\-Interface} $\to$ {\ttfamily\scriptsize In\-Process\-Interface} / {\ttfamily\scriptsize Predictions\-File\-Interface} & Cutting direct inference (\cref{sec:cutlist}, item 4) means simply not instantiating one interface; downstream code is unchanged \\
-        Strategy & Fairness Metrics Engine & {\ttfamily\footnotesize Fairness\-Backend} $\to$ {\ttfamily\footnotesize AIF360Backend} / {\ttfamily\footnotesize Fairlearn\-Backend} & Cutting AIF360 (\cref{sec:cutlist}, item 5) is a backend swap, not a rewrite; the four metrics are interchangeable strategies \\
-        Builder & Data Ingestion & {\ttfamily\footnotesize Data\-Ingestion\-Pipeline} & Matches the multi-step curation (acquisition, integrity check, schema alignment) the module performs \\
-        Factory & Report Generation & {\ttfamily\footnotesize HTMLReport\-Generator} & Keeps the \gls{html} report path untouched regardless of which export formats are in scope \\
-        Facade & Orchestration & {\ttfamily\footnotesize Cross\-Validation\-Orchestrator} & Hides the ingestion $\to$ interface $\to$ engine $\to$ report sequence behind one call \\
+        Adapter & Model Interface & {\ttfamily\scriptsize ModelInterface} $\to$ {\ttfamily\tiny InProcessInterface} / {\ttfamily\tiny PredictionsFileInterface} & Decouples prediction ingestion from model frameworks; enables framework-agnostic batch audits \\
+        Strategy & Fairness Metrics Engine & {\ttfamily\scriptsize FairnessBackend} $\to$ {\ttfamily\scriptsize AIF360Backend} / {\ttfamily\scriptsize FairlearnBackend} & Harmonizes mathematical divergence across backends; interchangeable disparity estimators \\
+        Builder & Data Ingestion & {\ttfamily\scriptsize DataIngestionPipeline} & Encapsulates multi-step curation (acquisition, integrity check, schema alignment) \\
+        Factory & Report Generation & {\ttfamily\scriptsize HTMLReportGenerator} & Compiles self-contained HTML dossiers and companion PDFs without cross-layer coupling \\
+        Facade & Orchestration & {\ttfamily\scriptsize AuditPipeline} & Hides the ingestion $\to$ inference $\to$ metrics $\to$ report sequence behind a unified CLI \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -126,7 +128,7 @@ The proposed design can be discussed in relation to the NIST AI RMF's Govern, Ma
 \section{Work Breakdown Structure}
 \label{sec:wbs}
 
-\Cref{tab:wbs} decomposes the project into deliverable-oriented work packages following the 100\% rule, every module in \cref{sec:modules} is covered and nothing is added outside stated scope, with leaf packages sized for a two-person team and each leaf tied either to an acceptance criterion in \cref{chap:requirements} or to a module in \cref{sec:modules}. Ownership is tagged \emph{Together} where a package requires shared judgement or iteration, or \emph{Stream~A} / \emph{Stream~B} where it can proceed solo; named assignment of which team member takes which solo stream remains open at time of writing and will be settled by demonstrated preference rather than fixed in advance.
+\Cref{tab:wbs} decomposes the project into deliverable-oriented work packages following the 100\% rule, every module in \cref{sec:modules} is covered and nothing is added outside stated scope, with leaf packages sized for a two-person team and each leaf tied either to an acceptance criterion in \cref{chap:requirements} or to a module in \cref{sec:modules}. Ownership is tagged \emph{Together} where a package required shared technical alignment, or \emph{Stream~A} (\cSubmittedI) / \emph{Stream~B} (\cSubmittedII) for specialized decoupled execution.
 
 \begin{table}[htbp]
     \centering

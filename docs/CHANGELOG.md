@@ -5,9 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-05
+
+### Fixed
+
+- ViT gc-2 dossier provenance contradiction: the header reported `86.6 Million` while the retained checkpoint, provenance block and description all measured 85.8M. The gc-1 display name no longer leaks its internal "Historical MobileNetV2 Label" audit note (#115).
+- Audit Studio CSV inspection now calls the tested `/api/inspect-csv` contract instead of logging detected headers to the browser console. The bundled-export fallback is labelled with the ResNet-34 checkpoint it actually audits rather than "Custom Audited Model", and the non-existent `cockpit.html.j2` template fallback is removed (#117).
 
 ### Added
+
+- Single runtime version source (`bias_aperture.__version__`) interpolated into every dossier footer, with a drift guard failing the build when `pyproject.toml` and the package disagree (#103).
+- Two-panel empirical Pareto comparison visualization (
+eport/src/images/benchmark_pareto_comparison.png)
+  and generation script (scripts/generate_benchmark_pareto_plot.py) mapping Selection Parity (DIR)
+  against Error Parity (EOD) with mathematical bounding-box zero-overlap layout.
+- Cross-dossier discrepancy falsification scanner (scripts/falsify_cross_dossier_discrepancies.py)
+  cross-referencing documentation, slides, and LaTeX tables against canonical JSON truth.
+- Google Colab deep statistical stress-test runner (scripts/colab_statistical_stress_test.py)
+  executing =10{,}000$ bootstrap iterations with unconditional 
+untime.unassign().
+- Canonical 5-model empirical results table and Kleinberg-Chouldechova trade-off section in repository README.md.
+
+### Changed
+
+- Transitioned academic thesis (
+eport/) to completed Capstone Project Final Report state:
+  updated abstract, author contributions breakdown, Statement of AI Assistance, and Chapter 5.
+- Synchronized Beamer defense presentation (presentation/slides/) from proposal defense to final
+  capstone defense state across slides 01, 03, 04, 11, 12, 14, 15, and 16.
+- Aligned schema appendices in 
+eport/src/backmatter/back.tex with locked SubjectRecord and
+  MetricResult dataclasses; removed stale =200$ claim; affirmed stratified  \ge 1{,}000$ BCa bootstrap.
+- Closed Milestone M5 Closeout Issue #78 and technical synchronization Issue #98 via merged PR #96 (ffec2f).
+
+### Added (test & integration hardening)
 
 - `__main__.py` module entrypoint for `python -m bias_aperture` support.
 - Comprehensive end-to-end integration test suite (`test_integration.py`):
@@ -82,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (unsigned absolute difference) to match Fairlearn's formulations.
 - Fisher's exact test fallback for sparse 2×2 contingency tables when any
   expected cell count < 5.
-- Stale SHAP/UTKFace claims cleaned across six documentation files.
+- Stale surrogate SHAP / cut UTKFace claims cleaned across six documentation files.
 - Node 20 deprecation warning suppression in GitHub Actions CI.
 
 ### Changed

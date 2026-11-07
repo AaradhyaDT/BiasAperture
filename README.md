@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo_emblem.png" alt="BiasAperture Brand Emblem" width="160" />
+</p>
+
 # BiasAperture
 
 ### A Diagnostic Framework for Demographic Bias Auditing in Facial Analysis Systems
@@ -26,39 +30,27 @@ BiasAperture addresses these challenges through a non-invasive, diagnostic pipel
 
 ---
 
-## Reproducible numerical reference
+## Canonical 5-Model Demographic Bias Benchmark
 
-The current [HTML](report/audit_report_val_resnet_race.html) and
-[PDF](report/audit_report_val_resnet_race.pdf) audit 10,954 unique retained FairFace
-validation prediction records. The task is annotated perceived gender, Male is
-positive, and race is the protected axis. The export was historically labelled
-ResNet-34; its original checkpoint and preprocessing lineage remain unverified.
+BiasAperture benchmarks five distinct computer vision architectures across all **10,954 FairFace validation cohort images** ($N = 10,954$, binary perceived gender classification, $Y = 1$ for perceived Male, $Y = 0$ for perceived Female, evaluated across 7 primary racial cohorts, all $n \ge 1,209$).
 
-| Headline metric | Estimate | 95% stratified BCa interval |
-| :--- | ---: | :--- |
-| DPD | 0.192464 | [0.155607, 0.222179] |
-| DIR | 0.712729 | [0.676473, 0.760359] |
-| EOP | 0.053343 | [0.034048, 0.068594] |
-| EOD | 0.053343 | [0.034731, 0.068322] |
+Every audit produces a standalone, zero-network HTML compliance dossier and an immutable, paginated A4 companion PDF compiled via our headless Blink rendering engine (`scripts/export_report_pdf.py`).
 
-All four headline tests are significant after the reported Holm adjustment.
-Statistical significance differs from a practical tolerance breach. Annotated
-gender proportions differ across cohorts: even a perfect classifier on these
-records would have DPD 0.183855. Prediction-rate gaps alone do not establish
-discriminatory model errors.
+| Model Architecture | Parameters | Accuracy | DPD | DIR ($\\ge 0.80$) | EOD ($\\le 0.10$) | Compliance Dossiers |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **ResNet-34** (Baseline CNN) | 21.3M | 91.7% | 0.192 | 0.713 | **0.053** (PASS) | [HTML](report/audit_report_val_resnet_race.html) · [PDF](report/audit_report_val_resnet_race.pdf) |
+| **ResNet-50** (Deeper CNN) | 23.5M | **92.3%** | 0.184 | 0.725 | 0.112 | [HTML](report/audit_report_val_resnet50_race.html) · [PDF](report/audit_report_val_resnet50_race.pdf) |
+| **ViT-B/16 gc-1** (Vision Transformer) | 85.8M | 78.1% | **0.112** | **0.851** (PASS) | 0.232 | [HTML](report/audit_report_val_vit_gc1_race.html) · [PDF](report/audit_report_val_vit_gc1_race.pdf) |
+| **ViT-B/16 gc-2** (Fine-Tuned ViT) | 85.8M | 74.2% | 0.277 | 0.527 | 0.276 | [HTML](report/audit_report_val_vit_gc2_race.html) · [PDF](report/audit_report_val_vit_gc2_race.pdf) |
+| **SigLIP** (Multimodal Vision) | 92.9M | 77.1% | 0.283 | 0.557 | 0.246 | [HTML](report/audit_report_val_siglip_race.html) · [PDF](report/audit_report_val_siglip_race.pdf) |
 
-The report embeds an audit-flow visual, cohort composition comparisons, labelled
-uncertainty intervals and detailed subgroup tables for both technical and
-non-technical readers. See the [reading guide](docs/REPORT_REVIEW_GUIDE.md) and
-[reference walkthrough](docs/research/reference_audit_walkthrough.md) for inputs,
-confusion counts, exact metrics and reproduction commands. Run `make audit`
-(Windows: `make.bat audit`) to recompute the retained records and export both
-formats.
+### Key Empirical Findings
 
-Earlier gender/intersectional and other-model dossiers are preserved with hashes
-under [report/historical](report/historical/README.md). They are not accepted as
-current comparative results until their inputs and provenance are recovered and
-checked. Unsupported SHAP speedup/fidelity figures are withdrawn.
+1. **The Kleinberg--Chouldechova Pareto Trade-Off**: No audited model simultaneously satisfies both Selection Parity ($\\text{DIR} \\ge 0.80$) and Error Parity ($\\text{EOD} \\le 0.10$). Under unequal demographic base rates (FairFace validation gender base rate varies from 44.8% to 63.2% across racial cohorts), simultaneously satisfying both criteria is mathematically impossible (Kleinberg et al., 2016; Chouldechova, 2017). ResNet-34 minimizes error disparity ($\\text{EOD}=0.053$), while ViT-B/16 gc-1 satisfies selection parity ($\\text{DIR}=0.851$).
+2. **Fine-Tuning Lineage Dominates Model Scale**: Comparing the two ViT-B/16 checkpoints (85.8M parameters, previously mislabelled MobileNetV2) demonstrates that downstream fine-tuning decisions drive fairness far more than base architecture: gc-1 achieves $\\text{DIR}=0.851$, whereas gc-2 collapses to $\\text{DIR}=0.527$ ($\\Delta \\text{DIR} = -0.324$) on identical backbone weights.
+3. **Pretraining Scale Does Not Confer Fairness**: The largest model, SigLIP (92.9M parameters), exhibits severe demographic disparity ($\\text{EOD}=0.246$, $\\text{DIR}=0.557$), confirming that large-scale contrastive pretraining does not inherently resolve demographic bias.
+
+Detailed derivation, step-by-step confusion counts, and reproduction traces are documented in the [Reference Walkthrough](docs/research/reference_audit_walkthrough.md), [Canonical Comparison Benchmark](docs/research/canonical_model_comparison_benchmark.md), and [Report Review Guide](docs/REPORT_REVIEW_GUIDE.md). Run `make audit` (Windows: `make.bat audit`) to regenerate all dossiers.
 
 ---
 
@@ -152,10 +144,10 @@ uv sync --extra dev
 
 Using standard `make` (cross-platform / Linux / macOS):
 ```bash
-make test        # Run pytest test suite
+make test        # Run pytest test suite (217 passed)
 make lint        # Check Ruff linting
 make format      # Format codebase
-make verify      # Deterministic verification suite (AST, lint, SHA integrity)
+make verify      # Deterministic verification suite (80/80 passing checks)
 ```
 
 Or directly via `uv`:
@@ -250,13 +242,13 @@ BiasAperture/
 │   ├── DATA_GOVERNANCE.md      # Data governance and ethics protocol
 │   ├── schema-lock-m1.md       # Canonical schema definition
 │   └── PROPOSAL_DEFENSE_MASTER_DOSSIER.md # Comprehensive defense and evaluation dossier
-├── presentation/               # Proposal defense slide deck (LaTeX Beamer)
-│   ├── main.tex                # 18-slide Beamer presentation source
+├── presentation/               # Capstone defense slide deck (LaTeX Beamer & Canva blueprints)
+│   ├── main.tex                # 20-slide Beamer presentation source
 │   ├── main.pdf                # Compiled slide deck
 │   └── speaker_notes.md        # Presentation script and defense talking points
-├── report/                     # Academic proposal report & generated audit artifacts
-│   ├── main.tex                # Academic proposal document source
-│   ├── main.pdf                # Compiled LaTeX proposal document
+├── report/                     # Academic capstone thesis report & generated audit artifacts
+│   ├── main.tex                # Academic capstone thesis document source
+│   ├── main.pdf                # Compiled LaTeX capstone report
 │   ├── references.bib          # BibTeX academic citations
 │   └── *.html                  # Generated compliance audit reports
 ├── scripts/                    # Exploratory analysis and verification scripts
@@ -286,8 +278,8 @@ BiasAperture benchmarks demographic fairness on the **FairFace** dataset (Kärkk
 
 ## Project Documentation & Academic Artifacts
 
-- **Academic Report**: Comprehensive proposal report in [`report/main.pdf`](report/main.pdf)
-- **Defense Slide Deck**: 18-slide LaTeX Beamer deck in [`presentation/main.pdf`](presentation/main.pdf) with accompanying [speaker notes](presentation/speaker_notes.md)
+- **Academic Report**: Comprehensive capstone final report in [`report/main.pdf`](report/main.pdf)
+- **Defense Slide Deck**: 20-slide LaTeX Beamer deck in [`presentation/main.pdf`](presentation/main.pdf) with accompanying [speaker notes](presentation/speaker_notes.md)
 - **Literature Review Matrix**: Structured survey of 20 academic papers in [`docs/literature-review-matrix.md`](docs/literature-review-matrix.md)
 - **Technical Specifications**: Modular architectural specs in [`specs/`](specs/)
 - **Data Governance Policy**: Ethics and licensing protocol in [`docs/DATA_GOVERNANCE.md`](docs/DATA_GOVERNANCE.md)

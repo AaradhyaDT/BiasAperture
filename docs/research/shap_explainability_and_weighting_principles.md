@@ -44,28 +44,13 @@ In machine learning feature attribution:
   $$\Delta = f(x) - \mathbb{E}[f(X)]$$
 - **Shapley Attribution ($\phi_i$):** The fair credit assigned to feature $i$.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Prediction Instance x (Image / Demographic Vector)          │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Total Payout: Δ = f(x) - E[f(X)]                            │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Cooperative Game Solver (Shapley Additive Attribution)      │
-│  - Efficiency: Σ phi_i = f(x) - E[f(X)]                     │
-│  - Symmetry: Equal marginal gain -> Equal phi               │
-│  - Dummy: Zero marginal gain -> phi = 0                     │
-│  - Additivity: phi(f1 + f2) = phi(f1) + phi(f2)             │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┼──────────────────┐
-            ▼                  ▼                  ▼
-     phi_1 (Eyes/Nose)   phi_2 (Skin ITA)   phi_M (Lighting)
+```mermaid
+flowchart TD
+    X["Prediction Instance x<br/>(Image / Demographic Vector)"] --> Delta["Total Payout: Δ = f(x) - E[f(X)]"]
+    Delta --> Game["Cooperative Game Solver<br/>(Shapley Additive Attribution)<br/>• Efficiency: Σ φ_i = f(x) - E[f(X)]<br/>• Symmetry: Equal marginal gain → Equal φ<br/>• Dummy: Zero marginal gain → φ = 0<br/>• Additivity: φ(f₁ + f₂) = φ(f₁) + φ(f₂)"]
+    Game --> P1["φ_1 (Facial Geometry)"]
+    Game --> P2["φ_2 (Skin ITA / Colorimetry)"]
+    Game --> PM["φ_M (Environment / Lighting)"]
 ```
 
 ---
@@ -261,34 +246,16 @@ BiasAperture resolves this through a two-tiered strategy:
    - Primary facial geometry: Eyes, Nose, Mouth ($R_{\text{geo}}$)
    - Background / Lighting ($R_{\text{env}}$)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. Flagged Disparity Trigger (p < 0.05, n ≥ 30)            │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 2. Feature Coalition Strategy                               │
-│    • Individual pixels intractable (50,176 pixels)          │
-│    • Group into K Semantic Regions via Face Parsing         │
-│      [Forehead, Eyes, Nose, Mouth, Cheeks, Hair, Background]│
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 3. KernelSHAP / PartitionExplainer Attribution              │
-│    • Mask regions with blur or cohort background mean       │
-│    • Compute attribution mass per region R:                 │
-│      Mass(R) = Σ |phi_(u,v)| / Σ |phi_total|                │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 4. Proxy Variable Discrimination Test                       │
-│    • Compare Subgroup Mass vs. Overall Population Mass      │
-│    • Test difference with 95% Bootstrap CI (B ≥ 1,000)      │
-│    • Corroborate with ITA (Individual Typology Angle)       │
-└──────────────────────────────┘
+```mermaid
+flowchart TD
+    T1["1. Flagged Disparity Trigger<br/>(p < 0.05, n ≥ 30)"]
+    T2["2. Feature Coalition Strategy<br/>• Semantic facial regions via parsing<br/>[Forehead, Eyes, Nose, Mouth, Cheeks, Hair, Environment]"]
+    T3["3. Surrogate / Kernel Attribution<br/>• Mask regions with blur or cohort background mean<br/>• Compute attribution mass per region R:<br/>Mass(R) = Σ |φ(u,v)| / Σ |φ_total|"]
+    T4["4. Demographic Variable Association<br/>• Compare Subgroup Mass vs. Overall Population Mass<br/>• Measure difference with 95% Bootstrap CI (B ≥ 1,000)"]
+    
+    T1 --> T2
+    T2 --> T3
+    T3 --> T4
 ```
 
 ---

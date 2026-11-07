@@ -1,0 +1,1426 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiasAperture — Demographic fairness audit</title>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Report",
+        "name": "BiasAperture Demographic Fairness Audit Dossier — ViT-B/16 gc-1 (Rizvandwiki Gender Classification)",
+        "description": "Diagnostic Demographic Bias Evaluation & Regulatory Traceability Report on FairFace Benchmark Dataset across Race axis.",
+        "datePublished": "2026-11-03 06:27:09 UTC",
+        "author": {
+            "@type": "SoftwareApplication",
+            "name": "BiasAperture",
+            "applicationCategory": "AI Diagnostic Fairness Auditing Framework"
+        },
+        "about": {
+            "@type": "Thing",
+            "name": "ViT-B/16 gc-1 (Rizvandwiki Gender Classification)"
+        }
+    }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #f6f8fb;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #475569;
+            --border-color: #cbd5e1;
+            --structure: #1b365d;
+            --brand-blue: #1b365d;
+            --accent-teal: #0f766e;
+            --accent-green: #166534;
+            --accent-red: #991b1b;
+            --accent-amber: #92400e;
+            --accent-indigo: #3730a3;
+            --tint-green: #ecfdf3;
+            --tint-red: #fdf2f2;
+            --tint-amber: #fff7e6;
+            --tint-indigo: #eef2ff;
+            --tint-navy: #f1f5f9;
+            --tint-highlight: #fef9c3;
+            --font-stack: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            --font-mono: Consolas, "Courier New", monospace;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-padding-top: 1rem; }
+        body { font-family: var(--font-stack); background: var(--bg-primary); color: var(--text-main); margin: 0; padding: 2rem; line-height: 1.6; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header, .section-card, .plain-narrative-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.75rem; margin-bottom: 1.5rem; }
+        header { border-top: 4px solid var(--structure); }
+        h1, h2, h3, h4 { font-family: var(--font-stack); color: var(--structure); line-height: 1.3; letter-spacing: normal; font-variant: normal; }
+        h1 { margin: 0 0 0.6rem; font-size: 1.9rem; }
+        h2 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem; margin-top: 0; font-size: 1.35rem; }
+        h3 { font-size: 1.05rem; }
+        h4 { font-size: 1rem; }
+        p { margin: 0.6rem 0 0.9rem; }
+        p, li { overflow-wrap: anywhere; }
+        li + li { margin-top: 0.4rem; }
+        a { color: var(--accent-teal); text-underline-offset: 3px; }
+        a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--structure); outline-offset: 4px; }
+        code, pre { font-family: var(--font-mono); }
+        code { background: var(--tint-navy); padding: 0.1rem 0.25rem; overflow-wrap: anywhere; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.2rem; margin-top: 1.2rem; font-size: 0.88rem; }
+        .meta-item { min-width: 0; }
+        .meta-item strong { font-weight: 600; overflow-wrap: anywhere; }
+        .meta-label { color: var(--text-muted); font-size: 0.78rem; display: block; margin-bottom: 0.2rem; }
+        .scope-card, .reader-key, .regulatory-box { background: var(--tint-navy); border-left: 3px solid var(--structure); padding: 0.85rem 1rem; margin: 1rem 0; font-size: 0.88rem; }
+        .scope-card { margin-bottom: 1.5rem; }
+        .plain-narrative-card { border-top: 4px solid var(--structure); }
+        .plain-narrative-card.verdict-FAIL { border-top-color: var(--accent-red); }
+        .plain-narrative-card.verdict-WARN { border-top-color: var(--accent-amber); }
+        .plain-narrative-card.verdict-PASS { border-top-color: var(--accent-green); }
+        .verdict-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .verdict-heading h2 { border: 0; margin: 0 0 0.75rem; }
+        .eyebrow { display: block; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .finding-lead { font-size: 1.05rem; line-height: 1.55; max-width: 80ch; }
+        .plain-pillar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        .plain-pillar { background: var(--tint-navy); border-radius: 5px; padding: 0.9rem; font-size: 0.88rem; }
+        .plain-pillar-header { color: var(--structure); font-weight: 700; margin-bottom: 0.4rem; }
+        .plain-pillar-text { margin: 0; }
+        .plain-pillar-num { display: none; }
+        .exec-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; }
+        .exec-stat { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.8rem; min-width: 0; }
+        .exec-stat-value { display: block; font-size: 1.5rem; font-weight: 700; color: var(--structure); line-height: 1.25; }
+        .exec-stat-label { font-size: 0.8rem; display: block; margin-top: 0.3rem; }
+        .badge { display: inline-block; padding: 0.2rem 0.45rem; border-radius: 4px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+        .badge-pass { background: var(--tint-green); color: var(--accent-green); }
+        .badge-warn { background: var(--tint-amber); color: var(--accent-amber); }
+        .badge-fail { background: var(--tint-red); color: var(--accent-red); }
+        .badge-guard { background: var(--tint-indigo); color: var(--accent-indigo); }
+        table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+        caption { text-align: left; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        th, td { padding: 0.65rem 0.5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        thead th { background: var(--tint-navy); border-top: 1px solid var(--structure); border-bottom: 1px solid var(--structure); color: var(--structure); }
+        tbody th { color: var(--structure); font-weight: 600; }
+        .table-wrapper { max-width: 100%; overflow: auto; container-type: inline-size; }
+        .table-wrapper:focus-visible { outline-offset: -3px; }
+        .table-wrapper tbody th { position: sticky; inset-inline-start: 0; background: white; z-index: 1; }
+        .table-wrapper thead { position: sticky; inset-block-start: 0; z-index: 2; }
+        .table-hint, .evidence-note { font-size: 0.82rem; color: var(--text-muted); }
+        .reader-visual { margin: 0.8rem 0; max-width: 100%; overflow: auto; }
+        .reader-visual svg { width: 100%; height: auto; display: block; }
+        svg text { font-family: var(--font-stack); }
+        .reader-visual figcaption { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.5rem; }
+        .chart-scroll { max-width: 100%; overflow: auto; }
+        .cohort-evidence { margin: 1.2rem 0; }
+        .cohort-evidence h3 { margin: 0.4rem 0; }
+        .cohort-evidence table { font-size: 0.8rem; }
+        .cohort-evidence td { white-space: nowrap; }
+        .cohort-evidence .evidence-note { margin: 0.4rem 0; }
+        .inline-chart { max-width: 100%; height: auto; display: block; }
+        .ci-bar-cell { min-width: 180px; }
+        .interval-note { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem; }
+        .metric-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+        .metric-guide-card { border: 1px solid var(--border-color); border-radius: 5px; padding: 0.9rem; font-size: 0.85rem; }
+        .metric-guide-card h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+        .metric-plain-name { font-weight: 600; color: var(--structure); }
+        .metric-desc { margin: 0.5rem 0; }
+        .metric-target { display: block; color: var(--text-muted); font-size: 0.82rem; }
+        details { border: 1px solid var(--border-color); border-radius: 5px; margin: 1rem 0; }
+        summary { padding: 0.75rem 1rem; cursor: pointer; color: var(--structure); font-weight: 600; }
+        .insufficient-list { padding: 0 1rem 1rem; }
+        .subgroup-chip { display: inline-block; margin: 0.3rem; }
+        .audit-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; padding-left: 0; list-style: none; }
+        .audit-steps li { background: var(--tint-navy); border: 1px solid var(--border-color); padding: 0.7rem; font-size: 0.85rem; margin: 0; }
+        .audit-steps strong { display: block; color: var(--structure); }
+        .worked-example { border-left: 3px solid var(--accent-teal); background: #f0fdfa; padding: 0.8rem 1rem; font-size: 0.9rem; margin: 1rem 0; }
+        .worked-example h3 { margin: 0 0 0.4rem; }
+        .worked-example p:last-child { margin-bottom: 0; }
+        .report-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin-top: 1rem; }
+        .technical-note { color: var(--text-muted); font-size: 0.85rem; }
+        .closure-list { padding-left: 1.2rem; }
+        footer { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.8rem; padding-top: 0.7rem; margin-top: 1.2rem; }
+        @media screen and (max-width: 700px) {
+            body { padding: 0.65rem; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; }
+            h1 { font-size: 1.55rem; }
+            h2 { font-size: 1.2rem; }
+            .meta-grid, .exec-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .plain-pillar-grid, .metric-guide-grid, .audit-steps { grid-template-columns: 1fr; }
+            .reader-visual svg { min-width: 660px; }
+            .table-hint { display: block; }
+            .verdict-heading { flex-wrap: wrap; }
+        }
+        @media screen and (max-width: 360px) {
+            .meta-grid { grid-template-columns: 1fr; }
+        }
+        @media print {
+            @page { size: A4; margin: 13mm 13mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt "Segoe UI", Arial, sans-serif; color: #475569; } }
+            html { font-size: 14px; }
+            body { background: white; padding: 0; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .container { max-width: none; }
+            header, .section-card, .plain-narrative-card { padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
+            header { break-inside: avoid; }
+            h1 { font-size: 1.5rem; }
+            h2 { font-size: 1.2rem; break-after: avoid; }
+            h3, h4, caption { break-after: avoid; }
+            p { orphans: 3; widows: 3; }
+            .meta-grid { gap: 0.6rem 1rem; font-size: 0.82rem; }
+            .plain-narrative-card, .section-reader, .section-composition, .section-errors, .section-closure { break-inside: avoid; }
+            .section-headline { break-before: page; }
+            .plain-pillar-grid { gap: 0.6rem; }
+            .plain-pillar { padding: 0.6rem; font-size: 0.82rem; }
+            .exec-summary { gap: 0.5rem; }
+            .exec-stat { padding: 0.6rem; }
+            .exec-stat-value { font-size: 1.3rem; }
+            .scope-card { margin: 0.6rem 0 1rem; padding: 0.6rem 0.8rem; }
+            .reader-visual, .cohort-evidence, .worked-example, .metric-guide-card { break-inside: avoid; }
+            .reader-visual svg { min-width: 0; }
+            table { break-inside: auto; font-size: 0.8rem; }
+            .section-headline table, .cohort-evidence table { break-inside: avoid; }
+            th, td { padding: 0.45rem 0.35rem; }
+            tr { break-inside: avoid; }
+            thead { display: table-header-group; }
+            .cohort-evidence table { font-size: 12px; }
+            .table-wrapper, .chart-scroll { overflow: visible; }
+            .table-wrapper thead, .table-wrapper tbody th { position: static; }
+            .table-hint, .report-nav { display: none; }
+            details, details > * { display: block !important; }
+            summary { padding: 0.6rem; }
+            .metric-guide-grid { gap: 0.5rem; }
+            .metric-guide-details { break-inside: avoid; }
+            .metric-guide-card { padding: 0.6rem; }
+            .section-explainability td, .section-explainability th { padding: 0.3rem 0.5rem; }
+            footer { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BiasAperture demographic fairness audit</h1>
+            <p style="color: var(--text-muted); margin: 0;">Demographic bias audit · findings, evidence and review actions</p>
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <span class="meta-label">Audited Model</span>
+                    <strong>ViT-B/16 gc-1 (Rizvandwiki Gender Classification)</strong>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Evaluation Dataset</span>
+                    <strong>FairFace Benchmark Dataset (N=10954)</strong>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Protected Axis</span>
+                    <strong>Race</strong>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Audit Date</span>
+                    <strong>2026-11-03 06:27:09 UTC</strong>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">What is being predicted</span>
+                    <strong>binary perceived gender classification; positive = Male</strong>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Baseline comparison</span>
+                    <strong>Global: highest vs lowest cohort; subgroup: cohort vs population mean</strong>
+                </div>
+            </div>
+        </header>
+
+
+        <section class="plain-narrative-card verdict-FAIL" aria-labelledby="findings-title">
+            <span class="eyebrow">Findings at a glance</span>
+            <div class="verdict-heading">
+                <h2 id="findings-title">Demographic Disparity Flagged: Diagnostic Review Required</h2>
+                <span class="badge badge-fail">FAIL · diagnostic status</span>
+            </div>
+            <p class="finding-lead">Positive-prediction rates differ by 11.2 percentage points across cohorts (project tolerance: 10 points). The lowest rate is 85.1% of the highest (tolerance: at least 80%). The largest conditional error-rate gap is 23.2 points (tolerance: 10 points). Read prediction-rate differences alongside class composition and classification errors before interpreting harm.</p>
+            <div class="exec-summary" aria-label="Audit coverage and findings">
+                <div class="exec-stat"><span class="exec-stat-value">2 / 4</span><span class="exec-stat-label">Global results exceeding tolerance</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">7</span><span class="exec-stat-label">Cohorts evaluated in this dossier</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">1</span><span class="exec-stat-label">Cohorts flagged against the mean</span></div>
+                <div class="exec-stat"><span class="exec-stat-value">0</span><span class="exec-stat-label">Cohorts suppressed in this comparison</span></div>
+            </div>
+            <p class="technical-note">Model identity: not supplied; inspect the run manifest.</p>
+            <nav class="report-nav" aria-label="Report reading path"><a href="#composition-title">Class composition</a><a href="#errors-title">Classification errors</a><a href="#headline-title">Metric evidence</a><a href="#closure-title">Review actions</a></nav>
+        </section>
+
+        <aside class="scope-card" aria-label="Diagnostic scope">
+            <strong>Diagnostic scope.</strong> Findings require contextual review; they do not establish discrimination or legal compliance. No model retraining, weight changes or synthetic images. Unsupported results are withheld.
+        </aside>
+        <section class="section-card section-reader" aria-labelledby="reader-guide-title">
+            <h2 id="reader-guide-title">How to read this audit</h2>
+            <p>The task is <strong>binary perceived gender classification</strong>. Positive means <strong>Male</strong>; negative means <strong>Female</strong>. A positive label is a task category, not automatically a benefit. These are benchmark annotations, not self-reported identities.</p>
+
+<ol class="audit-steps" aria-label="How this audit reaches a finding">
+  <li><strong>1. Check records</strong>Labels, IDs and sample size</li>
+  <li><strong>2. Compare cohorts</strong>Prediction and error rates</li>
+  <li><strong>3. Check uncertainty</strong>Intervals and reported tests</li>
+  <li><strong>4. Interpret</strong>Task, context and limits</li>
+</ol>
+
+            <p class="reader-key"><strong>Three separate questions:</strong> Is the estimate supported? Does it exceed the project tolerance? Is its reported test significant? FAIL = complete evidence with both a tolerance breach and p &lt; 0.05. WARN = only one of those conditions. PASS = complete evidence with neither. GUARD = suppressed or missing evidence. These are diagnostic statuses.</p>
+        </section>
+        <section class="section-card section-composition" aria-labelledby="composition-title">
+            <h2 id="composition-title">First compare class composition with predictions</h2>
+
+
+<figure class="reader-visual" tabindex="0" role="region" aria-label="Cohort composition chart; scroll horizontally on a narrow screen">
+  <svg viewBox="0 0 780 473" role="img" aria-labelledby="cohort-rate-title cohort-rate-description">
+    <title id="cohort-rate-title">Annotated and predicted Male proportions by cohort</title>
+    <desc id="cohort-rate-description">Outlined bars show annotated positives. Solid bars show predicted positives on the same zero to one hundred percent axis. The accompanying table lists exact counts and percentages. Different annotation proportions can produce different prediction rates even without classification errors.</desc>
+    <rect x="185" y="8" width="18" height="10" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="210" y="18" font-size="12" fill="#334155">Annotated Male</text>
+    <rect x="425" y="8" width="18" height="10" fill="#0f766e"/>
+    <text x="450" y="18" font-size="12" fill="#334155">Predicted Male</text>
+
+    <line x1="185" y1="32" x2="185" y2="420" stroke="#e2e8f0"/>
+    <text x="185" y="442" text-anchor="middle" font-size="12" fill="#475569">0%</text>
+
+    <line x1="300.0" y1="32" x2="300.0" y2="420" stroke="#e2e8f0"/>
+    <text x="300.0" y="442" text-anchor="middle" font-size="12" fill="#475569">25%</text>
+
+    <line x1="415.0" y1="32" x2="415.0" y2="420" stroke="#e2e8f0"/>
+    <text x="415.0" y="442" text-anchor="middle" font-size="12" fill="#475569">50%</text>
+
+    <line x1="530.0" y1="32" x2="530.0" y2="420" stroke="#e2e8f0"/>
+    <text x="530.0" y="442" text-anchor="middle" font-size="12" fill="#475569">75%</text>
+
+    <line x1="645" y1="32" x2="645" y2="420" stroke="#e2e8f0"/>
+    <text x="645" y="442" text-anchor="middle" font-size="12" fill="#475569">100%</text>
+
+
+
+    <text x="8" y="53" font-size="13" fill="#1e293b">Black</text>
+    <text x="8" y="71" font-size="11" fill="#475569">n=1556</text>
+
+    <rect x="185" y="40" width="236.20822622107968" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="59" width="339.97429305912596" height="12" fill="#0f766e"/>
+    <text x="660" y="51" font-size="12" fill="#1b365d">51.3% annotated</text>
+    <text x="660" y="70" font-size="12" fill="#0f766e">73.9% predicted</text>
+
+
+
+    <text x="8" y="107" font-size="13" fill="#1e293b">East Asian</text>
+    <text x="8" y="125" font-size="11" fill="#475569">n=1550</text>
+
+    <rect x="185" y="94" width="230.5935483870968" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="113" width="293.2129032258065" height="12" fill="#0f766e"/>
+    <text x="660" y="105" font-size="12" fill="#1b365d">50.1% annotated</text>
+    <text x="660" y="124" font-size="12" fill="#0f766e">63.7% predicted</text>
+
+
+
+    <text x="8" y="161" font-size="13" fill="#1e293b">Indian</text>
+    <text x="8" y="179" font-size="11" fill="#475569">n=1516</text>
+
+    <rect x="185" y="148" width="228.48284960422163" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="167" width="331.34564643799473" height="12" fill="#0f766e"/>
+    <text x="660" y="159" font-size="12" fill="#1b365d">49.7% annotated</text>
+    <text x="660" y="178" font-size="12" fill="#0f766e">72.0% predicted</text>
+
+
+
+    <text x="8" y="215" font-size="13" fill="#1e293b">Latino_Hispanic</text>
+    <text x="8" y="233" font-size="11" fill="#475569">n=1623</text>
+
+    <rect x="185" y="202" width="224.7566235366605" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="221" width="308.65064695009244" height="12" fill="#0f766e"/>
+    <text x="660" y="213" font-size="12" fill="#1b365d">48.9% annotated</text>
+    <text x="660" y="232" font-size="12" fill="#0f766e">67.1% predicted</text>
+
+
+
+    <text x="8" y="269" font-size="13" fill="#1e293b">Middle Eastern</text>
+    <text x="8" y="287" font-size="11" fill="#475569">n=1209</text>
+
+    <rect x="185" y="256" width="309.33002481389576" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="275" width="344.7146401985112" height="12" fill="#0f766e"/>
+    <text x="660" y="267" font-size="12" fill="#1b365d">67.2% annotated</text>
+    <text x="660" y="286" font-size="12" fill="#0f766e">74.9% predicted</text>
+
+
+
+    <text x="8" y="323" font-size="13" fill="#1e293b">Southeast Asian</text>
+    <text x="8" y="341" font-size="11" fill="#475569">n=1415</text>
+
+    <rect x="185" y="310" width="238.93992932862193" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="329" width="313.3851590106007" height="12" fill="#0f766e"/>
+    <text x="660" y="321" font-size="12" fill="#1b365d">51.9% annotated</text>
+    <text x="660" y="340" font-size="12" fill="#0f766e">68.1% predicted</text>
+
+
+
+    <text x="8" y="377" font-size="13" fill="#1e293b">White</text>
+    <text x="8" y="395" font-size="11" fill="#475569">n=2085</text>
+
+    <rect x="185" y="364" width="247.53956834532372" height="12" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <rect x="185" y="383" width="299.60671462829737" height="12" fill="#0f766e"/>
+    <text x="660" y="375" font-size="12" fill="#1b365d">53.8% annotated</text>
+    <text x="660" y="394" font-size="12" fill="#0f766e">65.1% predicted</text>
+
+
+    <text x="415" y="464" text-anchor="middle" font-size="12" fill="#475569">Proportion of this cohort (shared 0–100% scale)</text>
+  </svg>
+  <figcaption>Read each pair together: the outline shows the class composition; the solid bar shows the model's output. Differences between cohorts need error-rate analysis before being interpreted as model error or harm. These are descriptive proportions, not uncertainty estimates.</figcaption>
+</figure>
+<div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
+<table class="cohort-counts-table">
+  <caption>Text equivalent of the cohort composition chart</caption>
+  <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated Male</th><th scope="col">Predicted Male</th></tr></thead>
+  <tbody><tr><th scope="row">Black</th><td>1556</td><td>799/1556 (51.3%)</td><td>1150/1556 (73.9%)</td></tr><tr><th scope="row">East Asian</th><td>1550</td><td>777/1550 (50.1%)</td><td>988/1550 (63.7%)</td></tr><tr><th scope="row">Indian</th><td>1516</td><td>753/1516 (49.7%)</td><td>1092/1516 (72.0%)</td></tr><tr><th scope="row">Latino_Hispanic</th><td>1623</td><td>793/1623 (48.9%)</td><td>1089/1623 (67.1%)</td></tr><tr><th scope="row">Middle Eastern</th><td>1209</td><td>813/1209 (67.2%)</td><td>906/1209 (74.9%)</td></tr><tr><th scope="row">Southeast Asian</th><td>1415</td><td>735/1415 (51.9%)</td><td>964/1415 (68.1%)</td></tr><tr><th scope="row">White</th><td>2085</td><td>1122/2085 (53.8%)</td><td>1358/2085 (65.1%)</td></tr></tbody>
+</table>
+</div>
+
+
+        </section>
+        <section class="section-card section-errors" aria-labelledby="errors-title">
+            <h2 id="errors-title">Where does the classifier make mistakes?</h2>
+
+            <p>A false negative misses an annotated Male case. A false positive assigns that label to an annotated Female case. Read the two rates with their separate denominators.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<figure class="reader-visual" tabindex="0" role="region" aria-label="Classification error chart; scroll horizontally on a narrow screen">
+  <svg viewBox="0 0 780 374" role="img" aria-labelledby="error-rate-title error-rate-description">
+    <title id="error-rate-title">Missed-positive and false-positive rates by cohort</title>
+    <desc id="error-rate-description">Outlined navy bars show false negatives among annotated positives. Solid teal bars show false positives among annotated negatives. The shared axis starts at zero and ends at 100 percent. Rates with fewer than thirty cases in their denominator are withheld. Exact counts and rates follow in the table.</desc>
+    <rect x="185" y="7" width="18" height="10" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="211" y="17" font-size="12" fill="#1b365d">Missed positives (FN rate)</text>
+    <rect x="440" y="7" width="18" height="10" fill="#0f766e"/>
+    <text x="466" y="17" font-size="12" fill="#0f766e">False positives (FP rate)</text>
+
+    <line x1="185" y1="29" x2="185" y2="324" stroke="#e2e8f0"/>
+    <text x="185" y="343" text-anchor="middle" font-size="12" fill="#475569">0%</text>
+
+    <line x1="415.0" y1="29" x2="415.0" y2="324" stroke="#e2e8f0"/>
+    <text x="415.0" y="343" text-anchor="middle" font-size="12" fill="#475569">50%</text>
+
+    <line x1="645" y1="29" x2="645" y2="324" stroke="#e2e8f0"/>
+    <text x="645" y="343" text-anchor="middle" font-size="12" fill="#475569">100%</text>
+
+
+
+    <text x="8" y="53" font-size="13" fill="#1e293b">Black</text>
+
+    <rect x="185" y="36" width="22.453066332916144" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="46" font-size="12" fill="#1b365d">4.88% FN</text>
+
+
+    <rect x="185" y="53" width="236.98811096433292" height="11" fill="#0f766e"/>
+    <text x="660" y="63" font-size="12" fill="#0f766e">51.52% FP</text>
+
+
+
+    <text x="8" y="95" font-size="13" fill="#1e293b">East Asian</text>
+
+    <rect x="185" y="78" width="24.272844272844274" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="88" font-size="12" fill="#1b365d">5.28% FN</text>
+
+
+    <rect x="185" y="95" width="149.96119016817593" height="11" fill="#0f766e"/>
+    <text x="660" y="105" font-size="12" fill="#0f766e">32.60% FP</text>
+
+
+
+    <text x="8" y="137" font-size="13" fill="#1e293b">Indian</text>
+
+    <rect x="185" y="120" width="7.330677290836653" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="130" font-size="12" fill="#1b365d">1.59% FN</text>
+
+
+    <rect x="185" y="137" width="211.61205766710353" height="11" fill="#0f766e"/>
+    <text x="660" y="147" font-size="12" fill="#0f766e">46.00% FP</text>
+
+
+
+    <text x="8" y="179" font-size="13" fill="#1e293b">Latino_Hispanic</text>
+
+    <rect x="185" y="162" width="15.081967213114755" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="172" font-size="12" fill="#1b365d">3.28% FN</text>
+
+
+    <rect x="185" y="179" width="178.45783132530119" height="11" fill="#0f766e"/>
+    <text x="660" y="189" font-size="12" fill="#0f766e">38.80% FP</text>
+
+
+
+    <text x="8" y="221" font-size="13" fill="#1e293b">Middle Eastern</text>
+
+    <rect x="185" y="204" width="10.75030750307503" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="214" font-size="12" fill="#1b365d">2.34% FN</text>
+
+
+    <rect x="185" y="221" width="130.1010101010101" height="11" fill="#0f766e"/>
+    <text x="660" y="231" font-size="12" fill="#0f766e">28.28% FP</text>
+
+
+
+    <text x="8" y="263" font-size="13" fill="#1e293b">Southeast Asian</text>
+
+    <rect x="185" y="246" width="19.401360544217685" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="256" font-size="12" fill="#1b365d">4.22% FN</text>
+
+
+    <rect x="185" y="263" width="175.88235294117646" height="11" fill="#0f766e"/>
+    <text x="660" y="273" font-size="12" fill="#0f766e">38.24% FP</text>
+
+
+
+    <text x="8" y="305" font-size="13" fill="#1e293b">White</text>
+
+    <rect x="185" y="288" width="16.80926916221034" height="11" fill="none" stroke="#1b365d" stroke-width="2"/>
+    <text x="660" y="298" font-size="12" fill="#1b365d">3.65% FN</text>
+
+
+    <rect x="185" y="305" width="132.31568016614744" height="11" fill="#0f766e"/>
+    <text x="660" y="315" font-size="12" fill="#0f766e">28.76% FP</text>
+
+
+    <text x="415" y="366" text-anchor="middle" font-size="12" fill="#475569">Error rate (shared 0–100% scale; see separate denominators)</text>
+  </svg>
+  <figcaption>These are descriptive error rates, not disparity estimates or significance flags. Rates with an annotated-class denominator below 30 are withheld. Outline and fill identify the error type; colour does not imply failure. Cross-cohort disparity intervals and tests appear below.</figcaption>
+</figure>
+<div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
+<table class="error-counts-table">
+  <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
+  <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
+  <tbody><tr>
+    <th scope="row">Black</th>
+    <td>39 / 799 (4.88%)</td>
+    <td>390 / 757 (51.52%)</td>
+  </tr><tr>
+    <th scope="row">East Asian</th>
+    <td>41 / 777 (5.28%)</td>
+    <td>252 / 773 (32.60%)</td>
+  </tr><tr>
+    <th scope="row">Indian</th>
+    <td>12 / 753 (1.59%)</td>
+    <td>351 / 763 (46.00%)</td>
+  </tr><tr>
+    <th scope="row">Latino_Hispanic</th>
+    <td>26 / 793 (3.28%)</td>
+    <td>322 / 830 (38.80%)</td>
+  </tr><tr>
+    <th scope="row">Middle Eastern</th>
+    <td>19 / 813 (2.34%)</td>
+    <td>112 / 396 (28.28%)</td>
+  </tr><tr>
+    <th scope="row">Southeast Asian</th>
+    <td>31 / 735 (4.22%)</td>
+    <td>260 / 680 (38.24%)</td>
+  </tr><tr>
+    <th scope="row">White</th>
+    <td>41 / 1122 (3.65%)</td>
+    <td>277 / 963 (28.76%)</td>
+  </tr></tbody>
+</table>
+</div>
+
+            <aside class="worked-example"><h3>A worked example: Black</h3><p>In Black, 39 / (760 + 39) = 4.88% of annotated positive cases were predicted negative. Among annotated negatives, 390 / (367 + 390) = 51.52% were predicted positive. Across these cohorts, missed-positive rates range from 1.59% (Indian) to 5.28% (East Asian). Their 3.68-point gap matches global EOP 0.036831; its uncertainty and test appear below.</p></aside>
+
+        </section>
+
+        <!-- 1. Executive Summary & Core Four Headline Metrics -->
+        <div class="section-card section-headline">
+            <h2 id="headline-title">1. Headline Fairness Metrics (Core Four Across Eligible Cohorts)</h2>
+            <p class="reader-key">Global results compare the highest and lowest eligible cohort rates. Subgroup results compare each cohort with the population mean, so they can remain within tolerance while the global spread exceeds it. Overall is a comparison, not a demographic cohort. Multiple metric flags are not independent counts of people or harms.</p>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">
+                Summary metrics evaluating the overall demographic spread across all eligible cohorts (n ≥ 30 per NFR-003). For difference metrics, this measures the maximum pairwise difference between the highest- and lowest-performing groups. Confidence intervals use 95% stratified BCa bootstrap resampling with at least 1,000 draws. If BCa estimation is degenerate or unsupported, interval bounds are omitted rather than replaced with percentile or zero-width bounds. Statistical tests are shown separately. Plotted on a calibrated [0.0, 1.0] domain with null-point reference and threshold lines.
+            </p>
+
+            <p class="table-hint">On a narrow screen, focus the table and scroll horizontally to read all evidence.</p>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Global metric estimates, uncertainty, tolerance and statistical tests">
+            <table class="headline-table">
+                <caption>Global comparisons: highest versus lowest cohort, with separate practical and statistical decisions</caption>
+                <thead><tr><th scope="col">Metric</th><th scope="col">Estimate (n)</th><th scope="col">95% bootstrap interval</th><th scope="col">Diagnostic decision</th><th scope="col">Reported test</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <th scope="row"><abbr title="Demographic Parity Difference">DPD</abbr></th>
+                        <td>0.112<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.082, 0.138]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="demographic_parity_difference-title demographic_parity_difference-description" aria-label="Point estimate 0.112 with 95% CI [0.082, 0.138]">
+                    <title id="demographic_parity_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="demographic_parity_difference-description">The point is 0.112 and the interval is 0.082 to 0.138. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="26.495123149556782" y1="14" x2="37.525826969967824" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="26.495123149556782" y1="10" x2="26.495123149556782" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="37.525826969967824" y1="10" x2="37.525826969967824" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Crimson Diamond for Practical Breach + Significance -->
+                        <rect x="28.392059553349867" y="10" width="8" height="8" transform="rotate(45 32.39205955334987 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
+
+                </svg>
+
+
+                            <span class="interval-note">Interval crosses tolerance</span>
+                        </td>
+                        <td><span class="badge badge-fail">FAIL</span><span class="interval-note">Exceeds tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=2.64e-14<small class="interval-note">raw p=1.65e-15</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Equalized Odds Difference">EOD</abbr></th>
+                        <td>0.232<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.184, 0.269]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="equalized_odds_difference-title equalized_odds_difference-description" aria-label="Point estimate 0.232 with 95% CI [0.184, 0.269]">
+                    <title id="equalized_odds_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="equalized_odds_difference-description">The point is 0.232 and the interval is 0.184 to 0.269. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="46.70618872964515" y1="14" x2="63.835579374386256" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="46.70618872964515" y1="10" x2="46.70618872964515" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="63.835579374386256" y1="10" x2="63.835579374386256" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Crimson Diamond for Practical Breach + Significance -->
+                        <rect x="52.47265254927079" y="10" width="8" height="8" transform="rotate(45 56.47265254927079 14)" fill="#991b1b" stroke="#7f1d1d" stroke-width="0.75" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval exceeds tolerance</span>
+                        </td>
+                        <td><span class="badge badge-fail">FAIL</span><span class="interval-note">Exceeds tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=3.31e-26<small class="interval-note">raw p=2.07e-27</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Equal Opportunity Difference">EOP</abbr></th>
+                        <td>0.037<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.022, 0.049]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="equal_opportunity_difference-title equal_opportunity_difference-description" aria-label="Point estimate 0.037 with 95% CI [0.022, 0.049]">
+                    <title id="equal_opportunity_difference-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="equal_opportunity_difference-description">The point is 0.037 and the interval is 0.022 to 0.049. The axis runs from zero to one. The dashed line is the project tolerance of 0.10.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Difference Metric: 0.10 Fairness Threshold Indicator (Dotted Amber) -->
+                        <line x1="30.0" y1="4" x2="30.0" y2="30" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="14.482291452552927" y1="14" x2="19.898417171146818" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="14.482291452552927" y1="10" x2="14.482291452552927" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="19.898417171146818" y1="10" x2="19.898417171146818" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Amber Triangle for Significant but Within Tolerance -->
+                        <polygon points="17.366159557394614,9 13.366159557394614,17 21.366159557394614,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval within tolerance</span>
+                        </td>
+                        <td><span class="badge badge-warn">WARN</span><span class="interval-note">Within tolerance · ≤ 0.10</span><span class="interval-note">Significant</span></td>
+                        <td>p=0.00697<small class="interval-note">raw p=0.000633</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row"><abbr title="Disparate Impact Ratio">DIR</abbr></th>
+                        <td>0.851<small class="interval-note">n=10954</small></td>
+                        <td class="ci-bar-cell">
+
+                            [0.818, 0.889]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="disparate_impact_ratio-title disparate_impact_ratio-description" aria-label="Point estimate 0.851 with 95% CI [0.818, 0.889]">
+                    <title id="disparate_impact_ratio-title">Point estimate and 95% bootstrap interval</title>
+                    <desc id="disparate_impact_ratio-description">The point is 0.851 and the interval is 0.818 to 0.889. The axis runs from zero to one. The dashed line is the project tolerance of 0.80.</desc>
+                    <!-- Base Axis Line [0.0, 1.0] -->
+                    <line x1="10" y1="29" x2="210" y2="29" stroke="#cbd5e1" stroke-width="1" />
+
+                    <!-- Axis Ticks (0.0, 0.5, 1.0) -->
+                    <line x1="10" y1="27" x2="10" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="10" y="42" font-size="11" fill="#475569" text-anchor="middle">0.0</text>
+
+                    <line x1="110.0" y1="27" x2="110.0" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="110.0" y="42" font-size="11" fill="#475569" text-anchor="middle">0.5</text>
+
+                    <line x1="210" y1="27" x2="210" y2="32" stroke="#94a3b8" stroke-width="1" />
+                    <text x="210" y="42" font-size="11" fill="#475569" text-anchor="middle">1.0</text>
+
+
+                        <!-- Ratio Metric (DIR): 0.80 EEOC 4/5ths Rule (Long-Dash Amber) & 1.0 Parity Line (Solid Green) -->
+                        <line x1="170.0" y1="4" x2="170.0" y2="30" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4,2" />
+                        <line x1="210.0" y1="4" x2="210.0" y2="30" stroke="#166534" stroke-width="1.2" stroke-dasharray="2,2" />
+
+
+                    <!-- CI Whisker Bar and End Caps -->
+                    <line x1="173.65637902732416" y1="14" x2="187.72543315406025" y2="14" stroke="#64748b" stroke-width="2" />
+                    <line x1="173.65637902732416" y1="10" x2="173.65637902732416" y2="18" stroke="#64748b" stroke-width="2" />
+                    <line x1="187.72543315406025" y1="10" x2="187.72543315406025" y2="18" stroke="#64748b" stroke-width="2" />
+
+                    <!-- Point Estimate: Calibrated 3-state encoding -->
+
+
+
+                        <!-- Amber Triangle for Significant but Within Tolerance -->
+                        <polygon points="180.11920529801324,9 176.11920529801324,17 184.11920529801324,17" fill="#d97706" stroke="#b45309" stroke-width="0.5" />
+
+                </svg>
+
+
+                            <span class="interval-note">Entire interval within tolerance</span>
+                        </td>
+                        <td><span class="badge badge-warn">WARN</span><span class="interval-note">Within tolerance · ≥ 0.80</span><span class="interval-note">Significant</span></td>
+                        <td>p=2.64e-14<small class="interval-note">raw p=1.65e-15</small><small class="interval-note">holm bonferroni</small></td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="technical-note">A dot is the estimate; the whisker is its 95% bootstrap interval. The dashed line marks the project tolerance. A crossing interval means the interval includes values on both sides of that tolerance. A p-value tests a stated statistical comparison; it does not measure harm or establish the cause.</p>
+            <p class="technical-note">Bootstrap draws: 1000; seed: 42. Reported p-values drive the badges; raw values appear before multiple-testing adjustment. Embedded evidence preserves the fields supplied for this run; missing provenance remains unavailable.</p>
+
+
+            <!-- How to Read These Metrics Reference Guide -->
+            <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;" open>
+                <summary style="cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.88rem; color: var(--structure);">
+                    How to Read These Metrics (In Plain English)
+                </summary>
+                <div style="padding: 0 1rem 1rem 1rem;">
+                    <div class="metric-guide-grid">
+
+                        <div class="metric-guide-card">
+                            <h4>Disparate Impact Ratio (DIR)</h4>
+                            <span class="metric-plain-name">Lowest / highest positive-prediction rate</span>
+                            <p class="metric-desc">Compares the lowest positive-prediction rate with the highest. A ratio of 0.80 means the lower rate is 80% of the higher rate.</p>
+                            <span class="metric-target">Ideal = 1.00; Project tolerance ≥ 0.80</span>
+                        </div>
+
+                        <div class="metric-guide-card">
+                            <h4>Demographic Parity Difference (DPD)</h4>
+                            <span class="metric-plain-name">Positive Rate Percentage Gap</span>
+                            <p class="metric-desc">Measures the largest gap in positive-prediction rates. A value of 0.15 is a 15 percentage-point gap, not a 15% error rate.</p>
+                            <span class="metric-target">Ideal = 0.00; Project tolerance ≤ 0.10</span>
+                        </div>
+
+                        <div class="metric-guide-card">
+                            <h4>Equalized Odds Difference (EOD)</h4>
+                            <span class="metric-plain-name">Error Rate Equality Gap</span>
+                            <p class="metric-desc">Compares missed-positive and false-positive rates across cohorts. Reports the larger of the two gaps in conditional error rates.</p>
+                            <span class="metric-target">Ideal = 0.00; Project tolerance ≤ 0.10</span>
+                        </div>
+
+                        <div class="metric-guide-card">
+                            <h4>Equal Opportunity Difference (EOP)</h4>
+                            <span class="metric-plain-name">True Positive Opportunity Gap</span>
+                            <p class="metric-desc">Among annotated positive cases, compares how often the positive label is predicted correctly. A value of 0.08 means an 8-point gap.</p>
+                            <span class="metric-target">Ideal = 0.00; Project tolerance ≤ 0.10</span>
+                        </div>
+
+                    </div>
+                </div>
+            </details>
+
+        </div>
+
+        <!-- 2. Per-Subgroup Disparity Analysis -->
+        <div class="section-card section-subgroups">
+            <h2>2. Per-Subgroup Disparity Matrix (Each Group vs Average)</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">
+                Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Each cohort retains its own estimate, uncertainty and reported test; these are not counts of affected people. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
+            </p>
+            <p class="reader-key">Each group is compared with the full population mean, which includes that group. DPD/EOP/EOD here are absolute gaps; subgroup DIR is symmetric against the mean. These are different estimands from the global maximum-minus-minimum differences and lowest/highest ratio above.</p>
+
+            <section class="cohort-evidence" aria-label="Evidence for Black">
+                <h3>Black <small>(n=1556)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=799, negatives=757.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Black">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1556</td>
+                        <td>0.050</td>
+                        <td>[0.030, 0.071]</td>
+                        <td title="Reported p=4.656240871943881e-05; adjusted p=4.656240871943881e-05">4.66e-05</td>
+                        <td>4.66e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1556</td>
+                        <td>0.013</td>
+                        <td>[0.002, 0.029]</td>
+                        <td title="Reported p=0.32223993854775285; adjusted p=0.32223993854775285">0.322</td>
+                        <td>0.0482</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1556</td>
+                        <td>0.135</td>
+                        <td>[0.100, 0.165]</td>
+                        <td title="Reported p=5.9021639259426996e-15; adjusted p=5.9021639259426996e-15">5.9e-15</td>
+                        <td>3.93e-16</td>
+                        <td><span class="badge badge-fail">FAIL</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1556</td>
+                        <td>0.932</td>
+                        <td>[0.907, 0.958]</td>
+                        <td title="Reported p=4.656240871943881e-05; adjusted p=4.656240871943881e-05">4.66e-05</td>
+                        <td>4.66e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for Middle Eastern">
+                <h3>Middle Eastern <small>(n=1209)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=813, negatives=396.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Middle Eastern">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1209</td>
+                        <td>0.060</td>
+                        <td>[0.037, 0.085]</td>
+                        <td title="Reported p=2.4827435722177985e-05; adjusted p=2.4827435722177985e-05">2.48e-05</td>
+                        <td>1.77e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1209</td>
+                        <td>0.013</td>
+                        <td>[0.002, 0.022]</td>
+                        <td title="Reported p=0.32223993854775285; adjusted p=0.32223993854775285">0.322</td>
+                        <td>0.046</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1209</td>
+                        <td>0.098</td>
+                        <td>[0.046, 0.137]</td>
+                        <td title="Reported p=0.0009441201752604607; adjusted p=0.0009441201752604607">0.000944</td>
+                        <td>7.87e-05</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1209</td>
+                        <td>0.919</td>
+                        <td>[0.891, 0.949]</td>
+                        <td title="Reported p=2.4827435722177985e-05; adjusted p=2.4827435722177985e-05">2.48e-05</td>
+                        <td>1.77e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for White">
+                <h3>White <small>(n=2085)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=1122, negatives=963.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for White">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>2085</td>
+                        <td>0.038</td>
+                        <td>[0.021, 0.057]</td>
+                        <td title="Reported p=0.0003285854694532179; adjusted p=0.0003285854694532179">0.000329</td>
+                        <td>4.11e-05</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>2085</td>
+                        <td>0.000</td>
+                        <td>[0.000, 0.001]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.998</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>2085</td>
+                        <td>0.093</td>
+                        <td>[0.069, 0.118]</td>
+                        <td title="Reported p=1.6998649881958844e-09; adjusted p=1.6998649881958844e-09">1.7e-09</td>
+                        <td>1.21e-10</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>2085</td>
+                        <td>0.945</td>
+                        <td>[0.917, 0.970]</td>
+                        <td title="Reported p=0.0003285854694532179; adjusted p=0.0003285854694532179">0.000329</td>
+                        <td>4.11e-05</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for Indian">
+                <h3>Indian <small>(n=1516)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=753, negatives=763.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Indian">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1516</td>
+                        <td>0.031</td>
+                        <td>[0.011, 0.052]</td>
+                        <td title="Reported p=0.029690652911504745; adjusted p=0.029690652911504745">0.0297</td>
+                        <td>0.00495</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1516</td>
+                        <td>0.020</td>
+                        <td>[0.010, 0.028]</td>
+                        <td title="Reported p=0.019038099241380092; adjusted p=0.019038099241380092">0.019</td>
+                        <td>0.00212</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1516</td>
+                        <td>0.080</td>
+                        <td>[0.046, 0.112]</td>
+                        <td title="Reported p=3.0120334222519634e-05; adjusted p=3.0120334222519634e-05">3.01e-05</td>
+                        <td>2.32e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1516</td>
+                        <td>0.956</td>
+                        <td>[0.929, 0.985]</td>
+                        <td title="Reported p=0.029690652911504745; adjusted p=0.029690652911504745">0.0297</td>
+                        <td>0.00495</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for East Asian">
+                <h3>East Asian <small>(n=1550)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=777, negatives=773.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for East Asian">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1550</td>
+                        <td>0.052</td>
+                        <td>[0.030, 0.073]</td>
+                        <td title="Reported p=3.0852432392352075e-05; adjusted p=3.0852432392352075e-05">3.09e-05</td>
+                        <td>2.57e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1550</td>
+                        <td>0.017</td>
+                        <td>[0.005, 0.032]</td>
+                        <td title="Reported p=0.07989139261841408; adjusted p=0.07989139261841408">0.0799</td>
+                        <td>0.00999</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1550</td>
+                        <td>0.054</td>
+                        <td>[0.025, 0.083]</td>
+                        <td title="Reported p=0.016595054719650146; adjusted p=0.016595054719650146">0.0166</td>
+                        <td>0.00166</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1550</td>
+                        <td>0.925</td>
+                        <td>[0.894, 0.956]</td>
+                        <td title="Reported p=3.0852432392352075e-05; adjusted p=3.0852432392352075e-05">3.09e-05</td>
+                        <td>2.57e-06</td>
+                        <td><span class="badge badge-warn">WARN</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for Latino_Hispanic">
+                <h3>Latino_Hispanic <small>(n=1623)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=793, negatives=830.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Latino_Hispanic">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1623</td>
+                        <td>0.018</td>
+                        <td>[0.002, 0.042]</td>
+                        <td title="Reported p=0.3816487956484186; adjusted p=0.3816487956484186">0.382</td>
+                        <td>0.0954</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1623</td>
+                        <td>0.003</td>
+                        <td>[0.000, 0.010]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.665</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1623</td>
+                        <td>0.007</td>
+                        <td>[0.000, 0.016]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>1</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1623</td>
+                        <td>0.974</td>
+                        <td>[0.939, 0.998]</td>
+                        <td title="Reported p=0.3816487956484186; adjusted p=0.3816487956484186">0.382</td>
+                        <td>0.0954</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+            <section class="cohort-evidence" aria-label="Evidence for Southeast Asian">
+                <h3>Southeast Asian <small>(n=1415)</small></h3>
+                <p style="font-size:0.8rem">Conditional support: positives=735, negatives=680.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Southeast Asian">
+                <table>
+                    <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Estimate</th><th scope="col">95% bootstrap CI</th><th scope="col">Reported p</th><th scope="col">Raw p</th><th scope="col">Evidence</th></tr></thead>
+                    <tbody><tr>
+                        <th scope="row">DPD</th><td>1415</td>
+                        <td>0.008</td>
+                        <td>[0.000, 0.026]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.522</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOP</th><td>1415</td>
+                        <td>0.006</td>
+                        <td>[0.000, 0.018]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.4</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">EOD</th><td>1415</td>
+                        <td>0.006</td>
+                        <td>[0.001, 0.010]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.8</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr><tr>
+                        <th scope="row">DIR</th><td>1415</td>
+                        <td>0.989</td>
+                        <td>[0.962, 1.000]</td>
+                        <td title="Reported p=1.0; adjusted p=1.0">1</td>
+                        <td>0.522</td>
+                        <td><span class="badge badge-pass">PASS</span></td>
+                    </tr></tbody>
+                </table>
+                </div>
+                <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
+            </section>
+
+
+
+        </div>
+
+
+        <!-- 3. Targeted Disparity Explainability & Proxy Attributions -->
+        <div class="section-card section-explainability">
+            <h2>3. Demographic associations with predictions</h2>
+            <h3>What the demographic surrogate explains</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">
+                A smaller logistic model approximates the audited model's predictions using demographic features. These bars rank associations with those predictions, measured as mean absolute Shapley contributions to surrogate log-odds. They do not explain image features or why error rates differ between cohorts. Gender being associated with predicted gender is expected for this task; it does not establish why errors differ across demographic cohorts.
+            </p>
+            <div class="regulatory-box" style="background:#fef9e7; border-left-color:#b45309;">
+                <strong>Non-Causal Disclaimer (Bilodeau et al., 2024):</strong>
+                Attributions identify empirical associations between demographic proxy features and model
+                predictions. They do <em>not</em> establish causal relationships or prescribe remediation.
+                This is a diagnostic tool only — no model retraining, in-situ weight modification, or causal intervention is performed.
+            </div>
+
+            <p class="technical-note">20 statistically flagged metric/cohort comparisons triggered this single global surrogate analysis. The metric tables show their tests; these are not separate causal explanations.</p>
+
+
+            <div style="margin: 1.5rem 0;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
+
+
+
+
+
+
+
+                <svg class="inline-chart" width="450" height="230"
+                     viewBox="0 0 450 230"
+                     role="img" aria-label="Feature attribution bars">
+
+
+
+
+                        <text x="132" y="17"
+                              font-size="11" fill="#475569" text-anchor="end">gender_Male</text>
+                        <rect x="140" y="5" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="5" width="240.0"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="388.0" y="17"
+                              font-size="11" font-weight="600" fill="#1e293b">1.244</text>
+
+
+
+
+                        <text x="132" y="39"
+                              font-size="11" fill="#475569" text-anchor="end">gender_Female</text>
+                        <rect x="140" y="27" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="27" width="136.8333375515386"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="284.8333375515386" y="39"
+                              font-size="11" font-weight="600" fill="#1e293b">0.709</text>
+
+
+
+
+                        <text x="132" y="61"
+                              font-size="11" fill="#475569" text-anchor="end">age_20-29</text>
+                        <rect x="140" y="49" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="49" width="88.92960208241102"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="236.929602082411" y="61"
+                              font-size="11" font-weight="600" fill="#1e293b">0.461</text>
+
+
+
+
+                        <text x="132" y="83"
+                              font-size="11" fill="#475569" text-anchor="end">age_30-39</text>
+                        <rect x="140" y="71" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="71" width="49.13160624420664"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="197.13160624420664" y="83"
+                              font-size="11" font-weight="600" fill="#1e293b">0.255</text>
+
+
+
+
+                        <text x="132" y="105"
+                              font-size="11" fill="#475569" text-anchor="end">race_Black</text>
+                        <rect x="140" y="93" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="93" width="27.59452546465001"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="175.59452546465002" y="105"
+                              font-size="11" font-weight="600" fill="#1e293b">0.143</text>
+
+
+
+
+                        <text x="132" y="127"
+                              font-size="11" fill="#475569" text-anchor="end">age_3-9</text>
+                        <rect x="140" y="115" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="115" width="26.674668476190337"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="174.67466847619033" y="127"
+                              font-size="11" font-weight="600" fill="#1e293b">0.138</text>
+
+
+
+
+                        <text x="132" y="149"
+                              font-size="11" fill="#475569" text-anchor="end">race_Indian</text>
+                        <rect x="140" y="137" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="137" width="23.358039601733083"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="171.35803960173308" y="149"
+                              font-size="11" font-weight="600" fill="#1e293b">0.121</text>
+
+
+
+
+                        <text x="132" y="171"
+                              font-size="11" fill="#475569" text-anchor="end">age_0-2</text>
+                        <rect x="140" y="159" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="159" width="14.782715373472977"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="162.78271537347297" y="171"
+                              font-size="11" font-weight="600" fill="#1e293b">0.077</text>
+
+
+
+
+                        <text x="132" y="193"
+                              font-size="11" fill="#475569" text-anchor="end">age_10-19</text>
+                        <rect x="140" y="181" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="181" width="13.69167180063639"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="161.69167180063639" y="193"
+                              font-size="11" font-weight="600" fill="#1e293b">0.071</text>
+
+
+
+
+                        <text x="132" y="215"
+                              font-size="11" fill="#475569" text-anchor="end">race_White</text>
+                        <rect x="140" y="203" width="240"
+                              height="16" fill="#f1f5f9" rx="3"/>
+                        <rect x="140" y="203" width="11.139187835131581"
+                              height="16" fill="#0f766e" rx="3"/>
+                        <text x="159.1391878351316" y="215"
+                              font-size="11" font-weight="600" fill="#1e293b">0.058</text>
+
+                </svg>
+
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
+                <table style="margin-top: 1.5rem;">
+                    <thead>
+                        <tr>
+                            <th scope="col">Demographic Feature</th>
+                            <th scope="col">Mean absolute contribution to surrogate log-odds</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <th scope="row"><code>gender_Male</code></th>
+                            <td>1.2443</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>gender_Female</code></th>
+                            <td>0.7094</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>age_20-29</code></th>
+                            <td>0.4611</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>age_30-39</code></th>
+                            <td>0.2547</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>race_Black</code></th>
+                            <td>0.1431</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>age_3-9</code></th>
+                            <td>0.1383</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>race_Indian</code></th>
+                            <td>0.1211</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>age_0-2</code></th>
+                            <td>0.0766</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>age_10-19</code></th>
+                            <td>0.0710</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><code>race_White</code></th>
+                            <td>0.0578</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+
+        </div>
+
+
+        <!-- Governance Documentation & Intended Use -->
+        <div class="section-card section-governance">
+            <h2>4. Governance Documentation &amp; Intended Use</h2>
+            <div class="regulatory-box">
+                <strong>Regulatory documentation cross-references:</strong>
+                This dossier records diagnostic evidence relevant to documentation review. It does not certify legal conformity, determine discrimination or prescribe a model intervention.
+            </div>
+            <p><strong>Model Description:</strong> Vision Transformer (85.8M parameters, google/vit-base-patch16-224-in21k) fine-tuned for gender classification (rizvandwiki/gender-classification). Corrected provenance for checkpoint historically mislabelled MobileNetV2; regenerated on NVIDIA L4 GPU.</p>
+            <p><strong>Backend configuration:</strong> dual. Both backend executions completed; 0 point-estimate discrepancies detected.</p>
+            <p>Cross-backend agreement checks point estimates only; bootstrap, hypothesis tests, and reporting share implementation. Consult execution logs for backend failures and divergences.</p>
+            <p><strong>Regulatory cross-references:</strong> These mappings support documentation review and are not legal pass thresholds.</p>
+            <ul><li>Demographic Parity Difference: EU AI Act Art. 10(2)(f) / NIST Measure 2.11</li><li>Disparate Impact Ratio: EEOC 4/5ths Rule / EU AI Act Annex IV §2(g)</li><li>Equal Opportunity Difference: EU AI Act Art. 10(3) / NIST Measure 2.11</li><li>Equalized Odds Difference: EU AI Act Art. 10(2)(g) / NIST Measure 2.11</li></ul>
+            <h3>Evidence and interpretation limits</h3><ul><li>FairFace demographic categories describe human annotations of perceived facial attributes, including binary gender (&#39;Male&#39; / &#39;Female&#39;); they are not self-reported identities, ground-truth biological realities, or objective skin tone.</li><li>Positive class designates predicted &#39;Male&#39;; this is a binary classifier convention, not a beneficial employment selection or welfare outcome. Group base-rate differences in annotations yield intrinsic demographic disparity even for a perfect classifier (DPD=0.1839).</li><li>Model inferences evaluate specific released checkpoint weights and preprocessing pipelines; observed disparities do not isolate architecture as an isolated causal factor.</li><li>Feature attributions derive from an additive logistic surrogate over categorical demographic features, identifying statistical associations in prediction space; they do not provide causal image-space explanations.</li><li>Diagnostic thresholds and parity badges (PASS / WARN / FAIL) represent project audit policies and regulatory risk indicators under EU AI Act Art. 10 and NIST AI RMF; they do not constitute statutory compliance certifications or judicial findings.</li></ul>
+        </div>
+
+        <section class="section-card section-closure" aria-labelledby="closure-title">
+            <h2 id="closure-title">Review actions and closure criteria</h2>
+            <p>The diagnostic flag opens a review. Closing the software issue does not close scientific or human acceptance.</p>
+            <ol class="closure-list">
+                <li><strong>Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
+                <li><strong>Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
+                <li><strong>Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
+                <li><strong>Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
+            </ol>
+            <p class="reader-key"><strong>Evidence status:</strong> Run scope not supplied. Model identity: not supplied; inspect the run manifest.</p>
+            <p class="technical-note">Reproduction package: exact metric evidence is embedded in this standalone HTML. For the retained reference, use <code>make audit</code> (Windows: <code>make.bat audit</code>); the source snapshot and numerical manifest are under <code>docs/research/</code>. The paired report manifest and PDF provenance sidecar record the rendered file hashes. A general audit requires its own input records and run manifest.</p>
+        </section>
+        <footer>
+            <p>Generated deterministically by <strong>BiasAperture v1.0.0</strong> • Pure Standalone HTML • Zero External CDNs</p>
+        </footer>
+    </div>
+<script id="bias-aperture-evidence" type="application/json">{"context": {"attributions": [{"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "White"}], "backend": "dual", "backend_status": "Both backend executions completed; 0 point-estimate discrepancies detected.", "cohort_counts": {"Black": {"fn": 39, "fp": 390, "n": 1556, "tn": 367, "tp": 760}, "East Asian": {"fn": 41, "fp": 252, "n": 1550, "tn": 521, "tp": 736}, "Indian": {"fn": 12, "fp": 351, "n": 1516, "tn": 412, "tp": 741}, "Latino_Hispanic": {"fn": 26, "fp": 322, "n": 1623, "tn": 508, "tp": 767}, "Middle Eastern": {"fn": 19, "fp": 112, "n": 1209, "tn": 284, "tp": 794}, "Southeast Asian": {"fn": 31, "fp": 260, "n": 1415, "tn": 420, "tp": 704}, "White": {"fn": 41, "fp": 277, "n": 2085, "tn": 686, "tp": 1081}}, "dataset_limitations": ["FairFace demographic categories describe human annotations of perceived facial attributes, including binary gender (\u0027Male\u0027 / \u0027Female\u0027); they are not self-reported identities, ground-truth biological realities, or objective skin tone.", "Positive class designates predicted \u0027Male\u0027; this is a binary classifier convention, not a beneficial employment selection or welfare outcome. Group base-rate differences in annotations yield intrinsic demographic disparity even for a perfect classifier (DPD=0.1839).", "Model inferences evaluate specific released checkpoint weights and preprocessing pipelines; observed disparities do not isolate architecture as an isolated causal factor.", "Feature attributions derive from an additive logistic surrogate over categorical demographic features, identifying statistical associations in prediction space; they do not provide causal image-space explanations.", "Diagnostic thresholds and parity badges (PASS / WARN / FAIL) represent project audit policies and regulatory risk indicators under EU AI Act Art. 10 and NIST AI RMF; they do not constitute statutory compliance certifications or judicial findings."], "dataset_name": "FairFace Benchmark Dataset", "explanations": [{"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_0-2": 0.07664308385509665, "age_10-19": 0.07098641375560102, "age_20-29": 0.4610681310845889, "age_3-9": 0.1382986008440783, "age_30-39": 0.2547297788109715, "gender_Female": 0.7094318397656788, "gender_Male": 1.2443140289524306, "race_Black": 0.1430677298247879, "race_Indian": 0.1211030681885955, "race_White": 0.057752698726627}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "White"}], "metrics": [{"adjusted_p_value": 2.6353417526317986e-14, "adjustment_method": "holm_bonferroni", "ci_lower": 0.08247561574778392, "ci_upper": 0.13762913484983913, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.11196029776674932, "p_value": 2.6353417526317986e-14, "raw_p_value": 1.6470885953948742e-15, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 3.311776382621268e-26, "adjustment_method": "holm_bonferroni", "ci_lower": 0.18353094364822575, "ci_upper": 0.2691778968719313, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.23236326274635394, "p_value": 3.311776382621268e-26, "raw_p_value": 2.0698602391382923e-27, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 0.0069676954165570565, "adjustment_method": "holm_bonferroni", "ci_lower": 0.022411457262764632, "ci_upper": 0.0494920858557341, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.03683079778697307, "p_value": 0.0069676954165570565, "raw_p_value": 0.0006334268560506415, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 2.6353417526317986e-14, "adjustment_method": "holm_bonferroni", "ci_lower": 0.8182818951366209, "ci_upper": 0.8886271657703012, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.8505960264900663, "p_value": 2.6353417526317986e-14, "raw_p_value": 1.6470885953948742e-15, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 4.656240871943881e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.03038517671600496, "ci_upper": 0.07086880730026435, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.050102485129447594, "p_value": 4.656240871943881e-05, "raw_p_value": 4.656240871943881e-06, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 0.32223993854775285, "adjustment_method": "holm_bonferroni", "ci_lower": 0.00195108576831652, "ci_upper": 0.029312576930477525, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.012726759623562622, "p_value": 0.32223993854775285, "raw_p_value": 0.048225929557340404, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 5.9021639259426996e-15, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0999479574544161, "ci_upper": 0.16516166060877105, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.13471886056882504, "p_value": 5.9021639259426996e-15, "raw_p_value": 3.9347759506284665e-16, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 4.656240871943881e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.907077866494116, "ci_upper": 0.9576758309893278, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9322091592509387, "p_value": 4.656240871943881e-05, "raw_p_value": 4.656240871943881e-06, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 3.0852432392352075e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.029849512680860918, "ci_upper": 0.07310196446164385, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.051552710160377435, "p_value": 3.0852432392352075e-05, "raw_p_value": 2.571036032696006e-06, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 0.07989139261841408, "adjustment_method": "holm_bonferroni", "ci_lower": 0.004722800547024532, "ci_upper": 0.03230713778487149, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.01668279862340638, "p_value": 0.07989139261841408, "raw_p_value": 0.00998642407730176, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 0.016595054719650146, "adjustment_method": "holm_bonferroni", "ci_lower": 0.025140928709350453, "ci_upper": 0.08280906967536199, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.0544700976836901, "p_value": 0.016595054719650146, "raw_p_value": 0.0016595054719650145, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 3.0852432392352075e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.8940988791999778, "ci_upper": 0.9563664332478383, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9251744551349179, "p_value": 3.0852432392352075e-05, "raw_p_value": 2.571036032696006e-06, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 0.029690652911504745, "adjustment_method": "holm_bonferroni", "ci_lower": 0.010672527089496954, "ci_upper": 0.05219895320396906, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.03134455769220579, "p_value": 0.029690652911504745, "raw_p_value": 0.004948442151917458, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.019038099241380092, "adjustment_method": "holm_bonferroni", "ci_lower": 0.01022699721986587, "ci_upper": 0.028417510166385412, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.020147999163566688, "p_value": 0.019038099241380092, "raw_p_value": 0.0021153443601533437, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 3.0120334222519634e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.04620043797274213, "ci_upper": 0.11165893400952509, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.07955352731397858, "p_value": 3.0120334222519634e-05, "raw_p_value": 2.316948786347664e-06, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.029690652911504745, "adjustment_method": "holm_bonferroni", "ci_lower": 0.9293032347147975, "ci_upper": 0.984620877938218, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9564850279657656, "p_value": 0.029690652911504745, "raw_p_value": 0.004948442151917458, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.3816487956484186, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0017359278076809312, "ci_upper": 0.041504441293929654, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.017992397716277475, "p_value": 0.3816487956484186, "raw_p_value": 0.09541219891210465, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 2.4819009462836535e-05, "ci_upper": 0.010287219076521836, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.003297368897744679, "p_value": 1.0, "raw_p_value": 0.6646945631548701, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 0.00034215771765781116, "ci_upper": 0.01647699386125038, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.007479122223103929, "p_value": 1.0, "raw_p_value": 1.0, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 0.3816487956484186, "adjustment_method": "holm_bonferroni", "ci_lower": 0.9394593044047627, "ci_upper": 0.9975511350383119, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9738851564086255, "p_value": 0.3816487956484186, "raw_p_value": 0.09541219891210465, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 2.4827435722177985e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.03698094740720746, "ci_upper": 0.08460686534786567, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.06040758760637188, "p_value": 2.4827435722177985e-05, "raw_p_value": 1.773388265869856e-06, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 0.32223993854775285, "adjustment_method": "holm_bonferroni", "ci_lower": 0.001987413734781602, "ci_upper": 0.021547150171295836, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.012714020441309315, "p_value": 0.32223993854775285, "raw_p_value": 0.04603427693539326, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 0.0009441201752604607, "adjustment_method": "holm_bonferroni", "ci_lower": 0.04553059678303898, "ci_upper": 0.13732399933670125, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.0976444021775289, "p_value": 0.0009441201752604607, "raw_p_value": 7.867668127170506e-05, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 2.4827435722177985e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.8909442888901811, "ci_upper": 0.9489827070071004, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9193898748166627, "p_value": 2.4827435722177985e-05, "raw_p_value": 1.773388265869856e-06, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 0.00014896421419551006, "ci_upper": 0.02623484733912225, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.007699980193433431, "p_value": 1.0, "raw_p_value": 0.5223445914571212, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 0.00016269182189555527, "ci_upper": 0.017862474954987752, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.0060926166046529895, "p_value": 1.0, "raw_p_value": 0.39978100185231646, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0007362742101696474, "ci_upper": 0.01021221794928097, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.0060926166046529895, "p_value": 1.0, "raw_p_value": 0.7995620037046329, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 0.9619155170280792, "ci_upper": 0.999782602739013, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9888239587864225, "p_value": 1.0, "raw_p_value": 0.5223445914571212, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 0.0003285854694532179, "adjustment_method": "holm_bonferroni", "ci_lower": 0.020795734255825333, "ci_upper": 0.05722637821055844, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.03765312015496247, "p_value": 0.0003285854694532179, "raw_p_value": 4.1073183681652236e-05, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 1.0, "adjustment_method": "holm_bonferroni", "ci_lower": 3.16023609460312e-07, "ci_upper": 0.0013612804979554962, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.0004576353394195598, "p_value": 1.0, "raw_p_value": 0.9980844799689548, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 1.6998649881958844e-09, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0685841140422872, "ci_upper": 0.11822329025462537, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.09282990203592595, "p_value": 1.6998649881958844e-09, "raw_p_value": 1.2141892772827746e-10, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 0.0003285854694532179, "adjustment_method": "holm_bonferroni", "ci_lower": 0.9171491057244561, "ci_upper": 0.9700852362657961, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9453488434904652, "p_value": 0.0003285854694532179, "raw_p_value": 4.1073183681652236e-05, "subgroup": "White", "subgroup_sample_size": 2085}], "model_description": "Vision Transformer (85.8M parameters, google/vit-base-patch16-224-in21k) fine-tuned for gender classification (rizvandwiki/gender-classification). Corrected provenance for checkpoint historically mislabelled MobileNetV2; regenerated on NVIDIA L4 GPU.", "model_name": "ViT-B/16 gc-1 (Rizvandwiki Gender Classification)", "protected_axis": "race", "provenance": {"architecture": "Vision Transformer Base (ViT-B/16, Patch size 16\u00d716)", "bootstrap_resamples": 1000, "bootstrap_seed": 42, "checkpoint_commit": "a2f647970d4cff44e59dbb5f90374e2ba097d91e", "evaluation_cohort": "FairFace validation cohort (N=10,954)", "execution_platform": "Windows-11-10.0.26300-SP0", "hf_repository": "rizvandwiki/gender-classification", "input_records_sha256": "6c86d48c63ded6c00c2edf87bb29caf13f87456703cc026d24fdd29ef917bd4d", "model_id": "vitb16_gc1", "model_name": "ViT-B/16 gc-1 (Rizvandwiki Gender Classification)", "negative_label": "Female", "parameters": "85.8 Million", "positive_label": "Male", "protected_axis": "race", "significance_alpha": 0.05, "task_name": "binary perceived gender classification"}, "regulatory_map": {"demographic_parity_difference": "EU AI Act Art. 10(2)(f) / NIST Measure 2.11", "disparate_impact_ratio": "EEOC 4/5ths Rule / EU AI Act Annex IV \u00a72(g)", "equal_opportunity_difference": "EU AI Act Art. 10(3) / NIST Measure 2.11", "equalized_odds_difference": "EU AI Act Art. 10(2)(g) / NIST Measure 2.11"}, "subgroup_support": {"Black": {"negative_n": 757, "positive_n": 799}, "East Asian": {"negative_n": 773, "positive_n": 777}, "Indian": {"negative_n": 763, "positive_n": 753}, "Latino_Hispanic": {"negative_n": 830, "positive_n": 793}, "Middle Eastern": {"negative_n": 396, "positive_n": 813}, "Southeast Asian": {"negative_n": 680, "positive_n": 735}, "White": {"negative_n": 963, "positive_n": 1122}}, "timestamp": "2026-11-03 06:27:09 UTC", "total_subjects": 10954}, "version": 1}</script>
+</body>
+</html>
