@@ -5,10 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-05
+
+### Fixed
+
+- ViT gc-2 dossier provenance contradiction: the header reported `86.6 Million` while the retained checkpoint, provenance block and description all measured 85.8M. The gc-1 display name no longer leaks its internal "Historical MobileNetV2 Label" audit note (#115).
+- Audit Studio CSV inspection now calls the tested `/api/inspect-csv` contract instead of logging detected headers to the browser console. The bundled-export fallback is labelled with the ResNet-34 checkpoint it actually audits rather than "Custom Audited Model", and the non-existent `cockpit.html.j2` template fallback is removed (#117).
 
 ### Added
 
+- Single runtime version source (`bias_aperture.__version__`) interpolated into every dossier footer, with a drift guard failing the build when `pyproject.toml` and the package disagree (#103).
 - Two-panel empirical Pareto comparison visualization (
 eport/src/images/benchmark_pareto_comparison.png)
   and generation script (scripts/generate_benchmark_pareto_plot.py) mapping Selection Parity (DIR)
@@ -32,7 +38,7 @@ eport/src/backmatter/back.tex with locked SubjectRecord and
   MetricResult dataclasses; removed stale =200$ claim; affirmed stratified  \ge 1{,}000$ BCa bootstrap.
 - Closed Milestone M5 Closeout Issue #78 and technical synchronization Issue #98 via merged PR #96 (ffec2f).
 
-### Added
+### Added (test & integration hardening)
 
 - `__main__.py` module entrypoint for `python -m bias_aperture` support.
 - Comprehensive end-to-end integration test suite (`test_integration.py`):

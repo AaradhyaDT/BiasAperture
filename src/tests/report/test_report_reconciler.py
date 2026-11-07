@@ -35,8 +35,16 @@ def test_metadata_registry_known_models():
     vit = ModelMetadataRegistry.resolve(
         "HuggingFace ViT-B/16 Gender Classifier", "race"
     )
-    assert vit.parameters == "86.6 Million"
+    assert vit.parameters == "85.8 Million"
     assert "ViT-B/16" in vit.architecture
+
+    gc2 = ModelMetadataRegistry.resolve("ViT-B/16 gc-2", "race")
+    assert gc2.parameters == "85.8 Million"
+    assert "gc-2" in gc2.name
+
+    gc1 = ModelMetadataRegistry.resolve("ViT-B/16 gc-1", "race")
+    assert gc1.parameters == "85.8 Million"
+    assert "Historical MobileNetV2" not in gc1.name
 
 
 def test_metadata_registry_unknown_model_fallback():

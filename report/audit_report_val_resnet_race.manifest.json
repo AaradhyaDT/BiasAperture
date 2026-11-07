@@ -22,12 +22,12 @@
   },
   "outputs": {
     "audit_report_val_resnet_race.html": {
-      "sha256": "38af25b034d5da19a6e6f717dbda5e732171281008db37508fda8e51f63e12a1",
+      "sha256": "589faeb4a535b239d223ccbd6c6bbfa5d31beb291cb70017e3a07e6ab0b5aeb8",
       "bytes": 127185
     },
     "audit_report_val_resnet_race.pdf": {
-      "sha256": "c82a4300799ca614f9fe59fae265e24fbd35a40f6cb0be8ca5d895ebe4027846",
-      "bytes": 327955
+      "sha256": "eecbeb19d2e22dc17aff70234764092523624ee5956daa5d03bfe5ed1018ef85",
+      "bytes": 327954
     }
   },
   "records_sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25",

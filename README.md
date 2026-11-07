@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo_emblem.png" alt="BiasAperture Brand Emblem" width="160" />
+</p>
+
 # BiasAperture
 
 ### A Diagnostic Framework for Demographic Bias Auditing in Facial Analysis Systems
@@ -28,9 +32,9 @@ BiasAperture addresses these challenges through a non-invasive, diagnostic pipel
 
 ## Canonical 5-Model Demographic Bias Benchmark
 
-BiasAperture benchmarks five distinct computer vision architectures across all **10,954 FairFace validation cohort images** (=10,954$, binary perceived gender classification, =\\text{Male}$, =\\text{Female}$, evaluated across 7 primary racial cohorts, all  \\ge 1,209$).
+BiasAperture benchmarks five distinct computer vision architectures across all **10,954 FairFace validation cohort images** ($N = 10,954$, binary perceived gender classification, $Y = 1$ for perceived Male, $Y = 0$ for perceived Female, evaluated across 7 primary racial cohorts, all $n \ge 1,209$).
 
-Every audit produces a standalone, zero-network HTML compliance dossier and an immutable, paginated A4 companion PDF compiled via our headless Blink rendering engine (scripts/export_report_pdf.py).
+Every audit produces a standalone, zero-network HTML compliance dossier and an immutable, paginated A4 companion PDF compiled via our headless Blink rendering engine (`scripts/export_report_pdf.py`).
 
 | Model Architecture | Parameters | Accuracy | DPD | DIR ($\\ge 0.80$) | EOD ($\\le 0.10$) | Compliance Dossiers |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -45,8 +49,7 @@ Every audit produces a standalone, zero-network HTML compliance dossier and an i
 1. **The Kleinberg--Chouldechova Pareto Trade-Off**: No audited model simultaneously satisfies both Selection Parity ($\\text{DIR} \\ge 0.80$) and Error Parity ($\\text{EOD} \\le 0.10$). Under unequal demographic base rates (FairFace validation gender base rate varies from 44.8% to 63.2% across racial cohorts), simultaneously satisfying both criteria is mathematically impossible (Kleinberg et al., 2016; Chouldechova, 2017). ResNet-34 minimizes error disparity ($\\text{EOD}=0.053$), while ViT-B/16 gc-1 satisfies selection parity ($\\text{DIR}=0.851$).
 2. **Fine-Tuning Lineage Dominates Model Scale**: Comparing the two ViT-B/16 checkpoints (85.8M parameters, previously mislabelled MobileNetV2) demonstrates that downstream fine-tuning decisions drive fairness far more than base architecture: gc-1 achieves $\\text{DIR}=0.851$, whereas gc-2 collapses to $\\text{DIR}=0.527$ ($\\Delta \\text{DIR} = -0.324$) on identical backbone weights.
 3. **Pretraining Scale Does Not Confer Fairness**: The largest model, SigLIP (92.9M parameters), exhibits severe demographic disparity ($\\text{EOD}=0.246$, $\\text{DIR}=0.557$), confirming that large-scale contrastive pretraining does not inherently resolve demographic bias.
-
-Detailed derivation, step-by-step confusion counts, and reproduction traces are documented in the [Reference Walkthrough](docs/research/reference_audit_walkthrough.md), [Canonical Comparison Benchmark](docs/research/canonical_model_comparison_benchmark.md), and [Report Review Guide](docs/REPORT_REVIEW_GUIDE.md). Run make audit (Windows: make.bat audit) to regenerate all dossiers.
+Detailed derivation, step-by-step confusion counts, and reproduction traces are documented in the [Reference Walkthrough](docs/research/reference_audit_walkthrough.md), [Canonical Comparison Benchmark](docs/research/canonical_model_comparison_benchmark.md), and [Report Review Guide](docs/REPORT_REVIEW_GUIDE.md). Run `make audit` (Windows: `make.bat audit`) to regenerate all dossiers.
 ---
 
 ## Core Principles & Scope Boundaries

@@ -108,7 +108,7 @@ class ModelMetadataRegistry:
             ),
         ),
         "vitb16_gc1": ModelMetadata(
-            name="ViT-B/16 gc-1 (Historical MobileNetV2 Label)",
+            name="ViT-B/16 gc-1 (Rizvandwiki Gender Classification)",
             architecture="Vision Transformer Base (google/vit-base-patch16-224-in21k)",
             parameters="85.8 Million",
             backbone_family="Vision Transformer",
@@ -131,16 +131,19 @@ class ModelMetadataRegistry:
             ),
         ),
         "vit": ModelMetadata(
-            name="ViT-B/16 (FairFace Baseline)",
+            name="ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
             architecture="Vision Transformer Base (ViT-B/16, Patch size 16×16)",
-            parameters="86.6 Million",
+            parameters="85.8 Million",
             backbone_family="Vision Transformer",
             input_shape="224 × 224 × 3",
             tasks=["Race (7 classes)", "Gender (2 classes)", "Age (9 classes)"],
             description=(
-                "Vision Transformer (ViT-B/16) pre-trained on ImageNet-21k / "
-                "ImageNet-1k and fine-tuned on FairFace, evaluating self-attention "
-                "mechanisms against demographic disparity propagation."
+                "Vision Transformer (ViT-B/16, 85.8M parameters) image classifier "
+                "fine-tuned for binary perceived-gender classification "
+                "(rizvandwiki/gender-classification-2, HuggingPics-trained). The "
+                "upstream model card does not publish its demographic training "
+                "corpus; FairFace is the evaluation cohort used by this audit, "
+                "not a documented training set."
             ),
             citation=(
                 "Dosovitskiy et al., 'An Image is Worth 16x16 Words: Transformers for "

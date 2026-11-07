@@ -7,25 +7,25 @@
       "drive_file_id": "1SDLnUS6xZjwBaw1LpsUJusCUdoAVAQEUA9Q7hTSuw9o",
       "drive_file_name": "biasaperture_README.md",
       "description": "BiasAperture Intersectional Fairness Audit Engine",
-      "sha256": "d000ad040ef774ce"
+      "sha256": "33b88c8660b17c7c"
     },
     "docs/BiasAperture-AT.md": {
       "drive_file_id": "1rfsINdKrDTunxXgrtD3NH7r2UzRkUilwPybyX6xWYBo",
       "drive_file_name": "BiasAperture-AT.md",
       "description": "BiasAperture Architectural Specification & Defense Protocol",
-      "sha256": "f6480d43b9d6482b"
+      "sha256": "a4b8e05ab8d6ca1b"
     },
     "docs/CHANGELOG.md": {
       "drive_file_id": "183RuNfyQDuWMBZj1_iZIi4_cWxk3rcGUnI1JQWZ5Psc",
       "drive_file_name": "biasaperture_CHANGELOG.md",
       "description": "BiasAperture Version & Sprint Changelog",
-      "sha256": "34ba39186c00e5bf"
+      "sha256": "cfa600498385ad74"
     },
     "docs/schema-lock-m1.md": {
       "drive_file_id": "1qn_wvH6_kM6_-O7W3mDhEwEejHlJ_6RPMb6yqxLv0c8",
       "drive_file_name": "biasaperture_schema-lock-m1.md",
       "description": "BiasAperture Milestone 1 Locked Schema Specification",
-      "sha256": "e305b265223514c7"
+      "sha256": "673a0618ea663b34"
     }
   }
 }

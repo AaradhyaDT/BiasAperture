@@ -17,6 +17,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 
+from bias_aperture import __version__
 from bias_aperture.explainability import ExplanationResult
 from bias_aperture.report.analysis import (
     _METRIC_SHORT_LABELS,
@@ -201,6 +202,7 @@ class HTMLReportGenerator:
 
         return {
             "context": context,
+            "app_version": __version__,
             "visual_explainability_paths": context.visual_explainability_paths,
             "summary_metrics": summary_metrics,
             "subgroup_matrix": valid_groups,

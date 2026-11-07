@@ -8,7 +8,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from bias_aperture.cli_parser import _add_audit_arguments, build_parser
+from bias_aperture.cli_parser import (
+    _add_audit_arguments,
+    _add_ui_arguments,
+    build_parser,
+)
 from bias_aperture.config import load_audit_config
 from bias_aperture.pipeline import AuditPipeline, AuditResult
 
@@ -18,6 +22,7 @@ __all__ = [
     "AuditPipeline",
     "AuditResult",
     "_add_audit_arguments",
+    "_add_ui_arguments",
     "build_parser",
     "main",
 ]
@@ -42,7 +47,7 @@ def _pre_parse_config(argv: list[str]) -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Main CLI entrypoint — thin shell delegating to AuditPipeline."""
+    """Main CLI entrypoint — thin shell delegating to pipeline or Audit Studio."""
     if argv is None:
         argv = sys.argv[1:]
 
@@ -66,6 +71,28 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = build_parser(config_defaults=config_defaults)
     args = parser.parse_args(clean_argv)
+
+    # Route to GUI Audit Studio server or static export if ui/gui subcommand requested
+    if getattr(args, "subcommand", None) in ("ui", "gui", "studio"):
+        from bias_aperture.ui.server import (
+            build_standalone_studio_html,
+            run_ui_server,
+        )
+
+        if getattr(args, "export_static", None) is not None:
+            export_path = Path(args.export_static).resolve()
+            build_standalone_studio_html(export_path)
+            logger.info(
+                "Standalone zero-Python Audit Studio written to: %s",
+                export_path,
+            )
+            return 0
+
+        return run_ui_server(
+            host=args.host,
+            port=args.port,
+            open_browser=args.open_browser,
+        )
 
     if not args.predictions_file:
         logger.error(

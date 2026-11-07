@@ -38,7 +38,8 @@ To eliminate hardcoded defaults, a centralized `ModelMetadataRegistry` dynamical
   - `FairFace ResNet-34 Multi-Task Classifier`: 21.3M parameters, multi-task linear head (race=7, gender=2, age=9), Kärkkäinen & Joo (2021).
   - `ResNet-50 (FairFace Baseline)`: 25.6M parameters, He et al. (2016), ImageNet-1k pretrained, fine-tuned on FairFace.
   - `MobileNetV2 (FairFace Baseline)`: 3.5M parameters, inverted residual bottlenecks, Sandler et al. (2018).
-  - `ViT-B/16 (FairFace Baseline)`: 86.6M parameters, Vision Transformer with Patch16 embeddings, Dosovitskiy et al. (2020).
+  - `ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)`: 85.8M parameters, Vision Transformer with Patch16 embeddings, Dosovitskiy et al. (2020). Retained checkpoint `rizvandwiki/gender-classification-2`.
+  - `ViT-B/16 gc-1 (Rizvandwiki Gender Classification)`: 85.8M parameters, Vision Transformer with Patch16 embeddings. Retained checkpoint `rizvandwiki/gender-classification`, historically mislabelled as MobileNetV2.
 - **Self-Healing Fallback**: When evaluating an unindexed model, the registry dynamically synthesizes an honest, transparent model card based on input shape, classes, and prediction formats rather than hallucinating false weights or descriptions.
 
 ### 2.2 Component 2: Truthful Analytical & Visual Engine (`generator.py` & `report.html.j2`)
@@ -80,6 +81,6 @@ Provides deterministic auditing and self-healing:
 | `audit_report_val_resnet_race.html` | ResNet-34 Baseline | Race (7 groups) | Benchmark baseline across FairFace validation split |
 | `audit_report_val_gender.html` | ResNet-34 Baseline | Gender (2 groups) | Binary gender audit with conditional support checks |
 | `audit_report_val_race_gender_shap.html` | ResNet-34 Intersectional | Race × Gender (14 groups) | Intersectional audit with surrogate attribution |
-| `audit_report_val_vit_race.html` | ViT-B/16 Baseline | Race (7 groups) | 86.6M parameter Vision Transformer disparity profile |
+| `audit_report_val_vit_race.html` | ViT-B/16 gc-2 | Race (7 groups) | 85.8M parameter Vision Transformer disparity profile |
 | `audit_report_val_resnet50_race.html` | ResNet-50 Baseline | Race (7 groups) | 25.6M parameter residual network disparity profile |
-| `audit_report_val_mobilenet_race.html` | MobileNetV2 Baseline | Race (7 groups) | 3.5M parameter lightweight mobile vision architecture |
+| `audit_report_val_mobilenet_race.html` | ViT-B/16 gc-1 | Race (7 groups) | 85.8M parameter Vision Transformer checkpoint retained under the historical `mobilenet` basename |
