@@ -2086,13 +2086,29 @@
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
 
-            let currentModelKey = document.documentElement.dataset.selectedPreset || "{{ default_preset or 'resnet34' }}";
+            const defaultModelKey = "{{ default_preset or 'resnet34' }}";
+
+            const savedPresetKey = document.documentElement.dataset.selectedPreset;
+
+            let currentModelKey = (savedPresetKey && presetsData[savedPresetKey]) ? savedPresetKey : defaultModelKey;
 
             let currentModelData = presetsData[currentModelKey] || null;
 
-            let currentTheme = "paper";
+            let currentTheme = document.documentElement.getAttribute("data-theme") === "obsidian" ? "obsidian" : "paper";
 
-            let showDeepTelemetry = false;
+            let showDeepTelemetry = document.documentElement.getAttribute("data-telemetry") === "expanded";
+
+            function syncEmbeddedStudioState() {
+                document.documentElement.dataset.selectedPreset = currentModelKey;
+                const presetsEl = document.getElementById("bias-aperture-studio-presets");
+                if (presetsEl) {
+                    presetsEl.textContent = JSON.stringify(presetsData);
+                }
+                const paretoEl = document.getElementById("bias-aperture-studio-pareto");
+                if (paretoEl) {
+                    paretoEl.textContent = JSON.stringify(paretoPoints);
+                }
+            }
 
 
 
@@ -2170,6 +2186,8 @@
 
             // Theme toggle
 
+            themeBtnLabel.textContent = currentTheme === "paper" ? "Obsidian Mode" : "Paper Mode";
+
             themeToggleBtn.addEventListener("click", () => {
 
                 currentTheme = currentTheme === "paper" ? "obsidian" : "paper";
@@ -2185,6 +2203,12 @@
 
 
             // Telemetry toggle
+
+            const telemetryBtnLabel = document.getElementById("telemetry-btn-label");
+            if (telemetryBtnLabel) {
+                telemetryBtnLabel.textContent = showDeepTelemetry ? "Hide Telemetry" : "Statistical Telemetry";
+            }
+            telemetryToggleBtn.classList.toggle("btn-active", showDeepTelemetry);
 
             telemetryToggleBtn.addEventListener("click", () => {
 
@@ -2278,9 +2302,14 @@
                 document.getElementById("overview-summary").textContent =
                     currentModelData.narrative?.verdict_narrative || "Review the results below for this model and dataset.";
 
+                const customPill = document.getElementById("custom-pill");
+                if (customPill && presetsData["custom"]) {
+                    customPill.style.display = "inline-block";
+                }
                 document.querySelectorAll(".preset-pill").forEach(p => {
                     p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
                 });
+                syncEmbeddedStudioState();
 
 
 
@@ -3124,7 +3153,7 @@
 
                     // Standalone mode: export current DOM HTML
 
-                    document.documentElement.dataset.selectedPreset = currentModelKey;
+                    syncEmbeddedStudioState();
                     const blob = new Blob(["<!DOCTYPE html>\n", document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 
                     const url = URL.createObjectURL(blob);
@@ -3288,11 +3317,23 @@
                 const prompt = document.getElementById("dropzone-prompt");
 
                 if (/\.json$/i.test(fileName)) {
-
-                    prompt.textContent = `Loaded: ${fileName} · JSON predictions`;
-
+                    try {
+                        const parsed = JSON.parse(text);
+                        if (!Array.isArray(parsed) || parsed.length === 0 || typeof parsed[0] !== "object" || parsed[0] === null) {
+                            prompt.textContent = `Invalid JSON: ${fileName} must contain a non-empty array of record objects.`;
+                            return;
+                        }
+                        const headers = Object.keys(parsed[0]).map(h => h.trim());
+                        const detectedAxes = {
+                            race: headers.find(h => h.toLowerCase().includes("race")) || null,
+                            gender: headers.find(h => h.toLowerCase().includes("gender")) || null,
+                            age: headers.find(h => h.toLowerCase().includes("age")) || null,
+                        };
+                        prompt.textContent = summarizeCsvInspection(fileName, headers, parsed.length, detectedAxes);
+                    } catch (err) {
+                        prompt.textContent = `Invalid JSON in ${fileName}: ${err.message}`;
+                    }
                     return;
-
                 }
 
                 const rows = [];
@@ -3484,7 +3525,7 @@
                         customPill.classList.add("active");
 
                         paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
-                        if (data.pareto_update) {
+                        if (data.pareto_update && data.pareto_update.dir != null && data.pareto_update.eod != null) {
 
                             paretoPoints.push(data.pareto_update);
 

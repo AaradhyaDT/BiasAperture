@@ -688,14 +688,69 @@ def test_dropzone_inspection_and_fallback_labelling() -> None:
 
 
 def test_custom_pareto_state_and_standalone_export_selection() -> None:
-    """Verify custom Pareto state and standalone export selection (#120)."""
+    """Verify custom Pareto state, standalone export, and JSON inspection (#120)."""
     html = build_standalone_studio_html()
 
-    # Custom Pareto state: stale custom points are cleared before pushing new update.
+    # Custom Pareto state: stale custom points are cleared and null coords skipped.
     filter_idx = html.index('paretoPoints.filter(point => point.model_id !== "custom")')
+    guard_str = (
+        "if (data.pareto_update && data.pareto_update.dir != null "
+        "&& data.pareto_update.eod != null)"
+    )
+    guard_idx = html.index(guard_str)
     push_idx = html.index("paretoPoints.push(data.pareto_update)")
-    assert filter_idx < push_idx
+    assert filter_idx < guard_idx < push_idx
 
-    # Standalone export selection: active preset is persisted and restored via dataset.
-    assert "document.documentElement.dataset.selectedPreset = currentModelKey;" in html
-    assert "document.documentElement.dataset.selectedPreset ||" in html
+    # Standalone export selection: embedded JSON, preset, theme, and telemetry sync.
+    assert "function syncEmbeddedStudioState()" in html
+    assert "syncEmbeddedStudioState();" in html
+    assert "(savedPresetKey && presetsData[savedPresetKey])" in html
+    assert 'document.documentElement.getAttribute("data-theme") === "obsidian"' in html
+    assert (
+        'document.documentElement.getAttribute("data-telemetry") === "expanded"' in html
+    )
+
+    # JSON upload inspection validates record arrays and delegates to summary helper.
+    assert "Array.isArray(parsed)" in html
+    assert "summarizeCsvInspection(fileName, headers, parsed.length" in html
+
+
+def test_server_security_boundaries_and_pareto_payload() -> None:
+    """Verify HEAD, Host/Sec-Fetch-Site checks, and audit path guard (#120)."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        # 1. HEAD is not served by BaseHTTPRequestHandler (no static file probing)
+        req_head = urllib.request.Request(f"{url}/", method="HEAD")
+        with pytest.raises(urllib.error.HTTPError) as exc_head:
+            urllib.request.urlopen(req_head, timeout=10)
+        assert exc_head.value.code == 501
+
+        # 2. Cross-site Sec-Fetch-Site and non-loopback Host are rejected with 403
+        for headers in [
+            {"Sec-Fetch-Site": "cross-site"},
+            {"Host": "evil.example:8501"},
+        ]:
+            req_get = urllib.request.Request(f"{url}/api/status", headers=headers)
+            with pytest.raises(urllib.error.HTTPError) as exc_get:
+                urllib.request.urlopen(req_get, timeout=10)
+            assert exc_get.value.code == 403
+
+        # 3. Arbitrary predictions_file path in /api/audit is rejected with 400
+        req_audit = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps({"predictions_file": "/etc/passwd"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_audit:
+            urllib.request.urlopen(req_audit, timeout=10)
+        assert exc_audit.value.code == 400
+        err_data = json.loads(exc_audit.value.read().decode("utf-8"))
+        assert "Arbitrary predictions_file paths are not permitted" in err_data["error"]
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -24,7 +24,7 @@ import time
 import uuid
 import webbrowser
 from http import HTTPStatus
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -124,10 +124,8 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     return clean_html
 
 
-class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
-    """HTTP request handler for the interactive Audit Studio server."""
-
-    """Zero-dependency HTTP request handler for the BiasAperture GUI."""
+class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
+    """Zero-dependency HTTP request handler for the interactive Audit Studio server."""
 
     server_version = "BiasApertureStudio/1.0"
 
@@ -276,22 +274,33 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self.send_error(HTTPStatus.NOT_FOUND, "POST endpoint not found")
 
+    @staticmethod
+    def _is_loopback_host(hostname: str | None) -> bool:
+        if not hostname:
+            return False
+        if hostname == "localhost":
+            return True
+        try:
+            return ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            return False
+
     def _same_origin(self) -> bool:
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":
+            return False
+        host_header = self.headers.get("Host")
+        if host_header:
+            parsed_host = urlparse(f"http://{host_header}")
+            if not self._is_loopback_host(parsed_host.hostname):
+                return False
         origin = self.headers.get("Origin")
         if not origin:
             return True
         parsed = urlparse(origin)
-        try:
-            loopback = (
-                parsed.hostname == "localhost"
-                or ipaddress.ip_address(parsed.hostname or "").is_loopback
-            )
-        except ValueError:
-            loopback = False
         return (
-            loopback
+            self._is_loopback_host(parsed.hostname)
             and parsed.scheme == "http"
-            and parsed.netloc == self.headers.get("Host")
+            and (not host_header or parsed.netloc == host_header)
         )
 
     def _handle_inspect_csv(self, payload: dict[str, Any]) -> None:
@@ -378,10 +387,14 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                 target_path = temp_file
 
             elif predictions_file:
-                target_path = Path(predictions_file)
-                if predictions_file == "data/processed/fairface_predictions_val.csv":
-                    target_path = Path(__file__).resolve().parents[3] / target_path
-                target_path = target_path.resolve()
+                if predictions_file != "data/processed/fairface_predictions_val.csv":
+                    self._send_error_json(
+                        "Arbitrary predictions_file paths are not permitted."
+                    )
+                    return
+                target_path = (
+                    Path(__file__).resolve().parents[3] / predictions_file
+                ).resolve()
 
                 if not target_path.is_file():
                     self._send_error_json(f"File not found: {predictions_file}")
@@ -492,34 +505,27 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                 self.server.custom_audit_contexts = reports
             serialized["audit_id"] = audit_id
 
-            # Extract DIR and EOD for Pareto update
-
-            dir_val = next(
-                (
-                    c["value"]
-                    for c in serialized["headline_cards"]
-                    if c["label"] == "DIR"
-                ),
-                None,
-            )
-
-            eod_val = next(
-                (
-                    c["value"]
-                    for c in serialized["headline_cards"]
-                    if c["label"] == "EOD"
-                ),
-                None,
-            )
+            # Extract headline metrics for Pareto update
+            cards_by_label = {
+                c["label"]: c["value"] for c in serialized["headline_cards"]
+            }
+            dir_val = cards_by_label.get("DIR")
+            eod_val = cards_by_label.get("EOD")
+            dpd_val = cards_by_label.get("DPD")
+            eop_val = cards_by_label.get("EOP")
 
             serialized["pareto_update"] = {
                 "model_id": "custom",
                 "short_name": "Active Run",
                 "model_name": model_name,
-                "architecture": "Evaluated Model",
+                "architecture": serialized.get("metadata", {}).get(
+                    "architecture", "Evaluated Model"
+                ),
                 "params_m": 0.0,
                 "dir": dir_val,
                 "eod": eod_val,
+                "dpd": dpd_val,
+                "eop": eop_val,
                 "in_target_quadrant": (dir_val is not None and dir_val >= 0.80)
                 and (eod_val is not None and eod_val <= 0.10),
                 "status": serialized["exec_summary"].get("worst_status", "WARN"),
