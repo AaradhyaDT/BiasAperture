@@ -685,3 +685,17 @@ def test_dropzone_inspection_and_fallback_labelling() -> None:
     assert "bias-aperture-cockpit-" not in html
     assert "bias-aperture-studio-presets" in html
     assert "bias-aperture-studio-pareto" in html
+
+
+def test_custom_pareto_state_and_standalone_export_selection() -> None:
+    """Verify custom Pareto state and standalone export selection (#120)."""
+    html = build_standalone_studio_html()
+
+    # Custom Pareto state: stale custom points are cleared before pushing new update.
+    filter_idx = html.index('paretoPoints.filter(point => point.model_id !== "custom")')
+    push_idx = html.index("paretoPoints.push(data.pareto_update)")
+    assert filter_idx < push_idx
+
+    # Standalone export selection: active preset is persisted and restored via dataset.
+    assert "document.documentElement.dataset.selectedPreset = currentModelKey;" in html
+    assert "document.documentElement.dataset.selectedPreset ||" in html

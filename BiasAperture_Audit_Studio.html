@@ -3479,9 +3479,9 @@
 
                         customPill.classList.add("active");
 
+                        paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
                         if (data.pareto_update) {
 
-                            paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
                             paretoPoints.push(data.pareto_update);
 
                         }
