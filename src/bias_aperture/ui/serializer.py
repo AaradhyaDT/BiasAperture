@@ -87,6 +87,11 @@ def _build_cli_reproduction_command(
     dataset: str = "fairface",
     explain: bool = True,
     output_report: str = "bias_aperture_report.html",
+    true_label_col: str | None = None,
+    predicted_label_col: str | None = None,
+    race_col: str | None = None,
+    gender_col: str | None = None,
+    age_col: str | None = None,
 ) -> str:
     """Generate exact, runnable CLI command corresponding to UI parameters."""
 
@@ -105,6 +110,16 @@ def _build_cli_reproduction_command(
         f"--bca-resamples {bca_resamples}",
         f"--dataset {dataset}",
     ]
+
+    for flag, val, default in [
+        ("--true-label-col", true_label_col, "true_label"),
+        ("--predicted-label-col", predicted_label_col, "predicted_label"),
+        ("--race-col", race_col, "race"),
+        ("--gender-col", gender_col, "gender"),
+        ("--age-col", age_col, "age"),
+    ]:
+        if val and val != default:
+            parts.append(f"{flag} {val}")
 
     if model_name:
         parts.append(f'--model-name "{model_name}"')
@@ -326,6 +341,11 @@ def serialize_report_context_for_ui(
         dataset=args.get("dataset", "fairface"),
         explain=bool(context.explanations or context.attributions),
         output_report=args.get("output_report", "bias_aperture_report.html"),
+        true_label_col=args.get("true_label_col"),
+        predicted_label_col=args.get("predicted_label_col"),
+        race_col=args.get("race_col"),
+        gender_col=args.get("gender_col"),
+        age_col=args.get("age_col"),
     )
 
     # Clean global_explanation for JSON serialization

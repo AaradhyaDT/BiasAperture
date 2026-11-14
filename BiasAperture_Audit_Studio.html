@@ -1686,6 +1686,40 @@
 
                 </div>
 
+                <details style="margin: 6px 0 8px 0; font-size: 0.78rem;">
+                    <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-true-label">True Col</label>
+                            <input type="text" class="form-control" id="col-true-label" placeholder="auto">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-predicted-label">Pred Col</label>
+                            <input type="text" class="form-control" id="col-predicted-label" placeholder="auto">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-race">Race Col</label>
+                            <input type="text" class="form-control" id="col-race" placeholder="race">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-gender">Gender Col</label>
+                            <input type="text" class="form-control" id="col-gender" placeholder="gender">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-age">Age Col</label>
+                            <input type="text" class="form-control" id="col-age" placeholder="age">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="param-params-m">Params (M)</label>
+                            <input type="number" class="form-control" id="param-params-m" placeholder="0.0" min="0" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin: 6px 0 0 0;">
+                        <label class="form-label" for="param-model-name">Model Label</label>
+                        <input type="text" class="form-control" id="param-model-name" placeholder="Auto / filename">
+                    </div>
+                </details>
+
 
 
                 <button class="btn btn-primary" id="run-audit-btn" style="justify-content: center; margin-top: 6px;">
@@ -3333,7 +3367,25 @@
 
             let uploadedCsvFileName = null;
 
-            const REQUIRED_PREDICTION_COLUMNS = ["true_label", "predicted_label"];
+            function applyDetectedColumnHints(headers, axes) {
+                const setIfEmpty = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && !el.value.trim() && val) el.value = val;
+                };
+                if (axes) {
+                    setIfEmpty("col-true-label", axes.true_label);
+                    setIfEmpty("col-predicted-label", axes.predicted_label);
+                    setIfEmpty("col-race", axes.race);
+                    setIfEmpty("col-gender", axes.gender);
+                    setIfEmpty("col-age", axes.age);
+                } else if (headers && headers.length) {
+                    setIfEmpty("col-true-label", headers.find(h => /^true_/i.test(h)));
+                    setIfEmpty("col-predicted-label", headers.find(h => /^pred/i.test(h)));
+                    setIfEmpty("col-race", headers.find(h => /race/i.test(h)));
+                    setIfEmpty("col-gender", headers.find(h => /gender/i.test(h)));
+                    setIfEmpty("col-age", headers.find(h => /age/i.test(h)));
+                }
+            }
 
             function summarizeCsvInspection(fileName, headers, rowCount, axes) {
 
@@ -3347,7 +3399,14 @@
 
                 }
 
-                const missing = REQUIRED_PREDICTION_COLUMNS.filter(col => !headers.some(h => h.toLowerCase() === col));
+                const lowerHeaders = headers.map(h => h.toLowerCase());
+                const mappedTrue = (document.getElementById("col-true-label")?.value || "").trim().toLowerCase();
+                const mappedPred = (document.getElementById("col-predicted-label")?.value || "").trim().toLowerCase();
+                const hasTrue = Boolean((mappedTrue && lowerHeaders.includes(mappedTrue)) || (axes && axes.true_label) || lowerHeaders.some(h => h === "true_label" || h.startsWith("true_")));
+                const hasPred = Boolean((mappedPred && lowerHeaders.includes(mappedPred)) || (axes && axes.predicted_label) || lowerHeaders.some(h => h === "predicted_label" || h.startsWith("pred")));
+                const missing = [];
+                if (!hasTrue) missing.push("true_label");
+                if (!hasPred) missing.push("predicted_label");
 
                 if (missing.length) {
 
@@ -3375,7 +3434,10 @@
                             race: headers.find(h => h.toLowerCase().includes("race")) || null,
                             gender: headers.find(h => h.toLowerCase().includes("gender")) || null,
                             age: headers.find(h => h.toLowerCase().includes("age")) || null,
+                            true_label: headers.find(h => h.toLowerCase().includes("true")) || null,
+                            predicted_label: headers.find(h => h.toLowerCase().includes("pred")) || null,
                         };
+                        applyDetectedColumnHints(headers, detectedAxes);
                         prompt.textContent = summarizeCsvInspection(fileName, headers, parsed.length, detectedAxes);
                     } catch (err) {
                         prompt.textContent = `Invalid JSON in ${fileName}: ${err.message}`;
@@ -3436,6 +3498,7 @@
 
                     const info = await response.json();
 
+                    applyDetectedColumnHints(info.headers || headers, info.detected_axes);
                     prompt.textContent = summarizeCsvInspection(fileName, info.headers || headers, info.row_count != null ? info.row_count : rowCount, info.detected_axes);
 
                 } catch (err) {
@@ -3492,6 +3555,8 @@
 
 
 
+                const customModelName = (document.getElementById("param-model-name")?.value || "").trim();
+                const customParamsM = (document.getElementById("param-params-m")?.value || "").trim();
                 const payload = {
 
                     protected_attr: document.getElementById("param-protected-attr").value,
@@ -3500,10 +3565,21 @@
 
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
-                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier",
+                    model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
                     dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
 
                 };
+                if (customParamsM) payload.params_m = parseFloat(customParamsM);
+                [
+                    ["true_label_col", "col-true-label"],
+                    ["predicted_label_col", "col-predicted-label"],
+                    ["race_col", "col-race"],
+                    ["gender_col", "col-gender"],
+                    ["age_col", "col-age"],
+                ].forEach(([key, id]) => {
+                    const val = (document.getElementById(id)?.value || "").trim();
+                    if (val) payload[key] = val;
+                });
 
 
 
@@ -3555,6 +3631,12 @@
 
                             return;
 
+                        }
+
+                        if (data.audit_summary) {
+                            const s = data.audit_summary;
+                            document.getElementById("dropzone-prompt").textContent =
+                                `Audited ${Number(s.records_ingested || 0).toLocaleString()} records · ${s.validation_warnings || 0} validation warnings · ${s.divergence_count || 0} backend divergences`;
                         }
 
                         presetsData["custom"] = data;
