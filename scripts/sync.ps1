@@ -22,6 +22,12 @@ param(
     [switch]$Force,
 
     [Parameter(ParameterSetName = 'Pull')]
+    [switch]$LocalCi,
+
+    [Parameter(ParameterSetName = 'Sync')]
+    [switch]$SkipLocalCi,
+
+    [Parameter(ParameterSetName = 'Pull')]
     [switch]$PullOnly
 )
 
@@ -45,7 +51,7 @@ $conflictProneFiles = @(
     'report/main.pdf'
 )
 
-# ── Conflict-prevention helpers ───────────────────────────────────────────────
+# -- Conflict-prevention helpers -----------------------------------------------
 
 function Test-MergeConflictRisk {
     <#
@@ -73,7 +79,7 @@ function Test-MergeConflictRisk {
 
         # Specific binary-PDF guard: merging a PDF is always manual.
         if ($riskyFiles -contains 'report/main.pdf') {
-            Write-Warning "report/main.pdf is a binary — it CANNOT be auto-merged. Only commit compiled PDFs on main."
+            Write-Warning "report/main.pdf is a binary � it CANNOT be auto-merged. Only commit compiled PDFs on main."
         }
     }
 }
@@ -125,7 +131,7 @@ function Skip-ChangelogOnFeatureBranch {
     if ($staged -contains 'docs/CHANGELOG.md') {
         git restore --staged 'docs/CHANGELOG.md' 2>$null
         git restore 'docs/CHANGELOG.md' 2>$null
-        Write-Host "[conflict-guard] Unstaged docs/CHANGELOG.md — CHANGELOG is main-only to prevent merge conflicts."
+        Write-Host "[conflict-guard] Unstaged docs/CHANGELOG.md � CHANGELOG is main-only to prevent merge conflicts."
     }
 }
 
@@ -173,14 +179,14 @@ function Push-AllRemotes {
     $refspec = if ($Force) { "+refs/heads/$Branch`:refs/heads/$Branch" } else { "refs/heads/$Branch`:refs/heads/$Branch" }
     $repoPath = (Get-Location).Path
 
-    # ── Stage 1: Push compulsory upstream (origin) sequentially ──
+    # -- Stage 1: Push compulsory upstream (origin) sequentially --
     $originPushOutput = & git.exe push $originRemote $refspec 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Compulsory remote [$originRemote] failed to push: $($originPushOutput -join ' '). Resolve upstream conflicts before syncing mirrors."
     }
     Write-Host "push [compulsory] [$originRemote]: OK"
 
-    # ── Stage 2: Push auxiliary mirrors (duo, org) concurrently in parallel ──
+    # -- Stage 2: Push auxiliary mirrors (duo, org) concurrently in parallel --
     $auxRemotes = @($duoRemote, $orgRemote)
     $jobs = foreach ($remote in $auxRemotes) {
         Start-Job -ScriptBlock {
@@ -311,7 +317,7 @@ function Get-InferredBranch {
 
     # UI/UX changes (templates + generator's rendering/context-prep logic)
     # are a strict subset of Stream-Report scope but route to their own
-    # branch — checked first, independent of the single-stream-match rule
+    # branch � checked first, independent of the single-stream-match rule
     # below, since a UI/UX-only edit set should never fall through to
     # feat/stream-report just because no other stream also matched.
     if ($hasUiUx -and -not ($hasStreamData -or $hasStreamEngine -or $hasStreamIntegration)) {
@@ -358,6 +364,128 @@ function Switch-ToBranch {
     }
 }
 
+function Test-GitHubCiFallback {
+    <#
+    .SYNOPSIS
+    Returns $true if GitHub Actions CI is disabled or blocked by org spending limit
+    (auto-disabling workflows if a spending-limit failure is detected).
+    #>
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return $false }
+
+    $wfRaw = gh workflow list --all --json path,state 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $wfRaw) { return $false }
+
+    try {
+        $workflows = $wfRaw | ConvertFrom-Json
+    }
+    catch {
+        return $false
+    }
+
+    $ciWf = $workflows | Where-Object { $_.path -eq '.github/workflows/ci.yml' } | Select-Object -First 1
+    if ($ciWf -and $ciWf.state -ne 'active') {
+        Write-Host "GitHub Actions CI is [$($ciWf.state)] � falling back to Local CI..."
+        return $true
+    }
+
+    $runRaw = gh run list --workflow ci.yml --limit 1 --json databaseId,conclusion 2>$null
+    if ($LASTEXITCODE -eq 0 -and $runRaw) {
+        try {
+            $latestRun = ($runRaw | ConvertFrom-Json) | Select-Object -First 1
+            if ($latestRun -and $latestRun.conclusion -eq 'failure') {
+                $viewText = (gh run view $latestRun.databaseId 2>$null) -join "`n"
+                if ($viewText -match 'spending limit|payments have failed') {
+                    Write-Warning "GitHub Actions org spending limit reached. Disabling GitHub workflows and falling back to Local CI..."
+                    foreach ($wfName in @('ci.yml', 'pr-title.yml', 'audit-trail-linker.yml', 'sync-drive.yml')) {
+                        $null = gh workflow disable $wfName 2>$null
+                    }
+                    return $true
+                }
+            }
+        }
+        catch {
+            return $false
+        }
+    }
+
+    return $false
+}
+
+function Invoke-LocalCiSuite {
+    <#
+    .SYNOPSIS
+    Runs local CI checks (ruff format, ruff check, verify.py, pytest) and
+    returns a structured summary object with commit-message footer text.
+    #>
+    Write-Host "Running Local CI fallback suite..."
+
+    $null = uv run --extra dev ruff format --check src/ 2>&1
+    $fmtPass = ($LASTEXITCODE -eq 0)
+
+    $null = uv run --extra dev ruff check src/ 2>&1
+    $lintPass = ($LASTEXITCODE -eq 0)
+
+    $verifyOut = (uv run python scripts/verify.py 2>&1) -join "`n"
+    $verifyPass = ($LASTEXITCODE -eq 0)
+    $verifyTag = if ($verifyOut -match 'Passed:\s*(\d+)\s+Errors:\s*(\d+)') {
+        "$($Matches[1]) passed, $($Matches[2]) errors"
+    }
+    elseif ($verifyPass) { 'PASS' } else { 'FAIL' }
+
+    $junitPath = Join-Path ([System.IO.Path]::GetTempPath()) ("bias_aperture_ci_" + [guid]::NewGuid().ToString('N') + ".xml")
+    $pytestPass = $false
+    $pytestTag = 'FAIL'
+    $failedNames = @()
+    try {
+        $null = uv run --extra dev pytest -q "--junitxml=$junitPath" 2>&1
+        $pytestPass = ($LASTEXITCODE -eq 0)
+        if (Test-Path $junitPath) {
+            [xml]$xml = Get-Content $junitPath
+            $suites = $xml.testsuites.testsuite
+            if (-not $suites) { $suites = @($xml.testsuite) }
+            $total = 0; $fails = 0; $errs = 0; $skips = 0
+            foreach ($s in $suites) {
+                $total += [int]$s.tests
+                $fails += [int]$s.failures
+                $errs += [int]$s.errors
+                $skips += [int]$s.skipped
+                foreach ($tc in $s.testcase) {
+                    if ($tc.failure -or $tc.error) {
+                        $failedNames += $tc.name
+                    }
+                }
+            }
+            $passed = [Math]::Max(0, $total - $fails - $errs - $skips)
+            $failedTotal = $fails + $errs
+            $pytestTag = "$passed passed, $failedTotal failed, $skips skipped"
+            if ($failedNames.Count -gt 0) {
+                $preview = ($failedNames | Select-Object -First 5) -join ', '
+                if ($failedNames.Count -gt 5) { $preview += ", +$($failedNames.Count - 5) more" }
+                $pytestTag += " [$preview]"
+            }
+        }
+        elseif ($pytestPass) {
+            $pytestTag = 'PASS'
+        }
+    }
+    finally {
+        if (Test-Path $junitPath) { Remove-Item $junitPath -Force -ErrorAction SilentlyContinue }
+    }
+
+    $allPass = $fmtPass -and $lintPass -and $verifyPass -and $pytestPass
+    $overall = if ($allPass) { 'PASS' } else { 'FAIL' }
+    $fmtTag = if ($fmtPass) { 'PASS' } else { 'FAIL' }
+    $lintTag = if ($lintPass) { 'PASS' } else { 'FAIL' }
+
+    $summary = "Local-CI: $overall | ruff-format=$fmtTag | ruff-lint=$lintTag | verify=$verifyTag | pytest=$pytestTag"
+    Write-Host $summary
+
+    return @{
+        Passed  = $allPass
+        Summary = $summary
+    }
+}
+
 function Get-ConventionalCommitMessage {
     $staged = git diff --cached --name-only
     if (-not $staged) { return $null }
@@ -408,17 +536,17 @@ if ($targetBranch -and ($targetBranch -ne $currentBranch)) {
 # Re-read current branch after any potential switch
 $currentBranch = git rev-parse --abbrev-ref HEAD
 
-# ── Conflict-prevention: rebase feature branch against main before staging ──
+# -- Conflict-prevention: rebase feature branch against main before staging --
 # This keeps feature branches current and prevents drift-induced merge conflicts.
 Sync-FeatureBranchWithMain -CurrentBranch $currentBranch
 
 git add -A
 
-# ── Conflict-prevention: drop CHANGELOG from staging on feature branches ──
+# -- Conflict-prevention: drop CHANGELOG from staging on feature branches --
 # CHANGELOG timestamps are main-only; per-branch timestamps cause conflicts.
 Skip-ChangelogOnFeatureBranch -CurrentBranch $currentBranch
 
-# ── Conflict-prevention: warn about risky shared files staged on feature branches ──
+# -- Conflict-prevention: warn about risky shared files staged on feature branches --
 Test-MergeConflictRisk -CurrentBranch $currentBranch
 
 $staged = git diff --cached --name-only
@@ -435,7 +563,21 @@ if ($staged) {
         }
     }
 
-    git commit -m "$m"
+    $ciBody = $null
+    if (-not $SkipLocalCi -and ($LocalCi -or (Test-GitHubCiFallback))) {
+        $ciResult = Invoke-LocalCiSuite
+        $ciBody = $ciResult.Summary
+        if (-not $ciResult.Passed -and -not $Force) {
+            throw "Local CI failed ($ciBody). Fix failures or pass -Force to commit with failure details."
+        }
+    }
+
+    if ($ciBody) {
+        git commit -m "$m" -m "$ciBody"
+    }
+    else {
+        git commit -m "$m"
+    }
 }
 else {
     Write-Host "No unstaged changes to commit. Syncing remotes..."
