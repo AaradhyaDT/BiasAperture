@@ -1643,7 +1643,6 @@
                     <select class="form-select" id="param-dataset">
                         <option value="custom" selected>Custom (canonical labels)</option>
                         <option value="fairface">FairFace</option>
-                        <option value="utkface">UTKFace</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -1755,7 +1754,7 @@
 
                         <h4>Read Safe Zones</h4>
 
-                        <p>Bullet gauges illustrate if disparities fall within EU AI Act and EEOC safe regions.</p>
+                        <p>Bullet gauges illustrate if disparities fall within internal diagnostic tolerances (DPD/EOD/EOP ≤ 0.10, DIR ≥ 0.80).</p>
 
                     </div>
 
@@ -1964,6 +1963,8 @@
 
                     </div>
 
+                    <div id="drilldown-metrics" style="margin-top: 12px;"></div>
+
                 </div>
 
             </section>
@@ -2159,6 +2160,8 @@
             const drilldownFn = document.getElementById("drilldown-fn");
 
             const drilldownTn = document.getElementById("drilldown-tn");
+
+            const drilldownMetrics = document.getElementById("drilldown-metrics");
 
             const paretoChartContainer = document.getElementById("pareto-chart-container");
 
@@ -2598,21 +2601,35 @@
 
                     const posRateStr = cohort.positive_rate != null ? `${(cohort.positive_rate * 100).toFixed(1)}%` : '<span class="badge badge-guard">GUARD</span>';
 
-                    const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : '-';
+                    const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
-                    const fnrStr = cohort.fnr != null ? `${(cohort.fnr * 100).toFixed(1)}%` : '-';
+                    const fnrStr = cohort.fnr != null ? `${(cohort.fnr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
                     let statusBadge = '<span class="badge badge-pass">PASS</span>';
+
+                    const metricStatuses = (cohort.metrics || []).map(m => m.status);
 
                     if (cohort.insufficient_sample) {
 
                         statusBadge = '<span class="badge badge-guard">n &lt; 30</span>';
 
-                    } else if (cohort.max_deviation > 0.10 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+                    } else if (metricStatuses.includes("FAIL")) {
 
                         statusBadge = '<span class="badge badge-fail">FAIL</span>';
 
-                    } else if (cohort.max_deviation > 0.10 || (cohort.min_p_value != null && cohort.min_p_value < 0.05)) {
+                    } else if (metricStatuses.includes("WARN")) {
+
+                        statusBadge = '<span class="badge badge-warn">WARN</span>';
+
+                    } else if (metricStatuses.length > 0 && metricStatuses.every(s => s === "GUARD")) {
+
+                        statusBadge = '<span class="badge badge-guard">GUARD</span>';
+
+                    } else if (metricStatuses.length === 0 && cohort.max_deviation > 0.10 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+
+                        statusBadge = '<span class="badge badge-fail">FAIL</span>';
+
+                    } else if (metricStatuses.length === 0 && (cohort.max_deviation > 0.10 || (cohort.min_p_value != null && cohort.min_p_value < 0.05))) {
 
                         statusBadge = '<span class="badge badge-warn">WARN</span>';
 
@@ -2670,13 +2687,13 @@
 
 
 
-            // Show 2x2 Drilldown
+            // Show 2x2 Drilldown & Subgroup Metrics
 
             function showDrilldown(cohort) {
 
                 drilldownDrawer.classList.add("active");
 
-                drilldownTitle.textContent = `${cohort.label} — Demographic Support & 2×2 Confusion Matrix (n = ${cohort.sample_size.toLocaleString()})`;
+                drilldownTitle.textContent = `${cohort.label} — Demographic Support & 2×2 Confusion Matrix (n = ${cohort.sample_size.toLocaleString()}, n_pos = ${(cohort.pos_ground_truth || 0).toLocaleString()}, n_neg = ${(cohort.neg_ground_truth || 0).toLocaleString()})`;
 
                 drilldownTp.textContent = (cohort.tp || 0).toLocaleString();
 
@@ -2685,6 +2702,46 @@
                 drilldownFn.textContent = (cohort.fn || 0).toLocaleString();
 
                 drilldownTn.textContent = (cohort.tn || 0).toLocaleString();
+
+                if (drilldownMetrics) {
+                    const metrics = cohort.metrics || [];
+                    if (metrics.length === 0) {
+                        drilldownMetrics.innerHTML = "";
+                    } else {
+                        const rows = metrics.map(m => {
+                            const valStr = m.metric_value != null ? m.metric_value.toFixed(3) : "GUARD";
+                            const ciStr = (m.ci_lower != null && m.ci_upper != null)
+                                ? `[${m.ci_lower.toFixed(3)}, ${m.ci_upper.toFixed(3)}]`
+                                : "—";
+                            const pAdjVal = m.adjusted_p_value != null ? m.adjusted_p_value : m.p_value;
+                            const pAdjStr = pAdjVal != null ? (pAdjVal < 0.001 ? "< 0.001" : pAdjVal.toFixed(4)) : "—";
+                            const badgeCls = m.status === "PASS" ? "badge-pass" : m.status === "WARN" ? "badge-warn" : m.status === "FAIL" ? "badge-fail" : "badge-guard";
+                            return `
+                                <tr>
+                                    <td><strong>${m.label || m.metric_name}</strong></td>
+                                    <td style="font-family: ui-monospace, monospace;">${valStr}</td>
+                                    <td style="font-family: ui-monospace, monospace;">${ciStr}</td>
+                                    <td style="font-family: ui-monospace, monospace;">${pAdjStr}</td>
+                                    <td><span class="badge ${badgeCls}">${m.status}</span></td>
+                                </tr>
+                            `;
+                        }).join("");
+                        drilldownMetrics.innerHTML = `
+                            <table class="cohort-table" style="margin-top: 8px;">
+                                <thead>
+                                    <tr>
+                                        <th>Disparity Metric</th>
+                                        <th>Point Estimate</th>
+                                        <th>95% BCa CI</th>
+                                        <th>p (Holm-Adj)</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        `;
+                    }
+                }
 
             }
 
@@ -2788,7 +2845,7 @@
 
                     const r = isSelected ? 8 : 5;
 
-                    const color = pt.in_target_quadrant ? "var(--pass-fg)" : (isSelected ? "var(--brand-navy)" : "var(--warn-fg)");
+                    const color = pt.in_target_quadrant ? "var(--pass-fg)" : (isSelected ? "var(--brand-navy)" : (pt.status === "FAIL" ? "var(--fail-fg)" : "var(--warn-fg)"));
 
 
 
@@ -2958,7 +3015,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Statutory Evaluation:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Satisfies US EEOC 4/5ths safe harbor rule (DIR ≥ 0.80).' : '<span class="badge badge-fail">FAIL</span> Breaches US EEOC 4/5ths rule (DIR &lt; 0.80); indicates disparate selection.'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DIR ≥ 0.80; modeled on the 4/5ths selection-rate benchmark, not a legal safe harbor).' : '<span class="badge badge-fail">FAIL</span> Below project diagnostic tolerance (DIR &lt; 0.80); indicates disparate selection.'}</p>
 
                     `;
 
@@ -2980,7 +3037,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Regulatory Evaluation:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within EU AI Act Article 10 safe disparity tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds EU AI Act Article 10 disparity tolerance (DPD &gt; 0.10).'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds project diagnostic tolerance (DPD &gt; 0.10).'}</p>
 
                     `;
 
@@ -3034,13 +3091,7 @@
 
                     const widthPct = Math.min(100, Math.max(3, (Math.abs(v) / maxAbsVal) * 100));
 
-                    const isPositive = v >= 0;
-
-                    const barColor = isPositive ? "var(--brand-navy)" : "var(--brand-teal)";
-
-                    const signPrefix = isPositive ? "+" : "";
-
-
+                    const barColor = "var(--brand-navy)";
 
                     featRows += `
 
@@ -3054,7 +3105,7 @@
 
                             </div>
 
-                            <span style="width: 60px; text-align: right; font-family: ui-monospace, monospace; font-weight: 600;">${signPrefix}${v.toFixed(3)}</span>
+                            <span style="width: 60px; text-align: right; font-family: ui-monospace, monospace; font-weight: 600;">${Math.abs(v).toFixed(3)}</span>
 
                         </div>
 

@@ -218,19 +218,16 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             assert "presets" in data
             assert "resnet34" in data["presets"]
 
-        # 4. POST /api/ita
+        # 4. POST /api/ita is removed (404)
         req = urllib.request.Request(
             f"{base_url}/api/ita",
             data=json.dumps({"rgb": [180, 140, 110]}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as response:
-            assert response.status == 200
-            data = json.loads(response.read().decode("utf-8"))
-            assert "ita_degrees" in data
-            assert "fitzpatrick_category" in data
-            assert "<svg" in data["spatial_svg"]
+        with pytest.raises(urllib.error.HTTPError) as exc_ita:
+            urllib.request.urlopen(req, timeout=10)
+        assert exc_ita.value.code == 404
 
         # 5. POST /api/inspect-csv with inline text payload
         sample_csv = (
@@ -433,7 +430,7 @@ def test_server_error_handling_boundaries() -> None:
         data = json.loads(exc_info.value.read().decode("utf-8"))
         assert "CSV content must be supplied" in data["error"]
 
-        # 5. 400 on POST /api/ita without rgb or l_star/b_star
+        # 5. 404 on removed POST /api/ita endpoint
         req_ita_empty = urllib.request.Request(
             f"{base_url}/api/ita",
             data=json.dumps({}).encode("utf-8"),
@@ -442,9 +439,7 @@ def test_server_error_handling_boundaries() -> None:
         )
         with pytest.raises(urllib.error.HTTPError) as exc_info:
             urllib.request.urlopen(req_ita_empty)
-        assert exc_info.value.code == 400
-        data = json.loads(exc_info.value.read().decode("utf-8"))
-        assert "Provide either 'rgb'" in data["error"]
+        assert exc_info.value.code == 404
 
     finally:
         server.shutdown()
@@ -751,6 +746,104 @@ def test_server_security_boundaries_and_pareto_payload() -> None:
         assert exc_audit.value.code == 400
         err_data = json.loads(exc_audit.value.read().decode("utf-8"))
         assert "Arbitrary predictions_file paths are not permitted" in err_data["error"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_serializer_cohort_metrics_and_conditional_guard() -> None:
+    """Verify cohort_cards carry metric evidence and enforce n_pos/n_neg >= 30."""
+    m1 = MetricResult(
+        metric_name="demographic_parity_difference",
+        subgroup="SmallPosGroup",
+        subgroup_sample_size=60,
+        metric_value=0.14,
+        ci_lower=0.05,
+        ci_upper=0.22,
+        p_value=0.01,
+        raw_p_value=0.005,
+        adjusted_p_value=0.01,
+        insufficient_sample=False,
+    )
+    m2 = MetricResult(
+        metric_name="equalized_odds_difference",
+        subgroup="SmallNegGroup",
+        subgroup_sample_size=60,
+        metric_value=0.04,
+        ci_lower=0.01,
+        ci_upper=0.08,
+        p_value=0.40,
+        raw_p_value=0.40,
+        adjusted_p_value=0.40,
+        insufficient_sample=False,
+    )
+    context = ReportContext(
+        metrics=[m1, m2],
+        model_name="Test Model",
+        dataset_name="Test Dataset",
+        protected_axis="race",
+        total_subjects=120,
+        cohort_counts={
+            "SmallPosGroup": {"n": 60, "tp": 10, "fn": 5, "fp": 5, "tn": 40},
+            "SmallNegGroup": {"n": 60, "tp": 35, "fn": 5, "fp": 4, "tn": 16},
+        },
+    )
+    serialized = serialize_report_context_for_ui(context)
+    by_label = {c["label"]: c for c in serialized["cohort_cards"]}
+
+    small_pos = by_label["SmallPosGroup"]
+    assert len(small_pos["metrics"]) == 1
+    assert small_pos["metrics"][0]["metric_name"] == "demographic_parity_difference"
+    assert small_pos["metrics"][0]["adjusted_p_value"] == 0.01
+    # pos_ground_truth = 15 < 30 -> tpr/fnr suppressed;
+    # neg_ground_truth = 45 >= 30 -> fpr/tnr kept
+    assert small_pos["tpr"] is None
+    assert small_pos["fnr"] is None
+    assert small_pos["fpr"] is not None
+    assert small_pos["tnr"] is not None
+
+    small_neg = by_label["SmallNegGroup"]
+    # pos_ground_truth = 40 >= 30 -> tpr/fnr kept;
+    # neg_ground_truth = 20 < 30 -> fpr/tnr suppressed
+    assert small_neg["tpr"] is not None
+    assert small_neg["fnr"] is not None
+    assert small_neg["fpr"] is None
+    assert small_neg["tnr"] is None
+
+
+def test_phase1_studio_html_and_default_fairface_audit() -> None:
+    """Verify Phase 1 template integrity and default bundled FairFace run."""
+    html = build_standalone_studio_html()
+    assert '<option value="utkface">' not in html
+    assert "EU AI Act Article 10 disparity tolerance" not in html
+    assert "US EEOC 4/5ths safe harbor rule" not in html
+    assert "project diagnostic tolerance" in html
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        req = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps(
+                {
+                    "predictions_file": "data/processed/fairface_predictions_val.csv",
+                    "protected_attr": "race",
+                    "backend": "fairlearn",
+                    "bca_resamples": 1000,
+                    "explain": False,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode("utf-8"))
+        assert len(data["cohort_cards"]) == 7
+        assert len(data["cohort_cards"][0]["metrics"]) > 0
     finally:
         server.shutdown()
         server.server_close()

@@ -6,7 +6,7 @@ Implements zero-dependency Python stdlib ThreadingHTTPServer serving the
 
 BiasAperture interactive web Audit Studio with REST endpoints for presets,
 
-live audits, ITA colorimetry, and export.
+live audits, CSV inspection, and export.
 
 """
 
@@ -31,7 +31,6 @@ from urllib.parse import urlparse
 
 from jinja2 import Environment, FileSystemLoader
 
-from bias_aperture.explainability import classify_ita, compute_ita, render_spatial_svg
 from bias_aperture.pipeline import AuditPipeline
 from bias_aperture.report.pdf import find_blink_browser
 from bias_aperture.ui.serializer import (
@@ -262,11 +261,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             return
 
-        if path == "/api/ita":
-            self._handle_ita(payload)
-
-            return
-
         if path == "/api/export":
             self._handle_export(payload)
 
@@ -429,15 +423,29 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             pipeline = AuditPipeline()
 
+            is_bundled_fairface = (
+                not csv_content
+                and predictions_file == "data/processed/fairface_predictions_val.csv"
+            )
+            true_label_col = payload.get(
+                "true_label_col",
+                "true_gender" if is_bundled_fairface else "true_label",
+            )
+            predicted_label_col = payload.get(
+                "predicted_label_col",
+                "predicted_gender" if is_bundled_fairface else "predicted_label",
+            )
+
             result = pipeline.run(
                 predictions_file=target_path,
                 protected_attr=protected_attr,
+                true_label_col=true_label_col,
+                predicted_label_col=predicted_label_col,
                 backend=backend,
                 bca_resamples=bca_resamples,
                 dataset=dataset,
                 dataset_name={
                     "fairface": "FairFace Benchmark Dataset",
-                    "utkface": "UTKFace Benchmark Dataset",
                     "custom": "Custom Dataset",
                 }.get(dataset, dataset),
                 model_name=model_name,
@@ -545,52 +553,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
                 except OSError:
                     pass
-
-    def _handle_ita(self, payload: dict[str, Any]) -> None:
-        """Compute Individual Typology Angle (ITA) and spatial preview."""
-
-        rgb = payload.get("rgb")
-
-        l_star = payload.get("l_star")
-
-        b_star = payload.get("b_star")
-
-        try:
-            if rgb is not None:
-                patch = [float(v) for v in rgb]
-
-                ita_val = compute_ita(patch)
-
-            elif l_star is not None and b_star is not None:
-                ita_val = compute_ita(float(l_star), float(b_star))
-
-            else:
-                self._send_error_json(
-                    "Provide either 'rgb' [r, g, b] or 'l_star' and 'b_star'."
-                )
-
-                return
-
-            category = classify_ita(ita_val)
-
-            # Generate sample 12x12 spatial heatmap SVG
-
-            import numpy as np
-
-            grid = np.linspace(-1.0, 1.0, 144).reshape((12, 12))
-
-            svg = render_spatial_svg(grid, ita_value=ita_val, ita_category=category)
-
-            self._send_json(
-                {
-                    "ita_degrees": round(ita_val, 2),
-                    "fitzpatrick_category": category,
-                    "spatial_svg": svg,
-                }
-            )
-
-        except Exception as exc:
-            self._send_error_json(f"ITA computation error: {exc}", status=500)
 
     def _handle_export(self, payload: dict[str, Any]) -> None:
         """Export standalone HTML or companion A4 PDF."""
