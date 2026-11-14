@@ -1426,11 +1426,30 @@
 
 
 
+        /* Reading navigation and comfortable text sizing */
+        .section-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+        .section-nav a { color: var(--brand-navy); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+        .section-nav a:focus-visible { outline: 3px solid var(--brand-navy); outline-offset: 3px; }
+        .content-canvas section[id] { scroll-margin-top: 100px; }
+        .scope-notice, .step-body p, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
+        .cohort-table { font-size: 0.9rem; }
+        @media screen and (max-width: 760px) {
+            .header-bar { position: static; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+            .header-controls { flex-wrap: wrap; }
+            .app-container { display: block; }
+            .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+            .content-canvas { padding: 20px 16px; min-width: 0; }
+            .guide-strip, .gauge-grid { grid-template-columns: 1fr; }
+            .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .cohort-table { display: block; overflow-x: auto; }
+            .worked-calc { overflow-wrap: anywhere; }
+        }
+
         /* ── Print Styles (A4 Compliance Dossier Export) ── */
 
         @media print {
 
-            .header-bar, .sidebar, .preset-strip, .guide-strip, .btn {
+            .header-bar, .sidebar, .preset-strip, .guide-strip, .section-nav, .btn {
 
                 display: none !important;
 
@@ -1620,6 +1639,14 @@
 
                 <div class="form-group">
 
+                    <label class="form-label" for="param-dataset">Uploaded dataset</label>
+                    <select class="form-select" id="param-dataset">
+                        <option value="custom" selected>Custom (canonical labels)</option>
+                        <option value="fairface">FairFace</option>
+                        <option value="utkface">UTKFace</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label class="form-label" for="param-protected-attr">Protected Axis (-a)</label>
 
                     <select class="form-select" id="param-protected-attr">
@@ -1692,6 +1719,14 @@
 
         <main class="content-canvas">
 
+            <nav class="section-nav" aria-label="Audit sections">
+                <a href="#overview">Overview</a>
+                <a href="#metrics">Fairness metrics</a>
+                <a href="#groups">Demographic groups</a>
+                <a href="#compare">Compare models</a>
+                <a href="#explanations">How it works</a>
+            </nav>
+
 
 
             <!-- 3-Step Orientation Strip -->
@@ -1746,7 +1781,8 @@
 
             <!-- Module 1: Verdict & 4-Stat Strip -->
 
-            <section class="verdict-banner">
+            <section class="verdict-banner" id="overview">
+                <p id="overview-summary" style="font-size: 1rem; line-height: 1.6; margin-bottom: 16px;"></p>
 
                 <div class="verdict-header">
 
@@ -1822,11 +1858,11 @@
 
             <!-- Module 2: Core Four Safe-Zone Bullet Gauges -->
 
-            <section>
+            <section id="metrics">
 
                 <div class="section-heading">
 
-                    <h2>Core Four Disparity Gauges</h2>
+                    <h2>Fairness metrics</h2>
 
                     <span>Shaded green zones represent project safe tolerances</span>
 
@@ -1844,11 +1880,11 @@
 
             <!-- Module 3: Demographic Cohort Disparity Table & 2x2 Drilldown -->
 
-            <section class="cohort-section">
+            <section class="cohort-section" id="groups">
 
                 <div class="section-heading">
 
-                    <h2>Demographic Cohort Error Rates</h2>
+                    <h2>Demographic groups</h2>
 
                     <span>Click any cohort row to inspect exact 2×2 confusion matrix counts</span>
 
@@ -1936,11 +1972,12 @@
 
             <!-- Module 4: Interactive Pareto Trade-Off Map -->
 
-            <section class="pareto-card">
+            <section class="pareto-card" id="compare">
 
                 <div class="section-heading">
 
-                    <h2>5-Model Pareto Trade-Off Map (Selection Parity vs. Error Parity)</h2>
+                    <h2>Compare models</h2>
+                    <span>Further right means more similar selection rates; lower means more similar error rates.</span>
 
                     <span>Target Compliance Quadrant: DIR ≥ 0.80 and EOD ≤ 0.10</span>
 
@@ -1964,7 +2001,8 @@
 
             <!-- Module 5: 3-Tab Explainability Studio -->
 
-            <section class="explain-studio">
+            <section class="explain-studio" id="explanations" aria-label="How it works">
+                <h2>How it works</h2>
 
                 <div class="tab-bar">
 
@@ -1972,7 +2010,7 @@
 
                     <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
 
-                    <button class="tab-btn" data-tab="tab-ita">ITA Skin-Tone Colorimetry & Heatmap</button>
+                    <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
                 </div>
 
@@ -2003,45 +2041,7 @@
 
 
                 <div class="tab-content" id="tab-ita">
-
-                    <div class="worked-box">
-
-                        <p style="margin-bottom: 8px;">
-
-                            <strong>Individual Typology Angle (ITA):</strong> Continuous skin-tone colorimetry defined as ITA° = arctan((L* - 50)/b*) × (180/π).
-
-                        </p>
-
-                        <div style="display: flex; gap: 20px; align-items: flex-start; margin-top: 10px;">
-
-                            <div style="flex: 1;">
-
-                                <label class="form-label">Luminance (L*): <span id="ita-l-display">60</span></label>
-
-                                <input type="range" class="form-control" id="ita-l-slider" min="10" max="90" value="60">
-
-                                <label class="form-label" style="margin-top: 8px;">Chrominance (b*): <span id="ita-b-display">18</span></label>
-
-                                <input type="range" class="form-control" id="ita-b-slider" min="-10" max="40" value="18">
-
-                                <div style="margin-top: 12px; font-size: 0.82rem;">
-
-                                    Calculated Angle: <strong id="ita-angle-display">29.1°</strong> | Category: <span class="badge badge-pass" id="ita-cat-display">Intermediate (Type III)</span>
-
-                                </div>
-
-                            </div>
-
-                            <div id="ita-svg-preview" style="width: 140px; height: 140px; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--surface);">
-
-                                <!-- Heatmap SVG -->
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
+                    <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
                 </div>
 
             </section>
@@ -2086,13 +2086,29 @@
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
 
-            let currentModelKey = "{{ default_preset or 'resnet34' }}";
+            const defaultModelKey = "{{ default_preset or 'resnet34' }}";
+
+            const savedPresetKey = document.documentElement.dataset.selectedPreset;
+
+            let currentModelKey = (savedPresetKey && presetsData[savedPresetKey]) ? savedPresetKey : defaultModelKey;
 
             let currentModelData = presetsData[currentModelKey] || null;
 
-            let currentTheme = "paper";
+            let currentTheme = document.documentElement.getAttribute("data-theme") === "obsidian" ? "obsidian" : "paper";
 
-            let showDeepTelemetry = false;
+            let showDeepTelemetry = document.documentElement.getAttribute("data-telemetry") === "expanded";
+
+            function syncEmbeddedStudioState() {
+                document.documentElement.dataset.selectedPreset = currentModelKey;
+                const presetsEl = document.getElementById("bias-aperture-studio-presets");
+                if (presetsEl) {
+                    presetsEl.textContent = JSON.stringify(presetsData);
+                }
+                const paretoEl = document.getElementById("bias-aperture-studio-pareto");
+                if (paretoEl) {
+                    paretoEl.textContent = JSON.stringify(paretoPoints);
+                }
+            }
 
 
 
@@ -2164,25 +2180,13 @@
 
 
 
-            // ITA elements
 
-            const itaLSlider = document.getElementById("ita-l-slider");
-
-            const itaBSlider = document.getElementById("ita-b-slider");
-
-            const itaLDisplay = document.getElementById("ita-l-display");
-
-            const itaBDisplay = document.getElementById("ita-b-display");
-
-            const itaAngleDisplay = document.getElementById("ita-angle-display");
-
-            const itaCatDisplay = document.getElementById("ita-cat-display");
-
-            const itaSvgPreview = document.getElementById("ita-svg-preview");
 
 
 
             // Theme toggle
+
+            themeBtnLabel.textContent = currentTheme === "paper" ? "Obsidian Mode" : "Paper Mode";
 
             themeToggleBtn.addEventListener("click", () => {
 
@@ -2199,6 +2203,12 @@
 
 
             // Telemetry toggle
+
+            const telemetryBtnLabel = document.getElementById("telemetry-btn-label");
+            if (telemetryBtnLabel) {
+                telemetryBtnLabel.textContent = showDeepTelemetry ? "Hide Telemetry" : "Statistical Telemetry";
+            }
+            telemetryToggleBtn.classList.toggle("btn-active", showDeepTelemetry);
 
             telemetryToggleBtn.addEventListener("click", () => {
 
@@ -2284,7 +2294,22 @@
 
             function renderModelData() {
 
-                if (!currentModelData) return;
+                if (!currentModelData) {
+                    modelDisplayName.textContent = "Canonical reports unavailable";
+                    modelDisplayMeta.textContent = "Restore the repository report directory to load presets.";
+                    return;
+                }
+                document.getElementById("overview-summary").textContent =
+                    currentModelData.narrative?.verdict_narrative || "Review the results below for this model and dataset.";
+
+                const customPill = document.getElementById("custom-pill");
+                if (customPill && presetsData["custom"]) {
+                    customPill.style.display = "inline-block";
+                }
+                document.querySelectorAll(".preset-pill").forEach(p => {
+                    p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
+                });
+                syncEmbeddedStudioState();
 
 
 
@@ -2413,7 +2438,7 @@
 
                 renderSurrogate();
 
-                updateIta();
+                renderSkinToneEvidence();
 
             }
 
@@ -3057,115 +3082,35 @@
 
 
 
-            // ITA computation
-
-            function updateIta() {
-
-                const l = parseFloat(itaLSlider.value);
-
-                const b = parseFloat(itaBSlider.value);
-
-                itaLDisplay.textContent = l;
-
-                itaBDisplay.textContent = b;
-
-
-
-                // ITA = arctan((L - 50) / b) * (180 / pi)
-
-                let angle = 0;
-
-                if (b === 0) {
-
-                    angle = l >= 50 ? 90.0 : -90.0;
-
-                } else {
-
-                    angle = Math.atan((l - 50.0) / b) * (180.0 / Math.PI);
-
+            function renderSkinToneEvidence() {
+                const panel = document.getElementById("skin-tone-evidence");
+                panel.replaceChildren();
+                const evidence = currentModelData.skin_tone_evidence || [];
+                function paragraph(text, parent = panel) {
+                    const p = document.createElement("p");
+                    p.textContent = text;
+                    parent.appendChild(p);
                 }
-
-                itaAngleDisplay.textContent = `${angle.toFixed(1)}°`;
-
-
-
-                // Classification
-
-                let cat = "Dark (Type VI)";
-
-                let catClass = "badge-fail";
-
-                if (angle > 55) { cat = "Very Light (Type I)"; catClass = "badge-pass"; }
-
-                else if (angle >= 41) { cat = "Light (Type II)"; catClass = "badge-pass"; }
-
-                else if (angle >= 28) { cat = "Intermediate (Type III)"; catClass = "badge-pass"; }
-
-                else if (angle >= 10) { cat = "Tan (Type IV)"; catClass = "badge-warn"; }
-
-                else if (angle > -30) { cat = "Brown (Type V)"; catClass = "badge-warn"; }
-
-
-
-                itaCatDisplay.textContent = cat;
-
-                itaCatDisplay.className = `badge ${catClass}`;
-
-
-
-                // Render dynamic calibrated skin tone swatch with tonal gradient steps
-
-                let toneSteps = "";
-
-                const fitzRef = currentModelData.fitzpatrick_reference || [];
-
-                let hexColor = "#dcb99c";
-
-                fitzRef.forEach(ref => {
-
-                    const isCurrent = ref.category.startsWith(cat.split(" ")[0]);
-
-                    if (isCurrent) hexColor = ref.tone_hex;
-
-                    toneSteps += `
-
-                        <div style="flex: 1; height: 16px; background: ${ref.tone_hex}; border: ${isCurrent ? '2px solid var(--text-primary)' : '1px solid var(--border)'}; border-radius: 2px;" title="${ref.category}"></div>
-
-                    `;
-
+                if (!evidence.length) {
+                    paragraph("Skin-tone measurements are unavailable for this audit.");
+                    paragraph("This report contains prediction-based demographic findings and attribution, without recorded image-derived skin-tone measurements.");
+                    return;
+                }
+                paragraph("Recorded ITA estimates from this report. These describe color measurements; they are not fairness verdicts or Fitzpatrick phototypes.");
+                evidence.forEach(item => {
+                    const article = document.createElement("article");
+                    article.style.cssText = "padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere;";
+                    const title = document.createElement("h3");
+                    title.textContent = `ITA estimate: ${item.ita_value}°`;
+                    article.appendChild(title);
+                    paragraph(`Group: ${item.subgroup || "Unspecified"} · Metric: ${item.metric || "Unspecified"}`, article);
+                    if (item.category) paragraph(`Recorded category: ${item.category.replace(/\s*\(Type [IVX]+\)/g, "")}`, article);
+                    paragraph(`Source: ${item.source || "Not recorded"}. Measurement method: ${item.measurement_method || "Not recorded"}.`, article);
+                    paragraph("The report does not establish that a validated skin region was measured.", article);
+                    if (item.details) paragraph(item.details, article);
+                    panel.appendChild(article);
                 });
-
-
-
-                itaSvgPreview.innerHTML = `
-
-                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; justify-content: center;">
-
-                        <div style="height: 60px; background: ${hexColor}; border-radius: 6px; border: 1px solid var(--border-prominent); display: flex; align-items: center; justify-content: center; color: ${angle < 28 ? '#ffffff' : '#141518'}; font-weight: 700; font-size: 0.75rem;">
-
-                            ${cat.split(" (")[0]}
-
-                        </div>
-
-                        <div style="display: flex; gap: 4px; width: 100%;">
-
-                            ${toneSteps}
-
-                        </div>
-
-                    </div>
-
-                `;
-
             }
-
-
-
-            itaLSlider.addEventListener("input", updateIta);
-
-            itaBSlider.addEventListener("input", updateIta);
-
-
 
             // Export HTML
 
@@ -3179,11 +3124,14 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "html" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "html" })
 
                     })
 
-                    .then(res => res.blob())
+                    .then(res => {
+                        if (!res.ok) return res.json().then(data => { throw new Error(data.error || `HTTP ${res.status}`); });
+                        return res.blob();
+                    })
 
                     .then(blob => {
 
@@ -3199,13 +3147,14 @@
 
                         URL.revokeObjectURL(url);
 
-                    });
+                    }).catch(err => alert("HTML export failed: " + err.message));
 
                 } else {
 
                     // Standalone mode: export current DOM HTML
 
-                    const blob = new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+                    syncEmbeddedStudioState();
+                    const blob = new Blob(["<!DOCTYPE html>\n", document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 
                     const url = URL.createObjectURL(blob);
 
@@ -3241,7 +3190,7 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "pdf" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "pdf" })
 
                     })
 
@@ -3279,9 +3228,7 @@
 
                         exportPdfBtn.disabled = false;
 
-                        console.warn("Headless PDF export fallback to browser print:", err);
-
-                        window.print();
+                        alert("PDF export failed: " + err.message);
 
                     });
 
@@ -3370,18 +3317,43 @@
                 const prompt = document.getElementById("dropzone-prompt");
 
                 if (/\.json$/i.test(fileName)) {
-
-                    prompt.textContent = `Loaded: ${fileName} · JSON predictions`;
-
+                    try {
+                        const parsed = JSON.parse(text);
+                        if (!Array.isArray(parsed) || parsed.length === 0 || typeof parsed[0] !== "object" || parsed[0] === null) {
+                            prompt.textContent = `Invalid JSON: ${fileName} must contain a non-empty array of record objects.`;
+                            return;
+                        }
+                        const headers = Object.keys(parsed[0]).map(h => h.trim());
+                        const detectedAxes = {
+                            race: headers.find(h => h.toLowerCase().includes("race")) || null,
+                            gender: headers.find(h => h.toLowerCase().includes("gender")) || null,
+                            age: headers.find(h => h.toLowerCase().includes("age")) || null,
+                        };
+                        prompt.textContent = summarizeCsvInspection(fileName, headers, parsed.length, detectedAxes);
+                    } catch (err) {
+                        prompt.textContent = `Invalid JSON in ${fileName}: ${err.message}`;
+                    }
                     return;
-
                 }
 
-                const lines = text.trim().split(/\r?\n/);
-
-                const headers = lines.length ? lines[0].split(",").map(h => h.trim()).filter(Boolean) : [];
-
-                const rowCount = Math.max(lines.length - 1, 0);
+                const rows = [];
+                let row = [], field = "", quoted = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === '"') {
+                        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+                        else quoted = !quoted;
+                    } else if (!quoted && c === ',') { row.push(field); field = ""; }
+                    else if (!quoted && (c === '\n' || c === '\r')) {
+                        if (c === '\r' && text[i + 1] === '\n') i++;
+                        row.push(field); if (row.some(v => v !== "")) rows.push(row);
+                        row = []; field = "";
+                    } else field += c;
+                }
+                if (quoted) { prompt.textContent = "Invalid CSV: unterminated quoted field"; return; }
+                if (field || row.length) { row.push(field); rows.push(row); }
+                const headers = (rows[0] || []).map(h => h.trim().replace(/^\uFEFF/, ""));
+                const rowCount = Math.max(rows.length - 1, 0);
 
                 prompt.textContent = summarizeCsvInspection(fileName, headers, rowCount, null);
 
@@ -3430,6 +3402,8 @@
             function handleFileSelection(file) {
 
                 uploadedCsvFileName = file.name;
+                uploadedCsvContent = null;
+                runAuditBtn.disabled = true;
 
                 document.getElementById("dropzone-prompt").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
@@ -3438,9 +3412,16 @@
                 reader.onload = function(e) {
 
                     uploadedCsvContent = e.target.result;
+                    runAuditBtn.disabled = false;
 
                     inspectUploadedCsv(uploadedCsvContent, file.name);
 
+                };
+
+                reader.onerror = function() {
+                    uploadedCsvFileName = null;
+                    runAuditBtn.disabled = false;
+                    document.getElementById("dropzone-prompt").textContent = "Could not read file.";
                 };
 
                 reader.readAsText(file);
@@ -3452,6 +3433,11 @@
             // Run Audit Button
 
             runAuditBtn.addEventListener("click", () => {
+
+                if (uploadedCsvFileName && !uploadedCsvContent) {
+                    alert("The selected file is empty.");
+                    return;
+                }
 
                 runAuditBtn.textContent = "Auditing...";
 
@@ -3467,7 +3453,8 @@
 
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
-                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"
+                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier",
+                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
 
                 };
 
@@ -3476,6 +3463,8 @@
                 if (uploadedCsvContent) {
 
                     payload.csv_content = uploadedCsvContent;
+                    payload.file_type = /\.json$/i.test(uploadedCsvFileName) ? "json" : "csv";
+                    payload.upload_name = uploadedCsvFileName;
 
                 } else {
 
@@ -3535,7 +3524,8 @@
 
                         customPill.classList.add("active");
 
-                        if (data.pareto_update) {
+                        paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
+                        if (data.pareto_update && data.pareto_update.dir != null && data.pareto_update.eod != null) {
 
                             paretoPoints.push(data.pareto_update);
 

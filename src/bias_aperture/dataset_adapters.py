@@ -239,12 +239,30 @@ class UTKFaceAdapter(DatasetAdapter):
         return normalized
 
 
+class CustomDatasetAdapter(DatasetAdapter):
+    """Pass through data already using the project's demographic schema."""
+
+    name = "custom"
+
+    @property
+    def supported_attributes(self) -> tuple[str, ...]:
+        return ("race", "gender", "age")
+
+    @property
+    def label_limitations(self) -> tuple[str, ...]:
+        return ("Custom dataset provenance and label limitations are user supplied.",)
+
+    def normalize_record(self, raw_row: dict[str, Any]) -> dict[str, Any]:
+        return dict(raw_row)
+
+
 class DatasetRegistry:
     """Central registry for dataset adapters."""
 
     _registry: dict[str, type[DatasetAdapter]] = {
         "fairface": FairFaceAdapter,
         "utkface": UTKFaceAdapter,
+        "custom": CustomDatasetAdapter,
     }
 
     @classmethod

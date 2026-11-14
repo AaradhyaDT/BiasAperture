@@ -151,7 +151,6 @@ def convert_html_to_pdf(
         fresh_pdf = Path(temp_dir) / "render.pdf"
         base_args = [
             "--disable-gpu",
-            "--run-all-compositor-stages-before-draw",
             "--no-pdf-header-footer",
             "--generate-pdf-document-outline",
             "--allow-file-access-from-files",
