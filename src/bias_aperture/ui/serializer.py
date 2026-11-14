@@ -19,7 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from bias_aperture.report.analysis import TOLERANCE_THRESHOLDS, metric_status
+from bias_aperture.report.analysis import TOLERANCE_THRESHOLDS
 from bias_aperture.report.generator import HTMLReportGenerator, ReportContext
 from bias_aperture.report.metadata_registry import ModelMetadataRegistry
 from bias_aperture.report.narrative import METRIC_GLOSSARY, PlainLanguageSummary
@@ -234,31 +234,17 @@ def serialize_report_context_for_ui(
 
         total_pred_pos = tp + fp
 
-        # Statistical rates (suppressed if n < 30)
+        # Statistical rates (suppressed if total n < 30 or conditional denominator < 30)
+        pos_supported = not insufficient and pos_ground_truth >= 30
+        neg_supported = not insufficient and neg_ground_truth >= 30
 
-        tpr = (
-            (tp / pos_ground_truth)
-            if pos_ground_truth > 0 and not insufficient
-            else None
-        )
+        tpr = (tp / pos_ground_truth) if pos_supported else None
 
-        fnr = (
-            (fn / pos_ground_truth)
-            if pos_ground_truth > 0 and not insufficient
-            else None
-        )
+        fnr = (fn / pos_ground_truth) if pos_supported else None
 
-        fpr = (
-            (fp / neg_ground_truth)
-            if neg_ground_truth > 0 and not insufficient
-            else None
-        )
+        fpr = (fp / neg_ground_truth) if neg_supported else None
 
-        tnr = (
-            (tn / neg_ground_truth)
-            if neg_ground_truth > 0 and not insufficient
-            else None
-        )
+        tnr = (tn / neg_ground_truth) if neg_supported else None
 
         pos_rate = (
             (total_pred_pos / total_n) if total_n > 0 and not insufficient else None
@@ -285,14 +271,18 @@ def serialize_report_context_for_ui(
                 "positive_rate": pos_rate,
                 "metrics": [
                     {
-                        "metric_name": m.metric_name,
-                        "metric_value": m.metric_value,
-                        "status": metric_status(m),
-                        "ci_lower": m.ci_lower,
-                        "ci_upper": m.ci_upper,
-                        "p_value": m.p_value,
+                        "metric_name": ev["name"],
+                        "label": ev.get("label", ev["name"]),
+                        "metric_value": ev["value"],
+                        "status": ev["status"],
+                        "ci_lower": ev["ci_lower"],
+                        "ci_upper": ev["ci_upper"],
+                        "p_value": ev["p_value"],
+                        "raw_p_value": ev.get("raw_p_value"),
+                        "adjusted_p_value": ev.get("adjusted_p_value"),
+                        "threshold_label": ev.get("threshold_label"),
                     }
-                    for m in group.get("metrics", [])
+                    for ev in group.get("evidence", [])
                 ],
             }
         )
