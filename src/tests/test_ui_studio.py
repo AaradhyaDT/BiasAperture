@@ -847,3 +847,71 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_phase2_custom_column_mapping_and_cli_parity() -> None:
+    """Verify Phase 2 column-mapping UI, custom /api/audit mapping, and CLI flags."""
+    html = build_standalone_studio_html()
+    for elem_id in [
+        "col-true-label",
+        "col-predicted-label",
+        "col-race",
+        "col-gender",
+        "col-age",
+        "param-params-m",
+        "param-model-name",
+        "applyDetectedColumnHints",
+    ]:
+        assert elem_id in html
+
+    rows = ["image_id,gt_bin,pred_bin,ethnic_group,sex_col,age_group"]
+    for i in range(40):
+        rows.append(f"img_{i}_a,{i % 2},{i % 2},White,Female,20-29")
+        rows.append(f"img_{i}_b,{i % 2},{(i + 1) % 2},Black,Male,30-39")
+    custom_csv = "\n".join(rows) + "\n"
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        req = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps(
+                {
+                    "csv_content": custom_csv,
+                    "file_type": "csv",
+                    "upload_name": "mapped.csv",
+                    "protected_attr": "race",
+                    "true_label_col": "gt_bin",
+                    "predicted_label_col": "pred_bin",
+                    "race_col": "ethnic_group",
+                    "gender_col": "sex_col",
+                    "age_col": "age_group",
+                    "model_name": "Custom Mapped Model",
+                    "params_m": 12.5,
+                    "backend": "fairlearn",
+                    "bca_resamples": 1000,
+                    "explain": False,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode("utf-8"))
+
+        assert data["audit_summary"]["records_ingested"] == 80
+        assert "validation_warnings" in data["audit_summary"]
+        assert data["pareto_update"]["params_m"] == 12.5
+        assert data["pareto_update"]["model_name"] == "Custom Mapped Model"
+        assert "--true-label-col gt_bin" in data["cli_command"]
+        assert "--predicted-label-col pred_bin" in data["cli_command"]
+        assert "--race-col ethnic_group" in data["cli_command"]
+        assert "--gender-col sex_col" in data["cli_command"]
+        assert "--age-col age_group" in data["cli_command"]
+    finally:
+        server.shutdown()
+        server.server_close()

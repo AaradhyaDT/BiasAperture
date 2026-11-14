@@ -427,20 +427,24 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 not csv_content
                 and predictions_file == "data/processed/fairface_predictions_val.csv"
             )
-            true_label_col = payload.get(
-                "true_label_col",
-                "true_gender" if is_bundled_fairface else "true_label",
+            true_label_col = payload.get("true_label_col") or (
+                "true_gender" if is_bundled_fairface else "true_label"
             )
-            predicted_label_col = payload.get(
-                "predicted_label_col",
-                "predicted_gender" if is_bundled_fairface else "predicted_label",
+            predicted_label_col = payload.get("predicted_label_col") or (
+                "predicted_gender" if is_bundled_fairface else "predicted_label"
             )
+            race_col = payload.get("race_col") or "race"
+            gender_col = payload.get("gender_col") or "gender"
+            age_col = payload.get("age_col") or "age"
 
             result = pipeline.run(
                 predictions_file=target_path,
                 protected_attr=protected_attr,
                 true_label_col=true_label_col,
                 predicted_label_col=predicted_label_col,
+                race_col=race_col,
+                gender_col=gender_col,
+                age_col=age_col,
                 backend=backend,
                 bca_resamples=bca_resamples,
                 dataset=dataset,
@@ -501,8 +505,18 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     "bca_resamples": bca_resamples,
                     "dataset": dataset,
                     "model_name": model_name,
+                    "true_label_col": true_label_col,
+                    "predicted_label_col": predicted_label_col,
+                    "race_col": race_col,
+                    "gender_col": gender_col,
+                    "age_col": age_col,
                 },
             )
+            serialized["audit_summary"] = {
+                "records_ingested": getattr(result, "records_ingested", 0),
+                "validation_warnings": getattr(result, "validation_warnings", 0),
+                "divergence_count": getattr(result, "divergence_count", 0),
+            }
 
             audit_id = uuid.uuid4().hex
             with _CUSTOM_REPORTS_LOCK:
@@ -522,6 +536,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             dpd_val = cards_by_label.get("DPD")
             eop_val = cards_by_label.get("EOP")
 
+            try:
+                params_m = float(payload.get("params_m") or 0.0)
+            except (TypeError, ValueError):
+                params_m = 0.0
+
             serialized["pareto_update"] = {
                 "model_id": "custom",
                 "short_name": "Active Run",
@@ -529,7 +548,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 "architecture": serialized.get("metadata", {}).get(
                     "architecture", "Evaluated Model"
                 ),
-                "params_m": 0.0,
+                "params_m": params_m,
                 "dir": dir_val,
                 "eod": eod_val,
                 "dpd": dpd_val,
