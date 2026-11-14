@@ -55,13 +55,17 @@ python scripts\verify.py %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_ci
-uv run --extra dev ruff format --check src/
+echo [####............] 25%% [1/4] Ruff format check
+uv run --extra dev ruff format --check --diff src/
 if errorlevel 1 exit /b %ERRORLEVEL%
+echo [########........] 50%% [2/4] Ruff lint check
 uv run --extra dev ruff check src/
 if errorlevel 1 exit /b %ERRORLEVEL%
+echo [############....] 75%% [3/4] Deterministic verification (scripts/verify.py)
 python scripts\verify.py
 if errorlevel 1 exit /b %ERRORLEVEL%
-uv run --extra dev pytest -q %1 %2 %3 %4 %5 %6 %7 %8 %9
+echo [################] 100%% [4/4] Full pytest suite (-v)
+uv run --extra dev pytest -v --tb=short %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_ci_disable

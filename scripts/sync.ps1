@@ -79,7 +79,7 @@ function Test-MergeConflictRisk {
 
         # Specific binary-PDF guard: merging a PDF is always manual.
         if ($riskyFiles -contains 'report/main.pdf') {
-            Write-Warning "report/main.pdf is a binary — it CANNOT be auto-merged. Only commit compiled PDFs on main."
+            Write-Warning "report/main.pdf is a binary â€” it CANNOT be auto-merged. Only commit compiled PDFs on main."
         }
     }
 }
@@ -131,7 +131,7 @@ function Skip-ChangelogOnFeatureBranch {
     if ($staged -contains 'docs/CHANGELOG.md') {
         git restore --staged 'docs/CHANGELOG.md' 2>$null
         git restore 'docs/CHANGELOG.md' 2>$null
-        Write-Host "[conflict-guard] Unstaged docs/CHANGELOG.md — CHANGELOG is main-only to prevent merge conflicts."
+        Write-Host "[conflict-guard] Unstaged docs/CHANGELOG.md â€” CHANGELOG is main-only to prevent merge conflicts."
     }
 }
 
@@ -317,7 +317,7 @@ function Get-InferredBranch {
 
     # UI/UX changes (templates + generator's rendering/context-prep logic)
     # are a strict subset of Stream-Report scope but route to their own
-    # branch — checked first, independent of the single-stream-match rule
+    # branch â€” checked first, independent of the single-stream-match rule
     # below, since a UI/UX-only edit set should never fall through to
     # feat/stream-report just because no other stream also matched.
     if ($hasUiUx -and -not ($hasStreamData -or $hasStreamEngine -or $hasStreamIntegration)) {
@@ -364,6 +364,20 @@ function Switch-ToBranch {
     }
 }
 
+function Show-CiProgress {
+    param(
+        [int]$Step,
+        [int]$Total,
+        [string]$Label
+    )
+    $pct = [int](($Step / $Total) * 100)
+    $width = 20
+    $filled = [int]([Math]::Round(($pct / 100.0) * $width))
+    $bar = ('#' * $filled) + ('.' * ($width - $filled))
+    Write-Host ("[{0}] {1,3}% [{2}/{3}] {4}" -f $bar, $pct, $Step, $Total, $Label)
+    Write-Progress -Activity "BiasAperture Local CI" -Status "[$Step/$Total] $Label" -PercentComplete $pct
+}
+
 function Test-GitHubCiFallback {
     <#
     .SYNOPSIS
@@ -384,7 +398,7 @@ function Test-GitHubCiFallback {
 
     $ciWf = $workflows | Where-Object { $_.path -eq '.github/workflows/ci.yml' } | Select-Object -First 1
     if ($ciWf -and $ciWf.state -ne 'active') {
-        Write-Host "GitHub Actions CI is [$($ciWf.state)] — falling back to Local CI..."
+        Write-Host "GitHub Actions CI is [$($ciWf.state)] -- falling back to Local CI..."
         return $true
     }
 
@@ -414,30 +428,44 @@ function Test-GitHubCiFallback {
 function Invoke-LocalCiSuite {
     <#
     .SYNOPSIS
-    Runs local CI checks (ruff format, ruff check, verify.py, pytest) and
-    returns a structured summary object with commit-message footer text.
+    Runs verbose local CI checks with live progress bars and returns a commit summary.
     #>
-    Write-Host "Running Local CI fallback suite..."
+    Write-Host "============================================================"
+    Write-Host "  BiasAperture Local CI Fallback (Verbose)"
+    Write-Host "============================================================"
 
-    $null = uv run --extra dev ruff format --check src/ 2>&1
+    Show-CiProgress -Step 1 -Total 4 -Label "Ruff format check (src/)"
+    $t0 = Get-Date
+    uv run --extra dev ruff format --check --diff src/
     $fmtPass = ($LASTEXITCODE -eq 0)
+    Write-Host ("  -> ruff-format: {0} ({1:N1}s)" -f ($(if ($fmtPass) { 'PASS' } else { 'FAIL' }), ((Get-Date) - $t0).TotalSeconds))
 
-    $null = uv run --extra dev ruff check src/ 2>&1
+    Show-CiProgress -Step 2 -Total 4 -Label "Ruff lint check (src/)"
+    $t0 = Get-Date
+    uv run --extra dev ruff check src/
     $lintPass = ($LASTEXITCODE -eq 0)
+    Write-Host ("  -> ruff-lint: {0} ({1:N1}s)" -f ($(if ($lintPass) { 'PASS' } else { 'FAIL' }), ((Get-Date) - $t0).TotalSeconds))
 
-    $verifyOut = (uv run python scripts/verify.py 2>&1) -join "`n"
+    Show-CiProgress -Step 3 -Total 4 -Label "Deterministic verification (scripts/verify.py)"
+    $t0 = Get-Date
+    $verifyLines = @()
+    uv run python scripts/verify.py | Tee-Object -Variable verifyLines
     $verifyPass = ($LASTEXITCODE -eq 0)
+    $verifyOut = $verifyLines -join "`n"
     $verifyTag = if ($verifyOut -match 'Passed:\s*(\d+)\s+Errors:\s*(\d+)') {
         "$($Matches[1]) passed, $($Matches[2]) errors"
     }
     elseif ($verifyPass) { 'PASS' } else { 'FAIL' }
+    Write-Host ("  -> verify: {0} ({1:N1}s)" -f $verifyTag, ((Get-Date) - $t0).TotalSeconds)
 
+    Show-CiProgress -Step 4 -Total 4 -Label "Full pytest suite (-v --tb=short)"
+    $t0 = Get-Date
     $junitPath = Join-Path ([System.IO.Path]::GetTempPath()) ("bias_aperture_ci_" + [guid]::NewGuid().ToString('N') + ".xml")
     $pytestPass = $false
     $pytestTag = 'FAIL'
     $failedNames = @()
     try {
-        $null = uv run --extra dev pytest -q "--junitxml=$junitPath" 2>&1
+        uv run --extra dev pytest -v --tb=short "--junitxml=$junitPath"
         $pytestPass = ($LASTEXITCODE -eq 0)
         if (Test-Path $junitPath) {
             [xml]$xml = Get-Content $junitPath
@@ -467,9 +495,11 @@ function Invoke-LocalCiSuite {
         elseif ($pytestPass) {
             $pytestTag = 'PASS'
         }
+        Write-Host ("  -> pytest: {0} ({1:N1}s)" -f $pytestTag, ((Get-Date) - $t0).TotalSeconds)
     }
     finally {
         if (Test-Path $junitPath) { Remove-Item $junitPath -Force -ErrorAction SilentlyContinue }
+        Write-Progress -Activity "BiasAperture Local CI" -Completed
     }
 
     $allPass = $fmtPass -and $lintPass -and $verifyPass -and $pytestPass
@@ -478,14 +508,15 @@ function Invoke-LocalCiSuite {
     $lintTag = if ($lintPass) { 'PASS' } else { 'FAIL' }
 
     $summary = "Local-CI: $overall | ruff-format=$fmtTag | ruff-lint=$lintTag | verify=$verifyTag | pytest=$pytestTag"
-    Write-Host $summary
+    Write-Host "============================================================"
+    Write-Host "  $summary"
+    Write-Host "============================================================"
 
     return @{
         Passed  = $allPass
         Summary = $summary
     }
 }
-
 function Get-ConventionalCommitMessage {
     $staged = git diff --cached --name-only
     if (-not $staged) { return $null }

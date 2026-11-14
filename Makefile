@@ -58,10 +58,14 @@ verify:
 	$(PYTHON) scripts/verify.py
 
 ci:
-	uv run --extra dev ruff format --check src/
+	@echo "[####............] 25% [1/4] Ruff format check"
+	uv run --extra dev ruff format --check --diff src/
+	@echo "[########........] 50% [2/4] Ruff lint check"
 	uv run --extra dev ruff check src/
+	@echo "[############....] 75% [3/4] Deterministic verification (scripts/verify.py)"
 	$(PYTHON) scripts/verify.py
-	uv run --extra dev pytest -q
+	@echo "[################] 100% [4/4] Full pytest suite (-v)"
+	uv run --extra dev pytest -v --tb=short
 
 ci-disable:
 	gh workflow disable ci.yml pr-title.yml audit-trail-linker.yml sync-drive.yml
