@@ -29,6 +29,7 @@ from bias_aperture.schema import MetricResult
 from bias_aperture.ui import (
     build_standalone_cockpit_html,
     build_standalone_studio_html,
+    build_standalone_studio_v2_html,
 )
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
@@ -154,7 +155,24 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
         or "http://127.0.0.1" in html_content
         or "http://www.w3.org" in html_content
     )
-    assert "https://" not in html_content or "https://www.w3.org" in html_content
+    assert (
+        "https://" not in html_content
+        or "https://www.w3.org" in html_content
+        or "https://github.com" in html_content
+        or "https://schema.org" in html_content
+    )
+    assert not re.findall(
+        r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'@import\s+url\(["\']?(http[s]?://[^"\'\)]+)["\']?\)', html_content, re.I
+    )
     assert "fonts.googleapis.com" not in html_content
     assert "cdn.jsdelivr.net" not in html_content
     assert "unpkg.com" not in html_content
@@ -546,3 +564,19 @@ def test_dropzone_inspection_and_fallback_labelling() -> None:
     assert "bias-aperture-cockpit-" not in html
     assert "bias-aperture-studio-presets" in html
     assert "bias-aperture-studio-pareto" in html
+
+
+def test_standalone_studio_v2_html_compilation() -> None:
+    """Verify v2 studio compiles and adheres to offline contract."""
+    html_v2 = build_standalone_studio_v2_html()
+    assert "BiasAperture — Demographic Bias Audit Studio v2.0" in html_v2
+    assert "fonts.googleapis.com" not in html_v2
+    assert "cdn.jsdelivr.net" not in html_v2
+    assert "unpkg.com" not in html_v2
+    assert not re.findall(
+        r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
+    )
+    assert not re.findall(
+        r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
+    )
+    assert not re.findall(r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I)

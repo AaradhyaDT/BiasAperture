@@ -42,6 +42,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
 STUDIO_TEMPLATE_NAME = "audit_studio.html.j2"
+STUDIO_V2_TEMPLATE_NAME = "audit_studio_v2.html.j2"
 
 
 if not (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file():  # pragma: no cover
@@ -54,28 +55,16 @@ if not (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file():  # pragma: no cover
 def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     """Render single-file standalone Audit Studio HTML with pre-embedded canonical data.
 
-
-
     Parameters
-
     ----------
-
     output_path : Path | str | None
-
         Optional destination file path (e.g. BiasAperture_Audit_Studio.html).
 
-
-
     Returns
-
     -------
-
     str
-
         Rendered offline HTML text with zero external network dependencies (R-015).
-
     """
-
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=True,
@@ -86,9 +75,7 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     canonical_data = load_canonical_presets()
 
     # Pre-render initial state with default preset
-
     default_id = canonical_data.get("default_preset", "resnet34")
-
     initial_model = canonical_data.get("presets", {}).get(default_id, {})
 
     rendered = template.render(
@@ -104,13 +91,57 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
 
     if output_path is not None:
         out = Path(output_path).resolve()
-
         out.parent.mkdir(parents=True, exist_ok=True)
-
         out.write_text(clean_html, encoding="utf-8")
-
         logger.info(
             "Compiled standalone zero-Python Audit Studio to %s (%d bytes)",
+            out,
+            len(clean_html),
+        )
+
+    return clean_html
+
+
+def build_standalone_studio_v2_html(output_path: Path | str | None = None) -> str:
+    """Render single-file standalone Audit Studio v2 HTML with editorial layout.
+
+    Parameters
+    ----------
+    output_path : Path | str | None
+        Optional destination file path (e.g. BiasAperture_Audit_Studio_v2.html).
+
+    Returns
+    -------
+    str
+        Rendered offline HTML text with zero external network dependencies (R-015).
+    """
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        autoescape=True,
+    )
+
+    template = env.get_template(STUDIO_V2_TEMPLATE_NAME)
+    canonical_data = load_canonical_presets()
+    default_id = canonical_data.get("default_preset", "resnet34")
+    initial_model = canonical_data.get("presets", {}).get(default_id, {})
+
+    rendered = template.render(
+        mode="standalone",
+        canonical_presets=canonical_data.get("presets", {}),
+        pareto_points=canonical_data.get("pareto_points", []),
+        default_preset=default_id,
+        initial_model=initial_model,
+        has_blink=bool(find_blink_browser()),
+    )
+
+    clean_html = "\n".join(line.rstrip() for line in rendered.splitlines()) + "\n"
+
+    if output_path is not None:
+        out = Path(output_path).resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(clean_html, encoding="utf-8")
+        logger.info(
+            "Compiled standalone zero-Python Audit Studio v2 to %s (%d bytes)",
             out,
             len(clean_html),
         )
@@ -155,6 +186,33 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self._send_json({"error": message, "status": status}, status=status)
 
+    def _serve_template(self, template_name: str) -> None:
+        """Render and serve a Jinja2 HTML template with canonical preset data."""
+        env = Environment(
+            loader=FileSystemLoader(str(TEMPLATES_DIR)),
+            autoescape=True,
+        )
+        template = env.get_template(template_name)
+        canonical_data = load_canonical_presets()
+        default_id = canonical_data.get("default_preset", "resnet34")
+        initial_model = canonical_data.get("presets", {}).get(default_id, {})
+
+        html = template.render(
+            mode="connected_server",
+            canonical_presets=canonical_data.get("presets", {}),
+            pareto_points=canonical_data.get("pareto_points", []),
+            default_preset=default_id,
+            initial_model=initial_model,
+            has_blink=bool(find_blink_browser()),
+        )
+
+        body = html.encode("utf-8")
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
 
         parsed = urlparse(self.path)
@@ -162,40 +220,11 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
         path = parsed.path.rstrip("/")
 
         if path in ("", "/index.html"):
-            env = Environment(
-                loader=FileSystemLoader(str(TEMPLATES_DIR)),
-                autoescape=True,
-            )
+            self._serve_template(STUDIO_TEMPLATE_NAME)
+            return
 
-            template = env.get_template(STUDIO_TEMPLATE_NAME)
-
-            canonical_data = load_canonical_presets()
-
-            default_id = canonical_data.get("default_preset", "resnet34")
-
-            initial_model = canonical_data.get("presets", {}).get(default_id, {})
-
-            html = template.render(
-                mode="connected_server",
-                canonical_presets=canonical_data.get("presets", {}),
-                pareto_points=canonical_data.get("pareto_points", []),
-                default_preset=default_id,
-                initial_model=initial_model,
-                has_blink=bool(find_blink_browser()),
-            )
-
-            body = html.encode("utf-8")
-
-            self.send_response(HTTPStatus.OK)
-
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-
-            self.send_header("Content-Length", str(len(body)))
-
-            self.end_headers()
-
-            self.wfile.write(body)
-
+        if path in ("/v2", "/v2.html", "/index_v2.html"):
+            self._serve_template(STUDIO_V2_TEMPLATE_NAME)
             return
 
         if path == "/api/status":
@@ -204,7 +233,7 @@ class StudioHTTPRequestHandler(SimpleHTTPRequestHandler):
                     "status": "ok",
                     "mode": "connected_server",
                     "has_blink": bool(find_blink_browser()),
-                    "version": "1.0.0",
+                    "version": "2.0.0",
                 }
             )
 
