@@ -273,6 +273,7 @@ graphify-out/
 dev-logs/
 
 # OS-generated files
+powershell.bat
 .DS_Store
 .DS_Store?
 ._*

@@ -2296,7 +2296,12 @@
 
                 const metaParam = params ? ` • ${params}` : "";
 
-                modelDisplayMeta.textContent = `Architecture: ${arch}${metaParam} | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
+                const baseMeta = `Architecture: ${arch}${metaParam} | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
+                if (currentModelData.saved_report && currentModelData.saved_report.url) {
+                    modelDisplayMeta.innerHTML = `${baseMeta} | <a href="${currentModelData.saved_report.url}" target="_blank" style="color:var(--color-blue, #2563EB); text-decoration:underline; font-weight:600;">Open Compliance Dossier (${currentModelData.saved_report.filename})</a>`;
+                } else {
+                    modelDisplayMeta.textContent = baseMeta;
+                }
 
 
 

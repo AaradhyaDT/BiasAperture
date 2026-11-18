@@ -64,6 +64,8 @@ class AuditPipeline:
         dataset: str = "fairface",
         explainability: str = "shap",
         gradcam_sample_size: int = 100,
+        gradcam_image_dir: Path | None = None,
+        gradcam_model_name: str | None = None,
     ) -> AuditResult:
         """Execute the full audit pipeline and return structured results."""
 
@@ -161,14 +163,16 @@ class AuditPipeline:
                     model=getattr(self, "_model", None),
                     sample_size=gradcam_sample_size,
                     output_dir=Path("report/visual_explainability") / model_name,
+                    image_dir=gradcam_image_dir,
+                    model_name=gradcam_model_name,
                 )
                 explanations = gradcam_explainer.run(
                     records=records,
                     predictions=metrics,
                 )
-                visual_explainability_paths = [
-                    str(p) for p in getattr(gradcam_explainer, "generated_paths", [])
-                ]
+                visual_explainability_paths = list(
+                    getattr(gradcam_explainer, "generated_paths", [])
+                )
             else:
                 explanations = self._run_explainability(metrics, records)
         explained_count = sum(bool(e.feature_attributions) for e in explanations)

@@ -153,6 +153,27 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         default=100,
         help="Number of images to sample for Grad‑CAM visual explanations.",
     )
+    parser.add_argument(
+        "--gradcam-image-dir",
+        type=Path,
+        default=None,
+        help=(
+            "Directory containing raw face images for Grad‑CAM heatmap generation "
+            "(e.g. data/raw/fairface/val). If omitted, synthetic diagnostic canvases "
+            "are used so the report always renders a visual explainability section."
+        ),
+    )
+    parser.add_argument(
+        "--gradcam-model-name",
+        type=str,
+        default=None,
+        help=(
+            "HuggingFace repo ID of the checkpoint to use for Grad‑CAM "
+            "(default: 'crangana/trained-gender', the FairFace ResNet-34 that "
+            "produced the canonical benchmark predictions). Override only when "
+            "auditing predictions from a different model."
+        ),
+    )
 
 
 def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
