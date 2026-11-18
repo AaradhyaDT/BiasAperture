@@ -209,6 +209,16 @@ def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
             "the specified path and exit without starting the server."
         ),
     )
+    parser.add_argument(
+        "--studio-version",
+        type=str,
+        choices=["v1", "v2"],
+        default="v1",
+        help=(
+            "Choose the Audit Studio layout version: 'v1' (classic) or "
+            "'v2' (modern editorial layout). Default: v1."
+        ),
+    )
 
 
 def build_parser(
