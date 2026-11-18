@@ -247,6 +247,29 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             assert "headers" in data
             assert len(data["headers"]) == 6
             assert data["row_count"] == 2
+            assert data["detected_axes"] == {
+                "race": "race",
+                "gender": "gender",
+                "age": "age",
+                "true_label": "true_label",
+                "predicted_label": "predicted_label",
+            }
+
+        # 5b. image_id must never be misclassified as the age column (#130)
+        image_id_csv = (
+            "image_id,race,gender,age,true_label,predicted_label\n"
+            "val/1.jpg,East Asian,Male,3-9,Male,Male\n"
+        )
+        req_image_id = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=json.dumps({"content": image_id_csv}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_image_id, timeout=10) as response:
+            assert response.status == 200
+            id_data = json.loads(response.read().decode("utf-8"))
+            assert id_data["detected_axes"]["age"] == "age"
 
         # 6. POST /api/inspect-csv with hermetic file path
         sample_file = tmp_path / "predictions_sample.csv"

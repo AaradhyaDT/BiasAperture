@@ -3383,11 +3383,11 @@
                     setIfEmpty("col-gender", axes.gender);
                     setIfEmpty("col-age", axes.age);
                 } else if (headers && headers.length) {
-                    setIfEmpty("col-true-label", headers.find(h => /^true_/i.test(h)));
-                    setIfEmpty("col-predicted-label", headers.find(h => /^pred/i.test(h)));
-                    setIfEmpty("col-race", headers.find(h => /race/i.test(h)));
-                    setIfEmpty("col-gender", headers.find(h => /gender/i.test(h)));
-                    setIfEmpty("col-age", headers.find(h => /age/i.test(h)));
+                    setIfEmpty("col-true-label", headers.find(h => /(?:^|[_\s-])true(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-predicted-label", headers.find(h => /(?:^|[_\s-])pred/i.test(h)));
+                    setIfEmpty("col-race", headers.find(h => /(?:^|[_\s-])race(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-gender", headers.find(h => /(?:^|[_\s-])gender(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-age", headers.find(h => /(?:^|[_\s-])age(?:$|[_\s-])/i.test(h)));
                 }
             }
 
