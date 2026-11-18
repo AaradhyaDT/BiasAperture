@@ -252,7 +252,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path.startswith("/report/"):
-            rel_name = path[len("/report/"):].lstrip("/")
+            rel_name = path[len("/report/") :].lstrip("/")
             report_root = Path("report").resolve()
             file_path = (report_root / rel_name).resolve()
             if file_path.is_file() and report_root in file_path.parents:
@@ -507,7 +507,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             )
 
             if not result.records_ingested or not result.report_path:
-                temp_rep_path.unlink(missing_ok=True)
+                persistent_report_path.unlink(missing_ok=True)
                 self._send_error_json("Audit produced no valid report.")
                 return
 
@@ -642,15 +642,21 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 custom_context = getattr(self.server, "custom_audit_contexts", {}).get(
                     payload.get("audit_id")
                 )
-            if not custom_context and StudioHTTPRequestHandler._last_custom_context is not None:
+            if (
+                not custom_context
+                and StudioHTTPRequestHandler._last_custom_context is not None
+            ):
                 custom_context = StudioHTTPRequestHandler._last_custom_context
 
             report_dir = Path(__file__).resolve().parents[3] / "report"
 
-            if model_id in ("custom", "custom_run", "active_run") or (not model_data and custom_context):
+            if model_id in ("custom", "custom_run", "active_run") or (
+                not model_data and custom_context
+            ):
                 if not custom_context:
                     self._send_error_json(
-                        "No custom audit has been executed yet in this session. Run an audit first."
+                        "No custom audit has been executed yet in this session. "
+                        "Run an audit first."
                     )
                     return
                 context = custom_context
@@ -711,7 +717,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 return
 
             else:
-                # HTML export: if report file is already saved on disk, stream it directly
+                # HTML export: if report already exists on disk, stream it directly
                 if report_path is not None and Path(report_path).is_file():
                     body = Path(report_path).read_bytes()
                 else:

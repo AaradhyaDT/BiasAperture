@@ -103,7 +103,6 @@ class GradCamExplainer:
         """
         try:
             from transformers import AutoModelForImageClassification
-            import torch
 
             logger.info(
                 "GradCamExplainer: loading FairFace checkpoint '%s' for Grad-CAM...",
@@ -360,16 +359,10 @@ class GradCamExplainer:
                                     output = output[0]
                                 elif hasattr(output, "logits"):
                                     output = output.logits
-                                target_class = int(
-                                    output.squeeze(0).argmax().item()
-                                )
-                                activation_map = cam_extractor(
-                                    target_class, output
-                                )
+                                target_class = int(output.squeeze(0).argmax().item())
+                                activation_map = cam_extractor(target_class, output)
                             if activation_map:
-                                heatmap = (
-                                    activation_map[0].squeeze(0).detach().cpu()
-                                )
+                                heatmap = activation_map[0].squeeze(0).detach().cpu()
                                 mask = to_pil_image(heatmap, mode="F")
                                 if overlay_mask is not None:
                                     blend = overlay_mask(
@@ -406,7 +399,8 @@ class GradCamExplainer:
                     # Encode to Base64 Data URI for lossless, air-gapped HTML embedding
                     buf = io.BytesIO()
                     blend.save(buf, format="PNG")
-                    b64_uri = f"data:image/png;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
+                    encoded_png = base64.b64encode(buf.getvalue()).decode("utf-8")
+                    b64_uri = f"data:image/png;base64,{encoded_png}"
                     self.generated_paths.append(b64_uri)
                     generated_count += 1
                 except Exception as exc:
@@ -419,7 +413,8 @@ class GradCamExplainer:
                 self.model.train()
 
         logger.info(
-            "GradCamExplainer generated %d heatmaps in %s (%d from real images, %d from synthetic fallback)",
+            "GradCamExplainer generated %d heatmaps in %s "
+            "(%d from real images, %d from synthetic fallback)",
             generated_count,
             self.output_dir,
             real_images_count,

@@ -22,9 +22,12 @@ def test_gradcam_explainer_initialization(tmp_path: Path) -> None:
     assert explainer.generated_paths == []
 
 
-def test_gradcam_fallback_when_model_is_none() -> None:
-    """Verify graceful fallback when no model instance is supplied."""
-    explainer = GradCamExplainer(model=None)
+def test_gradcam_fallback_when_model_is_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Verify graceful fallback when no model instance can be resolved."""
+    monkeypatch.setattr(GradCamExplainer, "_auto_resolve_model", lambda self: None)
+    explainer = GradCamExplainer(model=None, output_dir=tmp_path)
     record = SubjectRecord(
         image_id="dummy_01.jpg",
         race="White",
@@ -112,9 +115,11 @@ def test_gradcam_execution_with_cnn(tmp_path: Path) -> None:
 
     assert len(results) == 1
     assert len(explainer.generated_paths) == 1
-    generated_file = Path(explainer.generated_paths[0])
-    assert generated_file.is_file()
-    assert generated_file.stat().st_size > 0
+    assert explainer.generated_paths[0].startswith("data:image/png;base64,")
+    saved_pngs = list(out_dir.glob("gradcam_*.png"))
+    assert len(saved_pngs) == 1
+    assert saved_pngs[0].is_file()
+    assert saved_pngs[0].stat().st_size > 0
 
 
 def test_report_gallery_rendered_when_paths_present() -> None:

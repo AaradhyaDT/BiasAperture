@@ -507,8 +507,11 @@ def test_server_export_endpoint() -> None:
         server.server_close()
 
 
-def test_custom_json_audit_and_export() -> None:
+def test_custom_json_audit_and_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Preserve JSON format and dataset provenance through audit and export."""
+    monkeypatch.chdir(tmp_path)
     server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -841,6 +844,8 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     assert "US EEOC 4/5ths safe harbor rule" not in html
     assert "project diagnostic tolerance" in html
 
+    report_out = Path("report/audit_report_custom_race.html")
+    existed_before = report_out.exists()
     server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -869,10 +874,15 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     finally:
         server.shutdown()
         server.server_close()
+        if not existed_before:
+            report_out.unlink(missing_ok=True)
 
 
-def test_phase2_custom_column_mapping_and_cli_parity() -> None:
+def test_phase2_custom_column_mapping_and_cli_parity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Verify Phase 2 column-mapping UI, custom /api/audit mapping, and CLI flags."""
+    monkeypatch.chdir(tmp_path)
     html = build_standalone_studio_html()
     for elem_id in [
         "col-true-label",

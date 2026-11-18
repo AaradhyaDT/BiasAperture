@@ -303,5 +303,6 @@ tmp/
 # Generated audit reports – should not be committed
 /report/*.pdf
 /report/*.pdf.provenance.json
+/report/audit_report_custom*.html
 
-report/visual_explainability/*.png
+report/visual_explainability/
