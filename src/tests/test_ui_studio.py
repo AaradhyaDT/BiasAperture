@@ -18,12 +18,14 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
 from bias_aperture.cli import main as cli_main
 from bias_aperture.cli_parser import build_parser
+from bias_aperture.explainability import ExplanationResult
 from bias_aperture.report.generator import ReportContext
 from bias_aperture.schema import MetricResult
 from bias_aperture.ui import (
@@ -216,19 +218,16 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             assert "presets" in data
             assert "resnet34" in data["presets"]
 
-        # 4. POST /api/ita
+        # 4. POST /api/ita is removed (404)
         req = urllib.request.Request(
             f"{base_url}/api/ita",
             data=json.dumps({"rgb": [180, 140, 110]}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as response:
-            assert response.status == 200
-            data = json.loads(response.read().decode("utf-8"))
-            assert "ita_degrees" in data
-            assert "fitzpatrick_category" in data
-            assert "<svg" in data["spatial_svg"]
+        with pytest.raises(urllib.error.HTTPError) as exc_ita:
+            urllib.request.urlopen(req, timeout=10)
+        assert exc_ita.value.code == 404
 
         # 5. POST /api/inspect-csv with inline text payload
         sample_csv = (
@@ -258,11 +257,36 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req_file, timeout=10) as response:
-            assert response.status == 200
-            data_file = json.loads(response.read().decode("utf-8"))
-            assert "headers" in data_file
-            assert data_file["row_count"] == 2
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_file, timeout=10)
+        assert exc_info.value.code == 400
+
+        # Quoted commas and embedded newlines represent one CSV record.
+        quoted = '"image,name",true_label\n"one\ntwo",1\n'
+        req_quoted = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=json.dumps({"content": quoted}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req_quoted, timeout=10) as response:
+            inspected = json.load(response)
+            assert inspected["headers"] == ["image,name", "true_label"]
+            assert inspected["row_count"] == 1
+            assert inspected["detected_axes"]["race"] is None
+
+        for headers, expected in [
+            ({"Content-Type": "text/plain"}, 415),
+            (
+                {"Content-Type": "application/json", "Origin": "https://evil.example"},
+                403,
+            ),
+        ]:
+            request = urllib.request.Request(
+                f"{base_url}/api/inspect-csv", data=b"{}", headers=headers
+            )
+            with pytest.raises(urllib.error.HTTPError) as rejected:
+                urllib.request.urlopen(request, timeout=10)
+            assert rejected.value.code == expected
 
     finally:
         server.shutdown()
@@ -404,9 +428,9 @@ def test_server_error_handling_boundaries() -> None:
             urllib.request.urlopen(req_missing)
         assert exc_info.value.code == 400
         data = json.loads(exc_info.value.read().decode("utf-8"))
-        assert "Either 'file_path' or 'content'" in data["error"]
+        assert "CSV content must be supplied" in data["error"]
 
-        # 5. 400 on POST /api/ita without rgb or l_star/b_star
+        # 5. 404 on removed POST /api/ita endpoint
         req_ita_empty = urllib.request.Request(
             f"{base_url}/api/ita",
             data=json.dumps({}).encode("utf-8"),
@@ -415,9 +439,7 @@ def test_server_error_handling_boundaries() -> None:
         )
         with pytest.raises(urllib.error.HTTPError) as exc_info:
             urllib.request.urlopen(req_ita_empty)
-        assert exc_info.value.code == 400
-        data = json.loads(exc_info.value.read().decode("utf-8"))
-        assert "Provide either 'rgb'" in data["error"]
+        assert exc_info.value.code == 404
 
     finally:
         server.shutdown()
@@ -465,6 +487,118 @@ def test_server_export_endpoint() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_custom_json_audit_and_export() -> None:
+    """Preserve JSON format and dataset provenance through audit and export."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    context = ReportContext(
+        metrics=[], model_name="Uploaded", dataset_name="Custom Dataset"
+    )
+    seen = {}
+
+    def run(**kwargs):
+        seen.update(kwargs)
+        assert kwargs["predictions_file"].suffix == ".json"
+        assert json.loads(kwargs["predictions_file"].read_text()) == []
+        return SimpleNamespace(records_ingested=1, report_path=kwargs["output_report"])
+
+    try:
+        with (
+            patch("bias_aperture.ui.server.AuditPipeline.run", side_effect=run),
+            patch(
+                "bias_aperture.report.reconciliation_extraction."
+                "extract_metrics_and_context_from_html",
+                return_value=context,
+            ),
+            patch(
+                "bias_aperture.ui.server.serialize_report_context_for_ui",
+                return_value={"headline_cards": [], "exec_summary": {}},
+            ),
+            patch(
+                "bias_aperture.report.generator.HTMLReportGenerator.generate",
+                return_value="custom report",
+            ),
+        ):
+            request = urllib.request.Request(
+                f"{url}/api/audit",
+                data=json.dumps(
+                    {"csv_content": "[]", "file_type": "json", "dataset": "custom"}
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                result = json.load(response)
+            assert seen["dataset"] == "custom"
+            assert seen["dataset_name"] == "Custom Dataset"
+            assert result["pareto_update"]["model_id"] == "custom"
+            request = urllib.request.Request(
+                f"{url}/api/export",
+                data=json.dumps(
+                    {
+                        "model_id": "custom",
+                        "audit_id": result["audit_id"],
+                        "format": "html",
+                    }
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                assert response.read() == b"custom report"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_presets_resolve_outside_repository(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert len(load_canonical_presets()["presets"]) == 5
+
+
+@pytest.mark.parametrize("values", [[], [29.1], [0.0], [0.0, -12.5, 40.0]])
+def test_skin_tone_report_evidence(values) -> None:
+    explanations = [
+        ExplanationResult(
+            subgroup=f"group-{index}",
+            metric_name="equalized_odds_difference",
+            ita_value=value,
+            ita_category="Intermediate",
+            details="Recorded estimate",
+        )
+        for index, value in enumerate(values)
+    ]
+    explanations.append(ExplanationResult(subgroup="missing", metric_name="test"))
+    context = ReportContext(metrics=[], explanations=explanations)
+    payload = serialize_report_context_for_ui(context)
+    evidence = payload["skin_tone_evidence"]
+    assert [item["ita_value"] for item in evidence] == values
+    assert [item["subgroup"] for item in evidence] == [
+        f"group-{index}" for index in range(len(values))
+    ]
+    assert all(item["details"] == "Recorded estimate" for item in evidence)
+    assert all(item["source"] is None for item in evidence)
+    assert all(item["measurement_method"] is None for item in evidence)
+    with patch(
+        "bias_aperture.ui.server.load_canonical_presets",
+        return_value={
+            "presets": {"example": payload},
+            "default_preset": "example",
+        },
+    ):
+        html = build_standalone_studio_html()
+    embedded = re.search(
+        r'<script id="bias-aperture-studio-presets" '
+        r'type="application/json">(.*?)</script>',
+        html,
+        re.S,
+    )
+    assert json.loads(embedded.group(1))["example"]["skin_tone_evidence"] == evidence
+    assert "ita-l-slider" not in html
+    assert "ita-b-slider" not in html
+    assert "Skin-tone measurements are unavailable for this audit." in html
 
 
 def test_cli_studio_subcommand_dispatch() -> None:
@@ -546,3 +680,238 @@ def test_dropzone_inspection_and_fallback_labelling() -> None:
     assert "bias-aperture-cockpit-" not in html
     assert "bias-aperture-studio-presets" in html
     assert "bias-aperture-studio-pareto" in html
+
+
+def test_custom_pareto_state_and_standalone_export_selection() -> None:
+    """Verify custom Pareto state, standalone export, and JSON inspection (#120)."""
+    html = build_standalone_studio_html()
+
+    # Custom Pareto state: stale custom points are cleared and null coords skipped.
+    filter_idx = html.index('paretoPoints.filter(point => point.model_id !== "custom")')
+    guard_str = (
+        "if (data.pareto_update && data.pareto_update.dir != null "
+        "&& data.pareto_update.eod != null)"
+    )
+    guard_idx = html.index(guard_str)
+    push_idx = html.index("paretoPoints.push(data.pareto_update)")
+    assert filter_idx < guard_idx < push_idx
+
+    # Standalone export selection: embedded JSON, preset, theme, and telemetry sync.
+    assert "function syncEmbeddedStudioState()" in html
+    assert "syncEmbeddedStudioState();" in html
+    assert "(savedPresetKey && presetsData[savedPresetKey])" in html
+    assert 'document.documentElement.getAttribute("data-theme") === "obsidian"' in html
+    assert (
+        'document.documentElement.getAttribute("data-telemetry") === "expanded"' in html
+    )
+
+    # JSON upload inspection validates record arrays and delegates to summary helper.
+    assert "Array.isArray(parsed)" in html
+    assert "summarizeCsvInspection(fileName, headers, parsed.length" in html
+
+
+def test_server_security_boundaries_and_pareto_payload() -> None:
+    """Verify HEAD, Host/Sec-Fetch-Site checks, and audit path guard (#120)."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        # 1. HEAD is not served by BaseHTTPRequestHandler (no static file probing)
+        req_head = urllib.request.Request(f"{url}/", method="HEAD")
+        with pytest.raises(urllib.error.HTTPError) as exc_head:
+            urllib.request.urlopen(req_head, timeout=10)
+        assert exc_head.value.code == 501
+
+        # 2. Cross-site Sec-Fetch-Site and non-loopback Host are rejected with 403
+        for headers in [
+            {"Sec-Fetch-Site": "cross-site"},
+            {"Host": "evil.example:8501"},
+        ]:
+            req_get = urllib.request.Request(f"{url}/api/status", headers=headers)
+            with pytest.raises(urllib.error.HTTPError) as exc_get:
+                urllib.request.urlopen(req_get, timeout=10)
+            assert exc_get.value.code == 403
+
+        # 3. Arbitrary predictions_file path in /api/audit is rejected with 400
+        req_audit = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps({"predictions_file": "/etc/passwd"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_audit:
+            urllib.request.urlopen(req_audit, timeout=10)
+        assert exc_audit.value.code == 400
+        err_data = json.loads(exc_audit.value.read().decode("utf-8"))
+        assert "Arbitrary predictions_file paths are not permitted" in err_data["error"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_serializer_cohort_metrics_and_conditional_guard() -> None:
+    """Verify cohort_cards carry metric evidence and enforce n_pos/n_neg >= 30."""
+    m1 = MetricResult(
+        metric_name="demographic_parity_difference",
+        subgroup="SmallPosGroup",
+        subgroup_sample_size=60,
+        metric_value=0.14,
+        ci_lower=0.05,
+        ci_upper=0.22,
+        p_value=0.01,
+        raw_p_value=0.005,
+        adjusted_p_value=0.01,
+        insufficient_sample=False,
+    )
+    m2 = MetricResult(
+        metric_name="equalized_odds_difference",
+        subgroup="SmallNegGroup",
+        subgroup_sample_size=60,
+        metric_value=0.04,
+        ci_lower=0.01,
+        ci_upper=0.08,
+        p_value=0.40,
+        raw_p_value=0.40,
+        adjusted_p_value=0.40,
+        insufficient_sample=False,
+    )
+    context = ReportContext(
+        metrics=[m1, m2],
+        model_name="Test Model",
+        dataset_name="Test Dataset",
+        protected_axis="race",
+        total_subjects=120,
+        cohort_counts={
+            "SmallPosGroup": {"n": 60, "tp": 10, "fn": 5, "fp": 5, "tn": 40},
+            "SmallNegGroup": {"n": 60, "tp": 35, "fn": 5, "fp": 4, "tn": 16},
+        },
+    )
+    serialized = serialize_report_context_for_ui(context)
+    by_label = {c["label"]: c for c in serialized["cohort_cards"]}
+
+    small_pos = by_label["SmallPosGroup"]
+    assert len(small_pos["metrics"]) == 1
+    assert small_pos["metrics"][0]["metric_name"] == "demographic_parity_difference"
+    assert small_pos["metrics"][0]["adjusted_p_value"] == 0.01
+    # pos_ground_truth = 15 < 30 -> tpr/fnr suppressed;
+    # neg_ground_truth = 45 >= 30 -> fpr/tnr kept
+    assert small_pos["tpr"] is None
+    assert small_pos["fnr"] is None
+    assert small_pos["fpr"] is not None
+    assert small_pos["tnr"] is not None
+
+    small_neg = by_label["SmallNegGroup"]
+    # pos_ground_truth = 40 >= 30 -> tpr/fnr kept;
+    # neg_ground_truth = 20 < 30 -> fpr/tnr suppressed
+    assert small_neg["tpr"] is not None
+    assert small_neg["fnr"] is not None
+    assert small_neg["fpr"] is None
+    assert small_neg["tnr"] is None
+
+
+def test_phase1_studio_html_and_default_fairface_audit() -> None:
+    """Verify Phase 1 template integrity and default bundled FairFace run."""
+    html = build_standalone_studio_html()
+    assert '<option value="utkface">' not in html
+    assert "EU AI Act Article 10 disparity tolerance" not in html
+    assert "US EEOC 4/5ths safe harbor rule" not in html
+    assert "project diagnostic tolerance" in html
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        req = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps(
+                {
+                    "predictions_file": "data/processed/fairface_predictions_val.csv",
+                    "protected_attr": "race",
+                    "backend": "fairlearn",
+                    "bca_resamples": 1000,
+                    "explain": False,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode("utf-8"))
+        assert len(data["cohort_cards"]) == 7
+        assert len(data["cohort_cards"][0]["metrics"]) > 0
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_phase2_custom_column_mapping_and_cli_parity() -> None:
+    """Verify Phase 2 column-mapping UI, custom /api/audit mapping, and CLI flags."""
+    html = build_standalone_studio_html()
+    for elem_id in [
+        "col-true-label",
+        "col-predicted-label",
+        "col-race",
+        "col-gender",
+        "col-age",
+        "param-params-m",
+        "param-model-name",
+        "applyDetectedColumnHints",
+    ]:
+        assert elem_id in html
+
+    rows = ["image_id,gt_bin,pred_bin,ethnic_group,sex_col,age_group"]
+    for i in range(40):
+        rows.append(f"img_{i}_a,{i % 2},{i % 2},White,Female,20-29")
+        rows.append(f"img_{i}_b,{i % 2},{(i + 1) % 2},Black,Male,30-39")
+    custom_csv = "\n".join(rows) + "\n"
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    try:
+        req = urllib.request.Request(
+            f"{url}/api/audit",
+            data=json.dumps(
+                {
+                    "csv_content": custom_csv,
+                    "file_type": "csv",
+                    "upload_name": "mapped.csv",
+                    "protected_attr": "race",
+                    "true_label_col": "gt_bin",
+                    "predicted_label_col": "pred_bin",
+                    "race_col": "ethnic_group",
+                    "gender_col": "sex_col",
+                    "age_col": "age_group",
+                    "model_name": "Custom Mapped Model",
+                    "params_m": 12.5,
+                    "backend": "fairlearn",
+                    "bca_resamples": 1000,
+                    "explain": False,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode("utf-8"))
+
+        assert data["audit_summary"]["records_ingested"] == 80
+        assert "validation_warnings" in data["audit_summary"]
+        assert data["pareto_update"]["params_m"] == 12.5
+        assert data["pareto_update"]["model_name"] == "Custom Mapped Model"
+        assert "--true-label-col gt_bin" in data["cli_command"]
+        assert "--predicted-label-col pred_bin" in data["cli_command"]
+        assert "--race-col ethnic_group" in data["cli_command"]
+        assert "--gender-col sex_col" in data["cli_command"]
+        assert "--age-col age_group" in data["cli_command"]
+    finally:
+        server.shutdown()
+        server.server_close()

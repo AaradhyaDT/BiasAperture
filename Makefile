@@ -1,4 +1,4 @@
-.PHONY: help install test test-serial test-parallel lint format verify audit pdf reconcile check-reports ui ui-static sync clean
+.PHONY: help install test test-serial test-parallel lint format verify ci ci-disable ci-enable audit pdf reconcile check-reports ui ui-static sync clean
 
 # Cross-platform environment resolution
 ifeq ($(OS),Windows_NT)
@@ -22,7 +22,10 @@ help:
 	@echo "  make test-parallel Run full test suite concurrently via pytest-xdist (--parallel)"
 	@echo "  make lint          Run ruff linter check"
 	@echo "  make format        Run ruff code formatter"
-	@echo "  make verify        Run deterministic verification suite (AST, lint, SHA, report integrity)"
+	@echo "  make verify        Run deterministic verification suite (AST, lint, SHA, report integrity)
+  make ci            Run full local CI pipeline (format check, lint, verify, pytest)
+  make ci-disable    Disable GitHub Actions workflows on origin
+  make ci-enable     Re-enable GitHub Actions workflows on origin"
 	@echo "  make audit         Run CLI audit pipeline on sample predictions"
 	@echo "  make pdf           Export HTML compliance report to A4 PDF"
 	@echo "  make reconcile     Self-heal and regenerate all HTML reports and companion PDFs"
@@ -53,6 +56,22 @@ format:
 
 verify:
 	$(PYTHON) scripts/verify.py
+
+ci:
+	@echo "[####............] 25% [1/4] Ruff format check"
+	uv run --extra dev ruff format --check --diff src/
+	@echo "[########........] 50% [2/4] Ruff lint check"
+	uv run --extra dev ruff check src/
+	@echo "[############....] 75% [3/4] Deterministic verification (scripts/verify.py)"
+	$(PYTHON) scripts/verify.py
+	@echo "[################] 100% [4/4] Full pytest suite (-v)"
+	uv run --extra dev pytest -v --tb=short
+
+ci-disable:
+	gh workflow disable ci.yml pr-title.yml audit-trail-linker.yml sync-drive.yml
+
+ci-enable:
+	gh workflow enable ci.yml pr-title.yml audit-trail-linker.yml sync-drive.yml
 
 audit:
 	uv run --extra dev python scripts/build_reference_audit.py --predictions-file docs/research/reference_audit_records.csv --output-dir docs/research

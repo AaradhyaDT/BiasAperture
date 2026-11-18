@@ -13,6 +13,9 @@ if /i "%TARGET%"=="test-parallel" goto do_test_parallel
 if /i "%TARGET%"=="lint" goto do_lint
 if /i "%TARGET%"=="format" goto do_format
 if /i "%TARGET%"=="verify" goto do_verify
+if /i "%TARGET%"=="ci" goto do_ci
+if /i "%TARGET%"=="ci-disable" goto do_ci_disable
+if /i "%TARGET%"=="ci-enable" goto do_ci_enable
 if /i "%TARGET%"=="audit" goto do_audit
 if /i "%TARGET%"=="pdf" goto do_pdf
 if /i "%TARGET%"=="reconcile" goto do_reconcile
@@ -49,6 +52,28 @@ exit /b %ERRORLEVEL%
 
 :do_verify
 python scripts\verify.py %1 %2 %3 %4 %5 %6 %7 %8 %9
+exit /b %ERRORLEVEL%
+
+:do_ci
+echo [####............] 25%% [1/4] Ruff format check
+uv run --extra dev ruff format --check --diff src/
+if errorlevel 1 exit /b %ERRORLEVEL%
+echo [########........] 50%% [2/4] Ruff lint check
+uv run --extra dev ruff check src/
+if errorlevel 1 exit /b %ERRORLEVEL%
+echo [############....] 75%% [3/4] Deterministic verification (scripts/verify.py)
+python scripts\verify.py
+if errorlevel 1 exit /b %ERRORLEVEL%
+echo [################] 100%% [4/4] Full pytest suite (-v)
+uv run --extra dev pytest -v --tb=short %1 %2 %3 %4 %5 %6 %7 %8 %9
+exit /b %ERRORLEVEL%
+
+:do_ci_disable
+for %%W in (ci.yml pr-title.yml audit-trail-linker.yml sync-drive.yml) do gh workflow disable %%W
+exit /b %ERRORLEVEL%
+
+:do_ci_enable
+for %%W in (ci.yml pr-title.yml audit-trail-linker.yml sync-drive.yml) do gh workflow enable %%W
 exit /b %ERRORLEVEL%
 
 :do_audit
@@ -99,6 +124,9 @@ echo   make test-parallel Run full test suite concurrently via pytest-xdist [--p
 echo   make lint          Run ruff linter check
 echo   make format        Run ruff code formatter
 echo   make verify        Run deterministic verification suite [AST, lint, SHA, report integrity]
+echo   make ci            Run full local CI pipeline [format check, lint, verify, pytest]
+echo   make ci-disable    Disable GitHub Actions workflows on origin
+echo   make ci-enable     Re-enable GitHub Actions workflows on origin
 echo   make audit         Run CLI audit pipeline on sample predictions
 echo   make pdf           Export HTML compliance report to A4 PDF
 echo   make reconcile     Self-heal and regenerate all HTML reports and companion PDFs

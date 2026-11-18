@@ -106,8 +106,8 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         "--dataset",
         type=str,
         default="fairface",
-        choices=["fairface", "utkface"],
-        help="Demographic benchmark dataset: fairface (default) or utkface.",
+        choices=["fairface", "utkface", "custom"],
+        help="Dataset adapter: fairface (default), utkface, or custom labels.",
     )
     parser.add_argument(
         "--model-name",

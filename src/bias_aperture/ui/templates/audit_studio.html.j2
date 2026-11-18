@@ -1426,11 +1426,30 @@
 
 
 
+        /* Reading navigation and comfortable text sizing */
+        .section-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+        .section-nav a { color: var(--brand-navy); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+        .section-nav a:focus-visible { outline: 3px solid var(--brand-navy); outline-offset: 3px; }
+        .content-canvas section[id] { scroll-margin-top: 100px; }
+        .scope-notice, .step-body p, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
+        .cohort-table { font-size: 0.9rem; }
+        @media screen and (max-width: 760px) {
+            .header-bar { position: static; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+            .header-controls { flex-wrap: wrap; }
+            .app-container { display: block; }
+            .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+            .content-canvas { padding: 20px 16px; min-width: 0; }
+            .guide-strip, .gauge-grid { grid-template-columns: 1fr; }
+            .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .cohort-table { display: block; overflow-x: auto; }
+            .worked-calc { overflow-wrap: anywhere; }
+        }
+
         /* ── Print Styles (A4 Compliance Dossier Export) ── */
 
         @media print {
 
-            .header-bar, .sidebar, .preset-strip, .guide-strip, .btn {
+            .header-bar, .sidebar, .preset-strip, .guide-strip, .section-nav, .btn {
 
                 display: none !important;
 
@@ -1620,6 +1639,13 @@
 
                 <div class="form-group">
 
+                    <label class="form-label" for="param-dataset">Uploaded dataset</label>
+                    <select class="form-select" id="param-dataset">
+                        <option value="custom" selected>Custom (canonical labels)</option>
+                        <option value="fairface">FairFace</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label class="form-label" for="param-protected-attr">Protected Axis (-a)</label>
 
                     <select class="form-select" id="param-protected-attr">
@@ -1664,6 +1690,40 @@
 
                 </div>
 
+                <details style="margin: 6px 0 8px 0; font-size: 0.78rem;">
+                    <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-true-label">True Col</label>
+                            <input type="text" class="form-control" id="col-true-label" placeholder="auto">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-predicted-label">Pred Col</label>
+                            <input type="text" class="form-control" id="col-predicted-label" placeholder="auto">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-race">Race Col</label>
+                            <input type="text" class="form-control" id="col-race" placeholder="race">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-gender">Gender Col</label>
+                            <input type="text" class="form-control" id="col-gender" placeholder="gender">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="col-age">Age Col</label>
+                            <input type="text" class="form-control" id="col-age" placeholder="age">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="param-params-m">Params (M)</label>
+                            <input type="number" class="form-control" id="param-params-m" placeholder="0.0" min="0" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin: 6px 0 0 0;">
+                        <label class="form-label" for="param-model-name">Model Label</label>
+                        <input type="text" class="form-control" id="param-model-name" placeholder="Auto / filename">
+                    </div>
+                </details>
+
 
 
                 <button class="btn btn-primary" id="run-audit-btn" style="justify-content: center; margin-top: 6px;">
@@ -1691,6 +1751,14 @@
         <!-- Main Content Canvas -->
 
         <main class="content-canvas">
+
+            <nav class="section-nav" aria-label="Audit sections">
+                <a href="#overview">Overview</a>
+                <a href="#metrics">Fairness metrics</a>
+                <a href="#groups">Demographic groups</a>
+                <a href="#compare">Compare models</a>
+                <a href="#explanations">How it works</a>
+            </nav>
 
 
 
@@ -1720,7 +1788,7 @@
 
                         <h4>Read Safe Zones</h4>
 
-                        <p>Bullet gauges illustrate if disparities fall within EU AI Act and EEOC safe regions.</p>
+                        <p>Bullet gauges illustrate if disparities fall within internal diagnostic tolerances (DPD/EOD/EOP ≤ 0.10, DIR ≥ 0.80).</p>
 
                     </div>
 
@@ -1746,7 +1814,8 @@
 
             <!-- Module 1: Verdict & 4-Stat Strip -->
 
-            <section class="verdict-banner">
+            <section class="verdict-banner" id="overview">
+                <p id="overview-summary" style="font-size: 1rem; line-height: 1.6; margin-bottom: 16px;"></p>
 
                 <div class="verdict-header">
 
@@ -1822,11 +1891,11 @@
 
             <!-- Module 2: Core Four Safe-Zone Bullet Gauges -->
 
-            <section>
+            <section id="metrics">
 
                 <div class="section-heading">
 
-                    <h2>Core Four Disparity Gauges</h2>
+                    <h2>Fairness metrics</h2>
 
                     <span>Shaded green zones represent project safe tolerances</span>
 
@@ -1844,11 +1913,11 @@
 
             <!-- Module 3: Demographic Cohort Disparity Table & 2x2 Drilldown -->
 
-            <section class="cohort-section">
+            <section class="cohort-section" id="groups">
 
                 <div class="section-heading">
 
-                    <h2>Demographic Cohort Error Rates</h2>
+                    <h2>Demographic groups</h2>
 
                     <span>Click any cohort row to inspect exact 2×2 confusion matrix counts</span>
 
@@ -1928,6 +1997,8 @@
 
                     </div>
 
+                    <div id="drilldown-metrics" style="margin-top: 12px;"></div>
+
                 </div>
 
             </section>
@@ -1936,11 +2007,12 @@
 
             <!-- Module 4: Interactive Pareto Trade-Off Map -->
 
-            <section class="pareto-card">
+            <section class="pareto-card" id="compare">
 
                 <div class="section-heading">
 
-                    <h2>5-Model Pareto Trade-Off Map (Selection Parity vs. Error Parity)</h2>
+                    <h2>Compare models</h2>
+                    <span>Further right means more similar selection rates; lower means more similar error rates.</span>
 
                     <span>Target Compliance Quadrant: DIR ≥ 0.80 and EOD ≤ 0.10</span>
 
@@ -1964,7 +2036,8 @@
 
             <!-- Module 5: 3-Tab Explainability Studio -->
 
-            <section class="explain-studio">
+            <section class="explain-studio" id="explanations" aria-label="How it works">
+                <h2>How it works</h2>
 
                 <div class="tab-bar">
 
@@ -1972,7 +2045,7 @@
 
                     <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
 
-                    <button class="tab-btn" data-tab="tab-ita">ITA Skin-Tone Colorimetry & Heatmap</button>
+                    <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
                 </div>
 
@@ -2003,45 +2076,7 @@
 
 
                 <div class="tab-content" id="tab-ita">
-
-                    <div class="worked-box">
-
-                        <p style="margin-bottom: 8px;">
-
-                            <strong>Individual Typology Angle (ITA):</strong> Continuous skin-tone colorimetry defined as ITA° = arctan((L* - 50)/b*) × (180/π).
-
-                        </p>
-
-                        <div style="display: flex; gap: 20px; align-items: flex-start; margin-top: 10px;">
-
-                            <div style="flex: 1;">
-
-                                <label class="form-label">Luminance (L*): <span id="ita-l-display">60</span></label>
-
-                                <input type="range" class="form-control" id="ita-l-slider" min="10" max="90" value="60">
-
-                                <label class="form-label" style="margin-top: 8px;">Chrominance (b*): <span id="ita-b-display">18</span></label>
-
-                                <input type="range" class="form-control" id="ita-b-slider" min="-10" max="40" value="18">
-
-                                <div style="margin-top: 12px; font-size: 0.82rem;">
-
-                                    Calculated Angle: <strong id="ita-angle-display">29.1°</strong> | Category: <span class="badge badge-pass" id="ita-cat-display">Intermediate (Type III)</span>
-
-                                </div>
-
-                            </div>
-
-                            <div id="ita-svg-preview" style="width: 140px; height: 140px; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--surface);">
-
-                                <!-- Heatmap SVG -->
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
+                    <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
                 </div>
 
             </section>
@@ -2086,13 +2121,29 @@
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
 
-            let currentModelKey = "{{ default_preset or 'resnet34' }}";
+            const defaultModelKey = "{{ default_preset or 'resnet34' }}";
+
+            const savedPresetKey = document.documentElement.dataset.selectedPreset;
+
+            let currentModelKey = (savedPresetKey && presetsData[savedPresetKey]) ? savedPresetKey : defaultModelKey;
 
             let currentModelData = presetsData[currentModelKey] || null;
 
-            let currentTheme = "paper";
+            let currentTheme = document.documentElement.getAttribute("data-theme") === "obsidian" ? "obsidian" : "paper";
 
-            let showDeepTelemetry = false;
+            let showDeepTelemetry = document.documentElement.getAttribute("data-telemetry") === "expanded";
+
+            function syncEmbeddedStudioState() {
+                document.documentElement.dataset.selectedPreset = currentModelKey;
+                const presetsEl = document.getElementById("bias-aperture-studio-presets");
+                if (presetsEl) {
+                    presetsEl.textContent = JSON.stringify(presetsData);
+                }
+                const paretoEl = document.getElementById("bias-aperture-studio-pareto");
+                if (paretoEl) {
+                    paretoEl.textContent = JSON.stringify(paretoPoints);
+                }
+            }
 
 
 
@@ -2144,6 +2195,8 @@
 
             const drilldownTn = document.getElementById("drilldown-tn");
 
+            const drilldownMetrics = document.getElementById("drilldown-metrics");
+
             const paretoChartContainer = document.getElementById("pareto-chart-container");
 
             const workedExampleContent = document.getElementById("worked-example-content");
@@ -2164,25 +2217,13 @@
 
 
 
-            // ITA elements
 
-            const itaLSlider = document.getElementById("ita-l-slider");
-
-            const itaBSlider = document.getElementById("ita-b-slider");
-
-            const itaLDisplay = document.getElementById("ita-l-display");
-
-            const itaBDisplay = document.getElementById("ita-b-display");
-
-            const itaAngleDisplay = document.getElementById("ita-angle-display");
-
-            const itaCatDisplay = document.getElementById("ita-cat-display");
-
-            const itaSvgPreview = document.getElementById("ita-svg-preview");
 
 
 
             // Theme toggle
+
+            themeBtnLabel.textContent = currentTheme === "paper" ? "Obsidian Mode" : "Paper Mode";
 
             themeToggleBtn.addEventListener("click", () => {
 
@@ -2199,6 +2240,12 @@
 
 
             // Telemetry toggle
+
+            const telemetryBtnLabel = document.getElementById("telemetry-btn-label");
+            if (telemetryBtnLabel) {
+                telemetryBtnLabel.textContent = showDeepTelemetry ? "Hide Telemetry" : "Statistical Telemetry";
+            }
+            telemetryToggleBtn.classList.toggle("btn-active", showDeepTelemetry);
 
             telemetryToggleBtn.addEventListener("click", () => {
 
@@ -2284,7 +2331,22 @@
 
             function renderModelData() {
 
-                if (!currentModelData) return;
+                if (!currentModelData) {
+                    modelDisplayName.textContent = "Canonical reports unavailable";
+                    modelDisplayMeta.textContent = "Restore the repository report directory to load presets.";
+                    return;
+                }
+                document.getElementById("overview-summary").textContent =
+                    currentModelData.narrative?.verdict_narrative || "Review the results below for this model and dataset.";
+
+                const customPill = document.getElementById("custom-pill");
+                if (customPill && presetsData["custom"]) {
+                    customPill.style.display = "inline-block";
+                }
+                document.querySelectorAll(".preset-pill").forEach(p => {
+                    p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
+                });
+                syncEmbeddedStudioState();
 
 
 
@@ -2418,7 +2480,7 @@
 
                 renderSurrogate();
 
-                updateIta();
+                renderSkinToneEvidence();
 
             }
 
@@ -2578,21 +2640,35 @@
 
                     const posRateStr = cohort.positive_rate != null ? `${(cohort.positive_rate * 100).toFixed(1)}%` : '<span class="badge badge-guard">GUARD</span>';
 
-                    const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : '-';
+                    const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
-                    const fnrStr = cohort.fnr != null ? `${(cohort.fnr * 100).toFixed(1)}%` : '-';
+                    const fnrStr = cohort.fnr != null ? `${(cohort.fnr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
                     let statusBadge = '<span class="badge badge-pass">PASS</span>';
+
+                    const metricStatuses = (cohort.metrics || []).map(m => m.status);
 
                     if (cohort.insufficient_sample) {
 
                         statusBadge = '<span class="badge badge-guard">n &lt; 30</span>';
 
-                    } else if (cohort.max_deviation > 0.10 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+                    } else if (metricStatuses.includes("FAIL")) {
 
                         statusBadge = '<span class="badge badge-fail">FAIL</span>';
 
-                    } else if (cohort.max_deviation > 0.10 || (cohort.min_p_value != null && cohort.min_p_value < 0.05)) {
+                    } else if (metricStatuses.includes("WARN")) {
+
+                        statusBadge = '<span class="badge badge-warn">WARN</span>';
+
+                    } else if (metricStatuses.length > 0 && metricStatuses.every(s => s === "GUARD")) {
+
+                        statusBadge = '<span class="badge badge-guard">GUARD</span>';
+
+                    } else if (metricStatuses.length === 0 && cohort.max_deviation > 0.10 && cohort.min_p_value != null && cohort.min_p_value < 0.05) {
+
+                        statusBadge = '<span class="badge badge-fail">FAIL</span>';
+
+                    } else if (metricStatuses.length === 0 && (cohort.max_deviation > 0.10 || (cohort.min_p_value != null && cohort.min_p_value < 0.05))) {
 
                         statusBadge = '<span class="badge badge-warn">WARN</span>';
 
@@ -2650,13 +2726,13 @@
 
 
 
-            // Show 2x2 Drilldown
+            // Show 2x2 Drilldown & Subgroup Metrics
 
             function showDrilldown(cohort) {
 
                 drilldownDrawer.classList.add("active");
 
-                drilldownTitle.textContent = `${cohort.label} — Demographic Support & 2×2 Confusion Matrix (n = ${cohort.sample_size.toLocaleString()})`;
+                drilldownTitle.textContent = `${cohort.label} — Demographic Support & 2×2 Confusion Matrix (n = ${cohort.sample_size.toLocaleString()}, n_pos = ${(cohort.pos_ground_truth || 0).toLocaleString()}, n_neg = ${(cohort.neg_ground_truth || 0).toLocaleString()})`;
 
                 drilldownTp.textContent = (cohort.tp || 0).toLocaleString();
 
@@ -2665,6 +2741,46 @@
                 drilldownFn.textContent = (cohort.fn || 0).toLocaleString();
 
                 drilldownTn.textContent = (cohort.tn || 0).toLocaleString();
+
+                if (drilldownMetrics) {
+                    const metrics = cohort.metrics || [];
+                    if (metrics.length === 0) {
+                        drilldownMetrics.innerHTML = "";
+                    } else {
+                        const rows = metrics.map(m => {
+                            const valStr = m.metric_value != null ? m.metric_value.toFixed(3) : "GUARD";
+                            const ciStr = (m.ci_lower != null && m.ci_upper != null)
+                                ? `[${m.ci_lower.toFixed(3)}, ${m.ci_upper.toFixed(3)}]`
+                                : "—";
+                            const pAdjVal = m.adjusted_p_value != null ? m.adjusted_p_value : m.p_value;
+                            const pAdjStr = pAdjVal != null ? (pAdjVal < 0.001 ? "< 0.001" : pAdjVal.toFixed(4)) : "—";
+                            const badgeCls = m.status === "PASS" ? "badge-pass" : m.status === "WARN" ? "badge-warn" : m.status === "FAIL" ? "badge-fail" : "badge-guard";
+                            return `
+                                <tr>
+                                    <td><strong>${m.label || m.metric_name}</strong></td>
+                                    <td style="font-family: ui-monospace, monospace;">${valStr}</td>
+                                    <td style="font-family: ui-monospace, monospace;">${ciStr}</td>
+                                    <td style="font-family: ui-monospace, monospace;">${pAdjStr}</td>
+                                    <td><span class="badge ${badgeCls}">${m.status}</span></td>
+                                </tr>
+                            `;
+                        }).join("");
+                        drilldownMetrics.innerHTML = `
+                            <table class="cohort-table" style="margin-top: 8px;">
+                                <thead>
+                                    <tr>
+                                        <th>Disparity Metric</th>
+                                        <th>Point Estimate</th>
+                                        <th>95% BCa CI</th>
+                                        <th>p (Holm-Adj)</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        `;
+                    }
+                }
 
             }
 
@@ -2768,7 +2884,7 @@
 
                     const r = isSelected ? 8 : 5;
 
-                    const color = pt.in_target_quadrant ? "var(--pass-fg)" : (isSelected ? "var(--brand-navy)" : "var(--warn-fg)");
+                    const color = pt.in_target_quadrant ? "var(--pass-fg)" : (isSelected ? "var(--brand-navy)" : (pt.status === "FAIL" ? "var(--fail-fg)" : "var(--warn-fg)"));
 
 
 
@@ -2938,7 +3054,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Statutory Evaluation:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Satisfies US EEOC 4/5ths safe harbor rule (DIR ≥ 0.80).' : '<span class="badge badge-fail">FAIL</span> Breaches US EEOC 4/5ths rule (DIR &lt; 0.80); indicates disparate selection.'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DIR ≥ 0.80; modeled on the 4/5ths selection-rate benchmark, not a legal safe harbor).' : '<span class="badge badge-fail">FAIL</span> Below project diagnostic tolerance (DIR &lt; 0.80); indicates disparate selection.'}</p>
 
                     `;
 
@@ -2960,7 +3076,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Regulatory Evaluation:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within EU AI Act Article 10 safe disparity tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds EU AI Act Article 10 disparity tolerance (DPD &gt; 0.10).'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds project diagnostic tolerance (DPD &gt; 0.10).'}</p>
 
                     `;
 
@@ -3014,13 +3130,7 @@
 
                     const widthPct = Math.min(100, Math.max(3, (Math.abs(v) / maxAbsVal) * 100));
 
-                    const isPositive = v >= 0;
-
-                    const barColor = isPositive ? "var(--brand-navy)" : "var(--brand-teal)";
-
-                    const signPrefix = isPositive ? "+" : "";
-
-
+                    const barColor = "var(--brand-navy)";
 
                     featRows += `
 
@@ -3034,7 +3144,7 @@
 
                             </div>
 
-                            <span style="width: 60px; text-align: right; font-family: ui-monospace, monospace; font-weight: 600;">${signPrefix}${v.toFixed(3)}</span>
+                            <span style="width: 60px; text-align: right; font-family: ui-monospace, monospace; font-weight: 600;">${Math.abs(v).toFixed(3)}</span>
 
                         </div>
 
@@ -3062,115 +3172,35 @@
 
 
 
-            // ITA computation
-
-            function updateIta() {
-
-                const l = parseFloat(itaLSlider.value);
-
-                const b = parseFloat(itaBSlider.value);
-
-                itaLDisplay.textContent = l;
-
-                itaBDisplay.textContent = b;
-
-
-
-                // ITA = arctan((L - 50) / b) * (180 / pi)
-
-                let angle = 0;
-
-                if (b === 0) {
-
-                    angle = l >= 50 ? 90.0 : -90.0;
-
-                } else {
-
-                    angle = Math.atan((l - 50.0) / b) * (180.0 / Math.PI);
-
+            function renderSkinToneEvidence() {
+                const panel = document.getElementById("skin-tone-evidence");
+                panel.replaceChildren();
+                const evidence = currentModelData.skin_tone_evidence || [];
+                function paragraph(text, parent = panel) {
+                    const p = document.createElement("p");
+                    p.textContent = text;
+                    parent.appendChild(p);
                 }
-
-                itaAngleDisplay.textContent = `${angle.toFixed(1)}°`;
-
-
-
-                // Classification
-
-                let cat = "Dark (Type VI)";
-
-                let catClass = "badge-fail";
-
-                if (angle > 55) { cat = "Very Light (Type I)"; catClass = "badge-pass"; }
-
-                else if (angle >= 41) { cat = "Light (Type II)"; catClass = "badge-pass"; }
-
-                else if (angle >= 28) { cat = "Intermediate (Type III)"; catClass = "badge-pass"; }
-
-                else if (angle >= 10) { cat = "Tan (Type IV)"; catClass = "badge-warn"; }
-
-                else if (angle > -30) { cat = "Brown (Type V)"; catClass = "badge-warn"; }
-
-
-
-                itaCatDisplay.textContent = cat;
-
-                itaCatDisplay.className = `badge ${catClass}`;
-
-
-
-                // Render dynamic calibrated skin tone swatch with tonal gradient steps
-
-                let toneSteps = "";
-
-                const fitzRef = currentModelData.fitzpatrick_reference || [];
-
-                let hexColor = "#dcb99c";
-
-                fitzRef.forEach(ref => {
-
-                    const isCurrent = ref.category.startsWith(cat.split(" ")[0]);
-
-                    if (isCurrent) hexColor = ref.tone_hex;
-
-                    toneSteps += `
-
-                        <div style="flex: 1; height: 16px; background: ${ref.tone_hex}; border: ${isCurrent ? '2px solid var(--text-primary)' : '1px solid var(--border)'}; border-radius: 2px;" title="${ref.category}"></div>
-
-                    `;
-
+                if (!evidence.length) {
+                    paragraph("Skin-tone measurements are unavailable for this audit.");
+                    paragraph("This report contains prediction-based demographic findings and attribution, without recorded image-derived skin-tone measurements.");
+                    return;
+                }
+                paragraph("Recorded ITA estimates from this report. These describe color measurements; they are not fairness verdicts or Fitzpatrick phototypes.");
+                evidence.forEach(item => {
+                    const article = document.createElement("article");
+                    article.style.cssText = "padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere;";
+                    const title = document.createElement("h3");
+                    title.textContent = `ITA estimate: ${item.ita_value}°`;
+                    article.appendChild(title);
+                    paragraph(`Group: ${item.subgroup || "Unspecified"} · Metric: ${item.metric || "Unspecified"}`, article);
+                    if (item.category) paragraph(`Recorded category: ${item.category.replace(/\s*\(Type [IVX]+\)/g, "")}`, article);
+                    paragraph(`Source: ${item.source || "Not recorded"}. Measurement method: ${item.measurement_method || "Not recorded"}.`, article);
+                    paragraph("The report does not establish that a validated skin region was measured.", article);
+                    if (item.details) paragraph(item.details, article);
+                    panel.appendChild(article);
                 });
-
-
-
-                itaSvgPreview.innerHTML = `
-
-                    <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; justify-content: center;">
-
-                        <div style="height: 60px; background: ${hexColor}; border-radius: 6px; border: 1px solid var(--border-prominent); display: flex; align-items: center; justify-content: center; color: ${angle < 28 ? '#ffffff' : '#141518'}; font-weight: 700; font-size: 0.75rem;">
-
-                            ${cat.split(" (")[0]}
-
-                        </div>
-
-                        <div style="display: flex; gap: 4px; width: 100%;">
-
-                            ${toneSteps}
-
-                        </div>
-
-                    </div>
-
-                `;
-
             }
-
-
-
-            itaLSlider.addEventListener("input", updateIta);
-
-            itaBSlider.addEventListener("input", updateIta);
-
-
 
             // Export HTML
 
@@ -3184,11 +3214,14 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "html" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "html" })
 
                     })
 
-                    .then(res => res.blob())
+                    .then(res => {
+                        if (!res.ok) return res.json().then(data => { throw new Error(data.error || `HTTP ${res.status}`); });
+                        return res.blob();
+                    })
 
                     .then(blob => {
 
@@ -3204,13 +3237,14 @@
 
                         URL.revokeObjectURL(url);
 
-                    });
+                    }).catch(err => alert("HTML export failed: " + err.message));
 
                 } else {
 
                     // Standalone mode: export current DOM HTML
 
-                    const blob = new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+                    syncEmbeddedStudioState();
+                    const blob = new Blob(["<!DOCTYPE html>\n", document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
 
                     const url = URL.createObjectURL(blob);
 
@@ -3246,7 +3280,7 @@
 
                         headers: { "Content-Type": "application/json" },
 
-                        body: JSON.stringify({ model_id: currentModelKey, format: "pdf" })
+                        body: JSON.stringify({ model_id: currentModelKey, audit_id: currentModelData.audit_id, format: "pdf" })
 
                     })
 
@@ -3284,9 +3318,7 @@
 
                         exportPdfBtn.disabled = false;
 
-                        console.warn("Headless PDF export fallback to browser print:", err);
-
-                        window.print();
+                        alert("PDF export failed: " + err.message);
 
                     });
 
@@ -3344,7 +3376,25 @@
 
             let uploadedCsvFileName = null;
 
-            const REQUIRED_PREDICTION_COLUMNS = ["true_label", "predicted_label"];
+            function applyDetectedColumnHints(headers, axes) {
+                const setIfEmpty = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && !el.value.trim() && val) el.value = val;
+                };
+                if (axes) {
+                    setIfEmpty("col-true-label", axes.true_label);
+                    setIfEmpty("col-predicted-label", axes.predicted_label);
+                    setIfEmpty("col-race", axes.race);
+                    setIfEmpty("col-gender", axes.gender);
+                    setIfEmpty("col-age", axes.age);
+                } else if (headers && headers.length) {
+                    setIfEmpty("col-true-label", headers.find(h => /^true_/i.test(h)));
+                    setIfEmpty("col-predicted-label", headers.find(h => /^pred/i.test(h)));
+                    setIfEmpty("col-race", headers.find(h => /race/i.test(h)));
+                    setIfEmpty("col-gender", headers.find(h => /gender/i.test(h)));
+                    setIfEmpty("col-age", headers.find(h => /age/i.test(h)));
+                }
+            }
 
             function summarizeCsvInspection(fileName, headers, rowCount, axes) {
 
@@ -3358,7 +3408,14 @@
 
                 }
 
-                const missing = REQUIRED_PREDICTION_COLUMNS.filter(col => !headers.some(h => h.toLowerCase() === col));
+                const lowerHeaders = headers.map(h => h.toLowerCase());
+                const mappedTrue = (document.getElementById("col-true-label")?.value || "").trim().toLowerCase();
+                const mappedPred = (document.getElementById("col-predicted-label")?.value || "").trim().toLowerCase();
+                const hasTrue = Boolean((mappedTrue && lowerHeaders.includes(mappedTrue)) || (axes && axes.true_label) || lowerHeaders.some(h => h === "true_label" || h.startsWith("true_")));
+                const hasPred = Boolean((mappedPred && lowerHeaders.includes(mappedPred)) || (axes && axes.predicted_label) || lowerHeaders.some(h => h === "predicted_label" || h.startsWith("pred")));
+                const missing = [];
+                if (!hasTrue) missing.push("true_label");
+                if (!hasPred) missing.push("predicted_label");
 
                 if (missing.length) {
 
@@ -3375,18 +3432,46 @@
                 const prompt = document.getElementById("dropzone-prompt");
 
                 if (/\.json$/i.test(fileName)) {
-
-                    prompt.textContent = `Loaded: ${fileName} · JSON predictions`;
-
+                    try {
+                        const parsed = JSON.parse(text);
+                        if (!Array.isArray(parsed) || parsed.length === 0 || typeof parsed[0] !== "object" || parsed[0] === null) {
+                            prompt.textContent = `Invalid JSON: ${fileName} must contain a non-empty array of record objects.`;
+                            return;
+                        }
+                        const headers = Object.keys(parsed[0]).map(h => h.trim());
+                        const detectedAxes = {
+                            race: headers.find(h => h.toLowerCase().includes("race")) || null,
+                            gender: headers.find(h => h.toLowerCase().includes("gender")) || null,
+                            age: headers.find(h => h.toLowerCase().includes("age")) || null,
+                            true_label: headers.find(h => h.toLowerCase().includes("true")) || null,
+                            predicted_label: headers.find(h => h.toLowerCase().includes("pred")) || null,
+                        };
+                        applyDetectedColumnHints(headers, detectedAxes);
+                        prompt.textContent = summarizeCsvInspection(fileName, headers, parsed.length, detectedAxes);
+                    } catch (err) {
+                        prompt.textContent = `Invalid JSON in ${fileName}: ${err.message}`;
+                    }
                     return;
-
                 }
 
-                const lines = text.trim().split(/\r?\n/);
-
-                const headers = lines.length ? lines[0].split(",").map(h => h.trim()).filter(Boolean) : [];
-
-                const rowCount = Math.max(lines.length - 1, 0);
+                const rows = [];
+                let row = [], field = "", quoted = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === '"') {
+                        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+                        else quoted = !quoted;
+                    } else if (!quoted && c === ',') { row.push(field); field = ""; }
+                    else if (!quoted && (c === '\n' || c === '\r')) {
+                        if (c === '\r' && text[i + 1] === '\n') i++;
+                        row.push(field); if (row.some(v => v !== "")) rows.push(row);
+                        row = []; field = "";
+                    } else field += c;
+                }
+                if (quoted) { prompt.textContent = "Invalid CSV: unterminated quoted field"; return; }
+                if (field || row.length) { row.push(field); rows.push(row); }
+                const headers = (rows[0] || []).map(h => h.trim().replace(/^\uFEFF/, ""));
+                const rowCount = Math.max(rows.length - 1, 0);
 
                 prompt.textContent = summarizeCsvInspection(fileName, headers, rowCount, null);
 
@@ -3422,6 +3507,7 @@
 
                     const info = await response.json();
 
+                    applyDetectedColumnHints(info.headers || headers, info.detected_axes);
                     prompt.textContent = summarizeCsvInspection(fileName, info.headers || headers, info.row_count != null ? info.row_count : rowCount, info.detected_axes);
 
                 } catch (err) {
@@ -3435,6 +3521,8 @@
             function handleFileSelection(file) {
 
                 uploadedCsvFileName = file.name;
+                uploadedCsvContent = null;
+                runAuditBtn.disabled = true;
 
                 document.getElementById("dropzone-prompt").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
@@ -3443,9 +3531,16 @@
                 reader.onload = function(e) {
 
                     uploadedCsvContent = e.target.result;
+                    runAuditBtn.disabled = false;
 
                     inspectUploadedCsv(uploadedCsvContent, file.name);
 
+                };
+
+                reader.onerror = function() {
+                    uploadedCsvFileName = null;
+                    runAuditBtn.disabled = false;
+                    document.getElementById("dropzone-prompt").textContent = "Could not read file.";
                 };
 
                 reader.readAsText(file);
@@ -3458,12 +3553,19 @@
 
             runAuditBtn.addEventListener("click", () => {
 
+                if (uploadedCsvFileName && !uploadedCsvContent) {
+                    alert("The selected file is empty.");
+                    return;
+                }
+
                 runAuditBtn.textContent = "Auditing...";
 
                 runAuditBtn.disabled = true;
 
 
 
+                const customModelName = (document.getElementById("param-model-name")?.value || "").trim();
+                const customParamsM = (document.getElementById("param-params-m")?.value || "").trim();
                 const payload = {
 
                     protected_attr: document.getElementById("param-protected-attr").value,
@@ -3472,15 +3574,29 @@
 
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
-                    model_name: uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"
+                    model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
+                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
 
                 };
+                if (customParamsM) payload.params_m = parseFloat(customParamsM);
+                [
+                    ["true_label_col", "col-true-label"],
+                    ["predicted_label_col", "col-predicted-label"],
+                    ["race_col", "col-race"],
+                    ["gender_col", "col-gender"],
+                    ["age_col", "col-age"],
+                ].forEach(([key, id]) => {
+                    const val = (document.getElementById(id)?.value || "").trim();
+                    if (val) payload[key] = val;
+                });
 
 
 
                 if (uploadedCsvContent) {
 
                     payload.csv_content = uploadedCsvContent;
+                    payload.file_type = /\.json$/i.test(uploadedCsvFileName) ? "json" : "csv";
+                    payload.upload_name = uploadedCsvFileName;
 
                 } else {
 
@@ -3526,6 +3642,12 @@
 
                         }
 
+                        if (data.audit_summary) {
+                            const s = data.audit_summary;
+                            document.getElementById("dropzone-prompt").textContent =
+                                `Audited ${Number(s.records_ingested || 0).toLocaleString()} records · ${s.validation_warnings || 0} validation warnings · ${s.divergence_count || 0} backend divergences`;
+                        }
+
                         presetsData["custom"] = data;
 
                         currentModelKey = "custom";
@@ -3540,7 +3662,8 @@
 
                         customPill.classList.add("active");
 
-                        if (data.pareto_update) {
+                        paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
+                        if (data.pareto_update && data.pareto_update.dir != null && data.pareto_update.eod != null) {
 
                             paretoPoints.push(data.pareto_update);
 

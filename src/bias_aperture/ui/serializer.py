@@ -19,7 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from bias_aperture.report.analysis import TOLERANCE_THRESHOLDS, metric_status
+from bias_aperture.report.analysis import TOLERANCE_THRESHOLDS
 from bias_aperture.report.generator import HTMLReportGenerator, ReportContext
 from bias_aperture.report.metadata_registry import ModelMetadataRegistry
 from bias_aperture.report.narrative import METRIC_GLOSSARY, PlainLanguageSummary
@@ -87,6 +87,11 @@ def _build_cli_reproduction_command(
     dataset: str = "fairface",
     explain: bool = True,
     output_report: str = "bias_aperture_report.html",
+    true_label_col: str | None = None,
+    predicted_label_col: str | None = None,
+    race_col: str | None = None,
+    gender_col: str | None = None,
+    age_col: str | None = None,
 ) -> str:
     """Generate exact, runnable CLI command corresponding to UI parameters."""
 
@@ -105,6 +110,16 @@ def _build_cli_reproduction_command(
         f"--bca-resamples {bca_resamples}",
         f"--dataset {dataset}",
     ]
+
+    for flag, val, default in [
+        ("--true-label-col", true_label_col, "true_label"),
+        ("--predicted-label-col", predicted_label_col, "predicted_label"),
+        ("--race-col", race_col, "race"),
+        ("--gender-col", gender_col, "gender"),
+        ("--age-col", age_col, "age"),
+    ]:
+        if val and val != default:
+            parts.append(f"{flag} {val}")
 
     if model_name:
         parts.append(f'--model-name "{model_name}"')
@@ -234,31 +249,17 @@ def serialize_report_context_for_ui(
 
         total_pred_pos = tp + fp
 
-        # Statistical rates (suppressed if n < 30)
+        # Statistical rates (suppressed if total n < 30 or conditional denominator < 30)
+        pos_supported = not insufficient and pos_ground_truth >= 30
+        neg_supported = not insufficient and neg_ground_truth >= 30
 
-        tpr = (
-            (tp / pos_ground_truth)
-            if pos_ground_truth > 0 and not insufficient
-            else None
-        )
+        tpr = (tp / pos_ground_truth) if pos_supported else None
 
-        fnr = (
-            (fn / pos_ground_truth)
-            if pos_ground_truth > 0 and not insufficient
-            else None
-        )
+        fnr = (fn / pos_ground_truth) if pos_supported else None
 
-        fpr = (
-            (fp / neg_ground_truth)
-            if neg_ground_truth > 0 and not insufficient
-            else None
-        )
+        fpr = (fp / neg_ground_truth) if neg_supported else None
 
-        tnr = (
-            (tn / neg_ground_truth)
-            if neg_ground_truth > 0 and not insufficient
-            else None
-        )
+        tnr = (tn / neg_ground_truth) if neg_supported else None
 
         pos_rate = (
             (total_pred_pos / total_n) if total_n > 0 and not insufficient else None
@@ -285,14 +286,18 @@ def serialize_report_context_for_ui(
                 "positive_rate": pos_rate,
                 "metrics": [
                     {
-                        "metric_name": m.metric_name,
-                        "metric_value": m.metric_value,
-                        "status": metric_status(m),
-                        "ci_lower": m.ci_lower,
-                        "ci_upper": m.ci_upper,
-                        "p_value": m.p_value,
+                        "metric_name": ev["name"],
+                        "label": ev.get("label", ev["name"]),
+                        "metric_value": ev["value"],
+                        "status": ev["status"],
+                        "ci_lower": ev["ci_lower"],
+                        "ci_upper": ev["ci_upper"],
+                        "p_value": ev["p_value"],
+                        "raw_p_value": ev.get("raw_p_value"),
+                        "adjusted_p_value": ev.get("adjusted_p_value"),
+                        "threshold_label": ev.get("threshold_label"),
                     }
-                    for m in group.get("metrics", [])
+                    for ev in group.get("evidence", [])
                 ],
             }
         )
@@ -336,6 +341,11 @@ def serialize_report_context_for_ui(
         dataset=args.get("dataset", "fairface"),
         explain=bool(context.explanations or context.attributions),
         output_report=args.get("output_report", "bias_aperture_report.html"),
+        true_label_col=args.get("true_label_col"),
+        predicted_label_col=args.get("predicted_label_col"),
+        race_col=args.get("race_col"),
+        gender_col=args.get("gender_col"),
+        age_col=args.get("age_col"),
     )
 
     # Clean global_explanation for JSON serialization
@@ -420,6 +430,19 @@ def serialize_report_context_for_ui(
         "cohort_cards": cohort_cards,
         "worked_example": worked_ex if worked_ex else None,
         "global_explanation": global_exp,
+        "skin_tone_evidence": [
+            {
+                "ita_value": explanation.ita_value,
+                "category": explanation.ita_category,
+                "subgroup": explanation.subgroup,
+                "metric": explanation.metric_name,
+                "details": explanation.details,
+                "measurement_method": None,
+                "source": None,
+            }
+            for explanation in (context.explanations or context.attributions)
+            if explanation.ita_value is not None
+        ],
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
         "cli_command": cli_command,
     }
@@ -452,7 +475,9 @@ def load_canonical_presets(repo_root: Path | None = None) -> dict[str, Any]:
 
     """
 
-    root = Path(repo_root or ".").resolve()
+    root = (
+        Path(repo_root).resolve() if repo_root else Path(__file__).resolve().parents[3]
+    )
 
     report_dir = root / "report"
 

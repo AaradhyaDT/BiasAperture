@@ -81,6 +81,10 @@ class AuditPipeline:
             and dataset_name == "FairFace Benchmark Dataset"
         ):
             dataset_name = "UTKFace Benchmark Dataset"
+        elif (
+            dataset.lower() == "custom" and dataset_name == "FairFace Benchmark Dataset"
+        ):
+            dataset_name = "Custom Dataset"
 
         # Self-healing column name resolution for standard FairFace CSV layouts
         if predictions_file.suffix.lower() == ".csv" and predictions_file.exists():
