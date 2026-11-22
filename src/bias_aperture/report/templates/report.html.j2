@@ -507,7 +507,8 @@
 
         {# --------------------------------------------------------------
            Grad‑CAM visual explanation gallery
-           Show only when Grad‑CAM was requested and PNGs were generated
+           Show heatmaps when available; or clear diagnostic notice when
+           Grad-CAM was requested but image files could not be retrieved.
            -------------------------------------------------------------- #}
         {% if visual_explainability_paths %}
         <section class="section-card">
@@ -520,6 +521,14 @@
                         <figcaption>Image {{ loop.index }}</figcaption>
                     </figure>
                 {% endfor %}
+            </div>
+        </section>
+        {% elif gradcam_unavailable_reason %}
+        <section class="section-card">
+            <h2>Visual Explainability (Grad‑CAM)</h2>
+            <div class="regulatory-box" style="border-left: 4px solid var(--warning-color, #d97706); background-color: var(--warning-bg, #fffbeb); padding: 0.8rem 1rem; border-radius: 4px; margin-top: 0.5rem;">
+                <strong>Grad-CAM results not available:</strong>
+                {{ gradcam_unavailable_reason }}
             </div>
         </section>
         {% endif %}

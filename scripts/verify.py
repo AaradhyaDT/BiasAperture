@@ -25,6 +25,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
+# Ensure local virtualenv binaries (.venv/Scripts or .venv/bin) are accessible
+venv_scripts = os.path.join(ROOT, ".venv", "Scripts")
+venv_bin = os.path.join(ROOT, ".venv", "bin")
+os.environ["PATH"] = (
+    venv_scripts + os.pathsep + venv_bin + os.pathsep + os.environ.get("PATH", "")
+)
+
 # Self-heal invalid SSL_CERT_FILE pointing to non-existent path (common Anaconda Windows issue)
 if "SSL_CERT_FILE" in os.environ and not os.path.exists(os.environ["SSL_CERT_FILE"]):
     del os.environ["SSL_CERT_FILE"]
@@ -72,12 +79,12 @@ def check_python_syntax():
 
 def check_ruff():
     print("\n[2/4] Ruff lint and format verification")
-    uv = shutil.which("uv")
     ruff = shutil.which("ruff")
-    if uv:
-        command = [uv, "run", "--extra", "dev", "ruff"]
-    elif ruff:
+    uv = shutil.which("uv")
+    if ruff:
         command = [ruff]
+    elif uv:
+        command = [uv, "run", "--extra", "dev", "ruff"]
     else:
         err("Ruff is unavailable; lint and formatting could not be verified.")
         return
@@ -153,32 +160,25 @@ def check_report_integrity():
         ok("report/ directory not present (skipping report check)")
         return
 
-    uv = shutil.which("uv")
-    if uv:
-        res = subprocess.run(
-            [
-                uv,
-                "run",
-                "--extra",
-                "dev",
-                "python",
-                "scripts/reconcile_reports.py",
-                "--check",
-            ],
-            capture_output=True,
-            text=True,
+    res = subprocess.run(
+        [
+            sys.executable,
+            os.path.join(ROOT, "scripts", "reconcile_reports.py"),
+            "--check",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode == 0:
+        ok("all canonical dossiers satisfy offline, evidence and PDF checks")
+    else:
+        err(
+            f"Report reconciler check detected discrepancies:\n{res.stdout.strip()}"
         )
-        if res.returncode == 0:
-            ok("all canonical dossiers satisfy offline, evidence and PDF checks")
-        else:
-            err(
-                f"Report reconciler check detected discrepancies:\n{res.stdout.strip()}"
-            )
-            print(
-                "\n  --> Regenerate canonical reports from retained evidence; "
-                "legacy display tables cannot recover statistical evidence."
-            )
-        return
+        print(
+            "\n  --> Regenerate canonical reports from retained evidence; "
+            "legacy display tables cannot recover statistical evidence."
+        )
 
     src_dir = os.path.join(ROOT, "src")
     if src_dir not in sys.path:

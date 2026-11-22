@@ -42,6 +42,7 @@ class GradCamExplainer:
         self.image_dir = Path(image_dir) if image_dir is not None else None
         self.model_name = model_name or self._FAIRFACE_RESNET34_REPO
         self.generated_paths: list[str] = []
+        self.saved_file_paths: list[Path] = []
 
     def _find_image_path(self, image_id: str) -> Path | None:
         """Locate image file on disk checking multiple standard search roots."""
@@ -51,12 +52,19 @@ class GradCamExplainer:
 
         search_roots: list[Path] = []
         if self.image_dir is not None:
-            search_roots.append(self.image_dir)
-            search_roots.append(self.image_dir / "val")
-            search_roots.append(self.image_dir / "detected_faces" / "val")
+            search_roots.extend(
+                [
+                    self.image_dir,
+                    self.image_dir / "val",
+                    self.image_dir / "train",
+                    self.image_dir / "detected_faces" / "val",
+                    self.image_dir / "detected_faces" / "train",
+                ]
+            )
         search_roots.extend(
             [
                 Path("data/raw/fairface/detected_faces/val"),
+                Path("data/raw/fairface/detected_faces/train"),
                 Path("data/raw/fairface/detected_faces"),
                 Path("data/raw/fairface/val"),
                 Path("data/raw/fairface"),
@@ -79,21 +87,6 @@ class GradCamExplainer:
                 return p_bare
         return None
 
-    def _generate_synthetic_canvas(self, record: SubjectRecord) -> Any:
-        """Generate a standardized facial canvas when raw image files are absent."""
-        from PIL import Image, ImageDraw
-
-        img = Image.new("RGB", (224, 224), color=(240, 242, 238))
-        draw = ImageDraw.Draw(img)
-
-        # Deterministic facial structure based on record attributes
-        draw.ellipse([56, 36, 168, 184], fill=(215, 190, 165), outline=(130, 105, 85))
-        draw.ellipse([80, 85, 100, 100], fill=(60, 45, 35))
-        draw.ellipse([124, 85, 144, 100], fill=(60, 45, 35))
-        draw.line([112, 102, 112, 132], fill=(120, 95, 75), width=2)
-        draw.arc([88, 142, 136, 166], start=0, end=180, fill=(160, 70, 70), width=3)
-        return img
-
     def _auto_resolve_model(self) -> Any:
         """Load the FairFace ResNet-34 checkpoint from HuggingFace (or fall back
         to a plain ImageNet ResNet-34 baseline when network is unavailable).
@@ -108,7 +101,15 @@ class GradCamExplainer:
                 "GradCamExplainer: loading FairFace checkpoint '%s' for Grad-CAM...",
                 self.model_name,
             )
-            hf_model = AutoModelForImageClassification.from_pretrained(self.model_name)
+            # Try offline cache first to avoid slow network timeouts
+            try:
+                hf_model = AutoModelForImageClassification.from_pretrained(
+                    self.model_name, local_files_only=True
+                )
+            except Exception:
+                hf_model = AutoModelForImageClassification.from_pretrained(
+                    self.model_name
+                )
             hf_model.eval()
             logger.info(
                 "GradCamExplainer: checkpoint '%s' loaded successfully.",
@@ -147,11 +148,17 @@ class GradCamExplainer:
     def _compute_native_gradcam(self, input_tensor: Any, target_class: int) -> Any:
         """Native PyTorch Grad-CAM computation when torchcam is unavailable."""
         import torch
+        import torch.nn.functional as F
 
         last_conv = None
-        for module in self.model.modules():
-            if isinstance(module, torch.nn.Conv2d):
-                last_conv = module
+        if self.target_layer:
+            named_mods = dict(self.model.named_modules())
+            last_conv = named_mods.get(self.target_layer)
+
+        if last_conv is None:
+            for module in self.model.modules():
+                if isinstance(module, torch.nn.Conv2d):
+                    last_conv = module
 
         if last_conv is None:
             return torch.zeros((224, 224), dtype=torch.float32)
@@ -160,41 +167,43 @@ class GradCamExplainer:
         gradients: list[torch.Tensor] = []
 
         def forward_hook(module: Any, inp: Any, out: Any) -> None:
-            activations.append(out)
+            activations.append(out[0] if isinstance(out, (tuple, list)) else out)
 
         def backward_hook(module: Any, grad_in: Any, grad_out: Any) -> None:
-            gradients.append(grad_out[0])
+            res = grad_out[0] if isinstance(grad_out, (tuple, list)) else grad_out
+            gradients.append(res)
 
         h_f = last_conv.register_forward_hook(forward_hook)
         h_b = last_conv.register_full_backward_hook(backward_hook)
 
         try:
-            output = self.model(input_tensor)
-            if hasattr(output, "logits"):
-                output = output.logits
-            elif isinstance(output, (tuple, list)):
-                output = output[0]
+            with torch.set_grad_enabled(True):
+                output = self.model(input_tensor)
+                if hasattr(output, "logits"):
+                    output = output.logits
+                elif isinstance(output, (tuple, list)):
+                    output = output[0]
 
-            self.model.zero_grad()
-            one_hot = torch.zeros_like(output)
-            one_hot[0, target_class] = 1.0
-            output.backward(gradient=one_hot, retain_graph=True)
+                self.model.zero_grad()
+                one_hot = torch.zeros_like(output)
+                one_hot[0, target_class] = 1.0
+                output.backward(gradient=one_hot, retain_graph=True)
 
-            if not activations or not gradients:
-                return torch.zeros((224, 224), dtype=torch.float32)
+                if not activations or not gradients:
+                    return torch.zeros((224, 224), dtype=torch.float32)
 
-            act = activations[0]
-            grad = gradients[0]
-            weights = grad.mean(dim=(2, 3), keepdim=True)
-            cam = torch.relu((weights * act).sum(dim=1, keepdim=True))
-            cam = torch.nn.functional.interpolate(
-                cam, size=(224, 224), mode="bilinear", align_corners=False
-            )
-            cam = cam.squeeze().detach().cpu()
-            cam_min, cam_max = float(cam.min()), float(cam.max())
-            if cam_max > cam_min:
-                cam = (cam - cam_min) / (cam_max - cam_min)
-            return cam
+                act = activations[0]
+                grad = gradients[0]
+                weights = grad.mean(dim=(2, 3), keepdim=True)
+                cam = torch.relu((weights * act).sum(dim=1, keepdim=True))
+                cam = F.interpolate(
+                    cam, size=(224, 224), mode="bilinear", align_corners=False
+                )
+                cam = cam.squeeze().detach().cpu()
+                cam_min, cam_max = float(cam.min()), float(cam.max())
+                if cam_max > cam_min:
+                    cam = (cam - cam_min) / (cam_max - cam_min)
+                return cam
         finally:
             h_f.remove()
             h_b.remove()
@@ -213,6 +222,61 @@ class GradCamExplainer:
         heatmap_img = Image.fromarray((heatmap_rgb * 255).astype(np.uint8))
         return Image.blend(pil_img.convert("RGB"), heatmap_img, alpha=alpha)
 
+    def validate_fidelity(
+        self,
+        input_image: Any,
+        target_class: int | None = None,
+    ) -> Any:
+        """Validate Grad-CAM heatmaps against scientific sanity checks.
+
+        Evaluates spatial variance, weight randomization sensitivity
+        (Adebayo et al. 2018), and class discriminativeness.
+        """
+        import torch
+        from PIL import Image
+        from torchvision import transforms
+
+        from bias_aperture.explainability.validation import validate_gradcam_fidelity
+
+        if self.model is None:
+            self.model = self._auto_resolve_model()
+            if self.model is None:
+                raise RuntimeError(
+                    "Cannot validate fidelity: model checkpoint unavailable."
+                )
+
+        if isinstance(input_image, (str, Path)):
+            pil_img = Image.open(input_image).convert("RGB")
+        elif isinstance(input_image, Image.Image):
+            pil_img = input_image
+        elif isinstance(input_image, torch.Tensor):
+            return validate_gradcam_fidelity(
+                model=self.model,
+                input_tensor=input_image,
+                target_class=target_class,
+                target_layer=self.target_layer,
+            )
+        else:
+            raise TypeError(f"Unsupported input image type: {type(input_image)}")
+
+        norm_transform = transforms.Compose(
+            [
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(
+                    mean=[0.485, 0.456, 0.406],
+                    std=[0.229, 0.224, 0.225],
+                ),
+            ]
+        )
+        tensor = norm_transform(pil_img).unsqueeze(0)
+        return validate_gradcam_fidelity(
+            model=self.model,
+            input_tensor=tensor,
+            target_class=target_class,
+            target_layer=self.target_layer,
+        )
+
     def run(
         self,
         records: Sequence[SubjectRecord],
@@ -230,9 +294,11 @@ class GradCamExplainer:
         Returns
         -------
         list[ExplanationResult]
-            Explanation results summarizing generated visual artifacts.
+            Explanation results summarizing generated visual artifacts or
+            unavailable reason if dataset images cannot be retrieved.
         """
         self.generated_paths = []
+        self.saved_file_paths = []
 
         if not records:
             logger.info("GradCamExplainer: no records supplied; skipping.")
@@ -245,8 +311,6 @@ class GradCamExplainer:
             ]
 
         # Auto-resolve the FairFace ResNet-34 checkpoint if no model was supplied.
-        # This must match the model that produced the predictions so that Grad-CAM
-        # fires on the same features the classifier actually learned.
         if self.model is None:
             self.model = self._auto_resolve_model()
             if self.model is None:
@@ -255,10 +319,9 @@ class GradCamExplainer:
                         subgroup="ALL",
                         metric_name="gradcam",
                         details=(
-                            "Grad-CAM visual explanations unavailable: "
-                            "could not load a compatible model checkpoint. "
-                            "Pass --gradcam-model-name <hf-repo-id> or supply "
-                            "a torch.nn.Module via the Python API."
+                            "Grad-CAM results not available because a compatible model "
+                            "checkpoint could not be loaded. Pass --gradcam-model-name "
+                            "<hf-repo-id> or supply a torch.nn.Module via Python API."
                         ),
                     )
                 ]
@@ -275,7 +338,9 @@ class GradCamExplainer:
                 ExplanationResult(
                     subgroup="ALL",
                     metric_name="gradcam",
-                    details=f"Grad-CAM unavailable: {exc}",
+                    details=(
+                        f"Grad-CAM results not available: dependency missing: {exc}"
+                    ),
                 )
             ]
 
@@ -289,8 +354,8 @@ class GradCamExplainer:
                     subgroup="ALL",
                     metric_name="gradcam",
                     details=(
-                        f"Grad-CAM unavailable: model type {type(self.model)} "
-                        "is not a PyTorch nn.Module."
+                        "Grad-CAM results not available: model type "
+                        f"{type(self.model)} is not a PyTorch nn.Module."
                     ),
                 )
             ]
@@ -309,18 +374,23 @@ class GradCamExplainer:
         self.model.eval()
 
         generated_count = 0
-        real_images_count = 0
+        missing_images_count = 0
+
         try:
             for idx, record in enumerate(sampled_records):
                 img_path = self._find_image_path(record.image_id)
-                if img_path is not None and img_path.is_file():
-                    try:
-                        pil_img = Image.open(img_path).convert("RGB")
-                        real_images_count += 1
-                    except Exception:
-                        pil_img = self._generate_synthetic_canvas(record)
-                else:
-                    pil_img = self._generate_synthetic_canvas(record)
+                if img_path is None or not img_path.is_file():
+                    # Dataset image cannot be retrieved on disk — skip it.
+                    # Never generate dummy/synthetic canvases to fabricate heatmaps.
+                    missing_images_count += 1
+                    continue
+
+                try:
+                    pil_img = Image.open(img_path).convert("RGB")
+                except Exception as img_exc:
+                    logger.debug("Failed to read image %s: %s", img_path, img_exc)
+                    missing_images_count += 1
+                    continue
 
                 try:
                     norm_transform = transforms.Compose(
@@ -350,8 +420,6 @@ class GradCamExplainer:
 
                     blend = None
                     if cam_extractor is not None:
-                        # torchcam context manager: runs its own fresh forward pass,
-                        # collects activations/gradients, and auto-removes hooks.
                         try:
                             with cam_extractor:
                                 output = self.model(input_tensor)
@@ -395,8 +463,9 @@ class GradCamExplainer:
                     out_filename = f"gradcam_{idx:04d}_{Path(record.image_id).stem}.png"
                     out_filepath = self.output_dir / out_filename
                     blend.save(out_filepath)
+                    self.saved_file_paths.append(out_filepath)
 
-                    # Encode to Base64 Data URI for lossless, air-gapped HTML embedding
+                    # Base64 Data URI for lossless, air-gapped HTML embedding
                     buf = io.BytesIO()
                     blend.save(buf, format="PNG")
                     encoded_png = base64.b64encode(buf.getvalue()).decode("utf-8")
@@ -412,22 +481,51 @@ class GradCamExplainer:
             if was_training:
                 self.model.train()
 
+        if generated_count == 0:
+            logger.warning(
+                "GradCamExplainer: 0 heatmaps generated because dataset images "
+                "could not be retrieved (%d missing out of %d sampled records).",
+                missing_images_count,
+                len(sampled_records),
+            )
+            return [
+                ExplanationResult(
+                    subgroup="ALL",
+                    metric_name="gradcam",
+                    details=(
+                        "Grad-CAM results not available because dataset image files "
+                        "could not be retrieved from disk. The evaluation records "
+                        "specify image filenames, but the underlying image files were "
+                        "not found at the specified location or standard dataset "
+                        "search roots. To enable visual heatmaps, provide the "
+                        "directory containing original dataset images using "
+                        "--gradcam-image-dir."
+                    ),
+                )
+            ]
+
         logger.info(
-            "GradCamExplainer generated %d heatmaps in %s "
-            "(%d from real images, %d from synthetic fallback)",
+            "GradCamExplainer generated %d heatmaps from retrieved images in %s "
+            "(%d records skipped: missing image file)",
             generated_count,
             self.output_dir,
-            real_images_count,
-            generated_count - real_images_count,
+            missing_images_count,
         )
+
+        details_msg = (
+            f"Generated {generated_count} Grad-CAM heatmaps from verified dataset "
+            f"images in {self.output_dir}."
+        )
+        if missing_images_count > 0:
+            details_msg += (
+                f" ({missing_images_count} sampled records were skipped because image "
+                "files could not be retrieved from disk.)"
+            )
 
         return [
             ExplanationResult(
                 subgroup="ALL",
                 metric_name="gradcam",
-                details=(
-                    f"Generated {generated_count} Grad-CAM heatmaps for "
-                    f"{len(sampled_records)} sampled subjects in {self.output_dir}."
-                ),
+                details=details_msg,
             )
         ]

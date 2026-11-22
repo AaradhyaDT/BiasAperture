@@ -306,3 +306,6 @@ tmp/
 /report/audit_report_custom*.html
 
 report/visual_explainability/
+report/test_*.html
+report/test_*.pdf
+report/missing_images_sample.csv

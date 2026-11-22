@@ -159,8 +159,9 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         default=None,
         help=(
             "Directory containing raw face images for Grad‑CAM heatmap generation "
-            "(e.g. data/raw/fairface/val). If omitted, synthetic diagnostic canvases "
-            "are used so the report always renders a visual explainability section."
+            "(e.g. data/raw/fairface/detected_faces/val). If omitted or images cannot "
+            "be retrieved, the report explicitly notes that Grad‑CAM results are not "
+            "available rather than displaying heatmaps on synthetic or dummy images."
         ),
     )
     parser.add_argument(
