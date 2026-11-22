@@ -185,6 +185,15 @@ def validate_gradcam_fidelity(
     import numpy as np
     import torch
 
+    from bias_aperture.explainability.gradcam import is_cnn_model
+
+    is_cnn, non_cnn_reason = is_cnn_model(model)
+    if not is_cnn:
+        raise ValueError(
+            "Cannot validate Grad-CAM fidelity on non-CNN model "
+            f"({type(model).__name__}): {non_cnn_reason}"
+        )
+
     if input_tensor.ndim == 3:
         input_tensor = input_tensor.unsqueeze(0)
 

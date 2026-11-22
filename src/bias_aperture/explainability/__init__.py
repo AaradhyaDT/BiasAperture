@@ -8,7 +8,7 @@ Currently supports:
 
 from __future__ import annotations
 
-from bias_aperture.explainability.gradcam import GradCamExplainer
+from bias_aperture.explainability.gradcam import GradCamExplainer, is_cnn_model
 from bias_aperture.explainability.shap import (
     ExplanationResult,
     ShapExplainerEngine,
@@ -32,6 +32,7 @@ __all__ = [
     "SurrogateAttributionEngine",
     "classify_ita",
     "compute_ita",
+    "is_cnn_model",
     "render_spatial_svg",
     "validate_gradcam_fidelity",
 ]

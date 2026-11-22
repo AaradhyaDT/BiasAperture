@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from bias_aperture.explainability.gradcam import GradCamExplainer
+from bias_aperture.explainability.gradcam import GradCamExplainer, is_cnn_model
 from bias_aperture.explainability.shap import ExplanationResult
 from bias_aperture.report import HTMLReportGenerator, ReportContext
 from bias_aperture.schema import MetricResult, SubjectRecord
@@ -207,3 +207,148 @@ def test_report_renders_unavailable_notice_when_gradcam_images_missing() -> None
     assert "Visual Explainability (Grad‑CAM)" in html
     assert "Grad-CAM results not available:" in html
     assert "dataset image files could not be retrieved from disk" in html
+
+
+def test_is_cnn_model_classification() -> None:
+    """Verify is_cnn_model correctly identifies CNNs vs Transformers and MLPs."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    # 1. Simple CNN
+    class MyCNN(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.conv = nn.Conv2d(3, 16, 3)
+            self.fc = nn.Linear(16, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.fc(self.conv(x).mean([-2, -1]))
+
+    is_cnn, _ = is_cnn_model(MyCNN())
+    assert is_cnn is True
+
+    # 2. Simple MLP (no Conv2d)
+    class MyMLP(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(10, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.fc(x)
+
+    is_cnn, reason = is_cnn_model(MyMLP())
+    assert is_cnn is False
+    assert "does not contain any 2d convolutional layers" in reason.lower()
+
+    # 3. Vision Transformer mock (model_type = "vit")
+    class MockConfig:
+        model_type = "vit"
+
+    class MockViT(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.config = MockConfig()
+            self.proj = nn.Conv2d(3, 768, 16, 16)
+            self.fc = nn.Linear(768, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.fc(x.mean())
+
+    is_cnn, reason = is_cnn_model(MockViT())
+    assert is_cnn is False
+    assert "vision transformer" in reason.lower()
+
+    # 4. Non-torch object
+    is_cnn, reason = is_cnn_model("not-a-module")
+    assert is_cnn is False
+    assert "not a pytorch nn.module" in reason.lower()
+
+
+def test_gradcam_fallback_for_non_cnn_model() -> None:
+    """Verify that GradCamExplainer rejects non-CNN models with explicit reason."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class TabularMLP(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc1 = nn.Linear(10, 20)
+            self.fc2 = nn.Linear(20, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.fc2(self.fc1(x))
+
+    model = TabularMLP()
+    explainer = GradCamExplainer(model=model)
+    record = SubjectRecord(
+        image_id="dummy_01.jpg",
+        race="White",
+        gender="Male",
+        age="20-29",
+        true_label="Male",
+        predicted_label="Male",
+    )
+    results = explainer.run([record])
+    assert len(results) == 1
+    d_lower = results[0].details.lower()
+    assert "not a convolutional neural network (cnn)" in d_lower
+    assert explainer.generated_paths == []
+    assert explainer.saved_file_paths == []
+
+
+def test_gradcam_csv_audit_without_image_dir() -> None:
+    """Verify CSV audits without --gradcam-image-dir explain why Grad-CAM is absent."""
+    explainer = GradCamExplainer(model=None, image_dir=None)
+    record = SubjectRecord(
+        image_id="fairface_val_0001.jpg",
+        race="Asian",
+        gender="Female",
+        age="20-29",
+        true_label="Female",
+        predicted_label="Female",
+    )
+    results = explainer.run([record])
+    assert len(results) == 1
+    d_lower = results[0].details.lower()
+    assert "not available for this csv predictions audit" in d_lower
+    assert "--gradcam-image-dir" in d_lower
+    assert explainer.generated_paths == []
+
+
+def test_gradcam_with_invalid_image_dir(tmp_path: Path) -> None:
+    """Verify audits with a directory where files are missing name that directory."""
+    empty_dir = tmp_path / "empty_dataset"
+    empty_dir.mkdir()
+    explainer = GradCamExplainer(model=None, image_dir=empty_dir)
+    record = SubjectRecord(
+        image_id="missing_file.jpg",
+        race="Latino",
+        gender="Male",
+        age="30-39",
+        true_label="Male",
+        predicted_label="Male",
+    )
+    results = explainer.run([record])
+    assert len(results) == 1
+    d_lower = results[0].details.lower()
+    assert "could not be retrieved from the specified directory" in d_lower
+    assert explainer.generated_paths == []
+
+
+def test_gradcam_validate_fidelity_rejects_non_cnn() -> None:
+    """Verify validate_fidelity raises ValueError when invoked on a non-CNN model."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class NonCNN(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.linear = nn.Linear(10, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.linear(x)
+
+    explainer = GradCamExplainer(model=NonCNN())
+    dummy_tensor = torch.randn(1, 3, 224, 224)
+    with pytest.raises(ValueError, match="non-CNN model"):
+        explainer.validate_fidelity(dummy_tensor)

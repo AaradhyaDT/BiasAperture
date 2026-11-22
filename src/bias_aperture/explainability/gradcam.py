@@ -19,6 +19,116 @@ from bias_aperture.schema import SubjectRecord
 logger = logging.getLogger(__name__)
 
 
+def is_cnn_model(model: Any) -> tuple[bool, str]:
+    """Determine whether a model possesses a convolutional backbone for Grad-CAM.
+
+    Standard Grad-CAM (Selvaraju et al., ICCV 2017) computes gradients with respect
+    to 2D spatial feature maps of convolutional layers (torch.nn.Conv2d). Models
+    lacking convolutional layers (such as MLPs or tabular classifiers) or Vision
+    Transformers (ViT, Swin, SigLIP, DeiT) where feature representations consist of
+    1D sequence tokens produced by self-attention and MLP blocks are not compatible
+    with standard Grad-CAM.
+
+    Parameters
+    ----------
+    model : Any
+        Model object to evaluate.
+
+    Returns
+    -------
+    tuple[bool, str]
+        (is_cnn, diagnostic_message)
+    """
+    try:
+        import torch.nn as nn
+    except ImportError:
+        return False, "PyTorch is not installed in the environment."
+
+    if not isinstance(model, nn.Module):
+        return (
+            False,
+            f"Model type '{type(model).__name__}' is not a PyTorch nn.Module.",
+        )
+
+    # 1. Check HuggingFace configuration model_type if present
+    if hasattr(model, "config") and hasattr(model.config, "model_type"):
+        model_type = str(model.config.model_type).lower()
+        non_cnn_hf_types = {
+            "vit",
+            "deit",
+            "swin",
+            "swinv2",
+            "beit",
+            "clip_vision_model",
+            "siglip_vision_model",
+            "siglip",
+            "dpt",
+            "glpn",
+            "bert",
+            "roberta",
+            "gpt2",
+            "t5",
+        }
+        if model_type in non_cnn_hf_types:
+            return (
+                False,
+                f"Model architecture '{model.config.model_type}' is a Vision "
+                "Transformer / attention-based network, not a Convolutional Neural "
+                "Network (CNN). Standard Grad-CAM requires 2D convolutional "
+                "feature maps (torch.nn.Conv2d) to compute spatial activations.",
+            )
+
+    # 2. Check class / type name for Transformer indicators
+    cls_name = type(model).__name__.lower()
+    non_cnn_name_substrings = [
+        "vit",
+        "visiontransformer",
+        "swin",
+        "transformer",
+        "siglip",
+        "deit",
+        "beit",
+    ]
+    if any(sub in cls_name for sub in non_cnn_name_substrings):
+        return (
+            False,
+            f"Model class '{type(model).__name__}' is a Vision Transformer or "
+            "attention architecture. Standard Grad-CAM requires 2D convolutional "
+            "feature maps (torch.nn.Conv2d) to compute spatial activations.",
+        )
+
+    # 3. Check for 2D convolutional layers (Conv2d)
+    conv2d_layers = [
+        name for name, mod in model.named_modules() if isinstance(mod, nn.Conv2d)
+    ]
+    if not conv2d_layers:
+        return (
+            False,
+            f"Model '{type(model).__name__}' does not contain any 2D convolutional "
+            "layers (torch.nn.Conv2d). Grad-CAM is strictly designed for "
+            "convolutional neural networks.",
+        )
+
+    # 4. Handle Vision Transformers that use a single Conv2d only as patch tokenizer
+    if len(conv2d_layers) == 1 and any(
+        "patch" in name or "proj" in name or "embed" in name for name in conv2d_layers
+    ):
+        has_attention = any(
+            "attention" in name.lower() or "encoder.layer" in name.lower()
+            for name, _ in model.named_modules()
+        )
+        if has_attention:
+            return (
+                False,
+                f"Model '{type(model).__name__}' is a Vision Transformer utilizing "
+                "a single patch projection layer for tokenization rather than a "
+                "convolutional feature hierarchy. Standard Grad-CAM requires deep "
+                "2D convolutional feature maps.",
+            )
+
+    return True, "Model has convolutional layers compatible with Grad-CAM."
+
+
 class GradCamExplainer:
     """Computes and renders Grad-CAM visual heatmaps for sampled predictions."""
 
@@ -45,38 +155,23 @@ class GradCamExplainer:
         self.saved_file_paths: list[Path] = []
 
     def _find_image_path(self, image_id: str) -> Path | None:
-        """Locate image file on disk checking multiple standard search roots."""
+        """Locate image file on disk checking image directory or existing paths."""
         candidate = Path(image_id)
         if candidate.is_file():
             return candidate
 
-        search_roots: list[Path] = []
-        if self.image_dir is not None:
-            search_roots.extend(
-                [
-                    self.image_dir,
-                    self.image_dir / "val",
-                    self.image_dir / "train",
-                    self.image_dir / "detected_faces" / "val",
-                    self.image_dir / "detected_faces" / "train",
-                ]
-            )
-        search_roots.extend(
-            [
-                Path("data/raw/fairface/detected_faces/val"),
-                Path("data/raw/fairface/detected_faces/train"),
-                Path("data/raw/fairface/detected_faces"),
-                Path("data/raw/fairface/val"),
-                Path("data/raw/fairface"),
-                Path("data/fairface-img-margin025-trainval/val"),
-                Path("data/fairface-img-margin025-trainval"),
-                Path("data/val"),
-                Path("data/images"),
-                Path("data"),
-                Path("."),
-                Path("datasets"),
-            ]
-        )
+        # If no image directory was specified, do not search project folders.
+        # CSV prediction audits must explicitly specify --gradcam-image-dir.
+        if self.image_dir is None:
+            return None
+
+        search_roots: list[Path] = [
+            self.image_dir,
+            self.image_dir / "val",
+            self.image_dir / "train",
+            self.image_dir / "detected_faces" / "val",
+            self.image_dir / "detected_faces" / "train",
+        ]
         bare_name = Path(image_id).name
         for root in search_roots:
             p = root / image_id
@@ -245,6 +340,13 @@ class GradCamExplainer:
                     "Cannot validate fidelity: model checkpoint unavailable."
                 )
 
+        is_cnn, non_cnn_reason = is_cnn_model(self.model)
+        if not is_cnn:
+            raise ValueError(
+                "Cannot validate Grad-CAM fidelity on non-CNN model "
+                f"({type(self.model).__name__}): {non_cnn_reason}"
+            )
+
         if isinstance(input_image, (str, Path)):
             pil_img = Image.open(input_image).convert("RGB")
         elif isinstance(input_image, Image.Image):
@@ -328,7 +430,6 @@ class GradCamExplainer:
 
         try:
             import torch
-            import torch.nn as nn
             from PIL import Image
             from torchvision import transforms
             from torchvision.transforms.functional import to_pil_image
@@ -344,18 +445,25 @@ class GradCamExplainer:
                 )
             ]
 
-        if not isinstance(self.model, nn.Module):
-            logger.warning(
-                "GradCamExplainer: model is not a torch.nn.Module (%s); skipping.",
-                type(self.model),
+        # Validate that the model is a CNN (Grad-CAM requires CNN backbones)
+        is_cnn, non_cnn_reason = is_cnn_model(self.model)
+        if not is_cnn:
+            logger.warning("GradCamExplainer: model is not a CNN: %s", non_cnn_reason)
+            model_type_name = (
+                getattr(getattr(self.model, "config", None), "model_type", None)
+                or type(self.model).__name__
             )
             return [
                 ExplanationResult(
                     subgroup="ALL",
                     metric_name="gradcam",
                     details=(
-                        "Grad-CAM results not available: model type "
-                        f"{type(self.model)} is not a PyTorch nn.Module."
+                        "Grad-CAM results not available because the evaluated "
+                        f"model ({model_type_name}) is not a Convolutional "
+                        f"Neural Network (CNN). {non_cnn_reason} "
+                        "Standard Grad-CAM requires 2D convolutional feature "
+                        "maps (torch.nn.Conv2d) to compute spatial gradient-weighted "
+                        "activations."
                     ),
                 )
             ]
@@ -488,19 +596,30 @@ class GradCamExplainer:
                 missing_images_count,
                 len(sampled_records),
             )
+            if self.image_dir is None:
+                unavailable_msg = (
+                    "Grad-CAM visual explainability is not available for this "
+                    "CSV predictions audit: the input is a tabular predictions "
+                    "file and no image directory was specified (--gradcam-image-dir). "
+                    "Grad-CAM requires raw image pixel inputs to compute "
+                    "gradient-weighted convolutional activation maps. "
+                    "To enable visual heatmaps, specify the image directory "
+                    "via --gradcam-image-dir."
+                )
+            else:
+                unavailable_msg = (
+                    "Grad-CAM results not available because dataset image files "
+                    "could not be retrieved from the specified directory "
+                    f"'{self.image_dir}'. The evaluated records specify image "
+                    "identifiers, but the corresponding files do not exist at that "
+                    "location. Verify that --gradcam-image-dir points to the actual "
+                    "folder containing the image files."
+                )
             return [
                 ExplanationResult(
                     subgroup="ALL",
                     metric_name="gradcam",
-                    details=(
-                        "Grad-CAM results not available because dataset image files "
-                        "could not be retrieved from disk. The evaluation records "
-                        "specify image filenames, but the underlying image files were "
-                        "not found at the specified location or standard dataset "
-                        "search roots. To enable visual heatmaps, provide the "
-                        "directory containing original dataset images using "
-                        "--gradcam-image-dir."
-                    ),
+                    details=unavailable_msg,
                 )
             ]
 
