@@ -11,6 +11,7 @@ Verifies:
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import threading
@@ -915,3 +916,44 @@ def test_phase2_custom_column_mapping_and_cli_parity() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_minimal_default_ui_and_gradcam_hook() -> None:
+    """Verify progressive disclosure decluttering and Grad-CAM hook (#132)."""
+    html = build_standalone_studio_html()
+
+    # Bulky orientation guide strip is removed from default view
+    assert 'class="guide-strip"' not in html
+
+    # Sidebar technical controls and explainability studio collapse via <details>
+    assert '<details class="tech-drawer" id="sidebar-tech-options">' in html
+    assert '<details class="tech-details" id="technical-details-drawer">' in html
+    sidebar_idx = html.index('id="sidebar-tech-options"')
+    for elem_id in ("param-backend", "param-resamples", "cli-command-box"):
+        assert sidebar_idx < html.index(f'id="{elem_id}"')
+
+    # Cohort table does not auto-open the 2x2 drilldown on initial load
+    assert "showDrilldown(cohorts[0])" not in html
+    assert 'id="drilldown-close-btn"' in html
+
+    # Conditional Grad-CAM tab exists, hidden by default when no heatmaps exist
+    assert 'id="tab-btn-gradcam" style="display:none;"' in html
+    assert 'id="gradcam-gallery"' in html
+    assert "renderGradCamGallery()" in html
+
+    # Serializer emits visual_explainability and forwards attached items
+    empty_ctx = ReportContext(metrics=[])
+    assert serialize_report_context_for_ui(empty_ctx)["visual_explainability"] == []
+
+    @dataclasses.dataclass(frozen=True)
+    class _GradCamReportContext(ReportContext):
+        visual_explainability: tuple[dict[str, str], ...] = ()
+
+    sample_item = {"subgroup": "White", "data_uri": "data:image/png;base64,AAAA"}
+    gradcam_ctx = _GradCamReportContext(
+        metrics=[],
+        visual_explainability=(sample_item,),
+    )
+    assert serialize_report_context_for_ui(gradcam_ctx)["visual_explainability"] == [
+        sample_item
+    ]
