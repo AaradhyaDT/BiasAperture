@@ -12,6 +12,7 @@ Verifies:
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import urllib.error
@@ -20,6 +21,10 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+
+# Prevent local ephemeral test servers from being routed through external proxies
+os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+os.environ["no_proxy"] = "127.0.0.1,localhost"
 
 import pytest
 
@@ -145,6 +150,80 @@ def test_serializer_n30_suppression_guard() -> None:
     assert c["positive_rate"] is None
     assert c["tpr"] is None
     assert c["fpr"] is None
+
+
+def test_serializer_visual_explainability_contract() -> None:
+    """Verify visual_explainability serialization and diagnostic reason."""
+    # 1. With visual explainability paths present
+    context_with_visuals = ReportContext(
+        metrics=[],
+        model_name="ResNet-34",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+        visual_explainability_paths=[
+            "data:image/png;base64,sample1",
+            "data:image/png;base64,sample2",
+        ],
+    )
+    serialized_with_visuals = serialize_report_context_for_ui(
+        context_with_visuals,
+        cli_args={
+            "explainability": "gradcam",
+            "gradcam_image_dir": "data/detected_faces/val",
+            "gradcam_sample_size": 4,
+        },
+    )
+    vex = serialized_with_visuals["visual_explainability"]
+    assert vex["has_visuals"] is True
+    assert len(vex["paths"]) == 2
+    assert vex["unavailable_reason"] is None
+    assert "--explainability gradcam" in serialized_with_visuals["cli_command"]
+    assert (
+        "--gradcam-image-dir data/detected_faces/val"
+        in serialized_with_visuals["cli_command"]
+    )
+    assert "--gradcam-sample-size 4" in serialized_with_visuals["cli_command"]
+
+    # 2. With unavailable reason from ExplanationResult
+    gradcam_unavailable = ExplanationResult(
+        subgroup="Overall",
+        metric_name="gradcam",
+        details=(
+            "Grad-CAM visualization requires --gradcam-image-dir "
+            "pointing to image files."
+        ),
+    )
+    context_unavailable = ReportContext(
+        metrics=[],
+        model_name="Custom CSV",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+        explanations=[gradcam_unavailable],
+    )
+    serialized_unavailable = serialize_report_context_for_ui(context_unavailable)
+    vex_un = serialized_unavailable["visual_explainability"]
+    assert vex_un["has_visuals"] is False
+    assert vex_un["paths"] == []
+    assert "Grad-CAM visualization requires" in vex_un["unavailable_reason"]
+
+    # 3. Default when not enabled
+    context_empty = ReportContext(
+        metrics=[],
+        model_name="Test",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+    )
+    serialized_empty = serialize_report_context_for_ui(context_empty)
+    vex_empty = serialized_empty["visual_explainability"]
+    assert vex_empty["has_visuals"] is False
+    assert vex_empty["paths"] == []
+    assert vex_empty["unavailable_reason"] is None
 
 
 def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:

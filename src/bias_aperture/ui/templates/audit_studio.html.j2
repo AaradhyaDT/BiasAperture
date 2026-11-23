@@ -1690,6 +1690,25 @@
 
                 </div>
 
+                <div class="form-group">
+
+                    <label class="form-label" for="param-explainability">Explainability Method</label>
+
+                    <select class="form-control" id="param-explainability">
+                        <option value="surrogate" selected>Additive Logistic Surrogate (SHAP)</option>
+                        <option value="gradcam">Grad-CAM Visual Heatmaps (CNN only)</option>
+                    </select>
+
+                </div>
+
+                <div class="form-group" id="gradcam-dir-group" style="display: none;">
+
+                    <label class="form-label" for="param-image-dir">Image Directory (--gradcam-image-dir)</label>
+
+                    <input type="text" class="form-control" id="param-image-dir" placeholder="e.g. data/raw/fairface/detected_faces/val">
+
+                </div>
+
                 <details style="margin: 6px 0 8px 0; font-size: 0.78rem;">
                     <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
@@ -2047,6 +2066,8 @@
 
                     <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
+                    <button class="tab-btn" data-tab="tab-gradcam">Visual Explainability (Grad‑CAM)</button>
+
                 </div>
 
 
@@ -2077,6 +2098,10 @@
 
                 <div class="tab-content" id="tab-ita">
                     <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
+                </div>
+
+                <div class="tab-content" id="tab-gradcam">
+                    <div class="worked-box" id="gradcam-content"></div>
                 </div>
 
             </section>
@@ -2289,6 +2314,15 @@
 
             });
 
+            // Explainability toggle for Grad-CAM image directory input
+            const paramExplainability = document.getElementById("param-explainability");
+            const gradcamDirGroup = document.getElementById("gradcam-dir-group");
+            if (paramExplainability && gradcamDirGroup) {
+                paramExplainability.addEventListener("change", () => {
+                    gradcamDirGroup.style.display = paramExplainability.value === "gradcam" ? "block" : "none";
+                });
+            }
+
 
 
             function selectModelPreset(presetKey) {
@@ -2481,6 +2515,8 @@
                 renderSurrogate();
 
                 renderSkinToneEvidence();
+
+                renderGradCamVisuals();
 
             }
 
@@ -3202,6 +3238,51 @@
                 });
             }
 
+            function renderGradCamVisuals() {
+                const container = document.getElementById("gradcam-content");
+                if (!container) return;
+                const vex = currentModelData.visual_explainability;
+                if (vex && vex.has_visuals && vex.paths && vex.paths.length > 0) {
+                    container.innerHTML = `
+                        <div class="scope-notice" style="margin-bottom: 12px;">
+                            <strong>Grad-CAM Visual Heatmaps:</strong> Gradient-weighted class activation maps computed on convolutional feature maps, illustrating the facial regions that most strongly influenced model decisions across demographic cohorts.
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-top: 12px;">
+                            ${vex.paths.map((uri, idx) => `
+                                <figure style="margin: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface);">
+                                    <img src="${uri}" alt="Grad-CAM Sample ${idx + 1}" style="width: 100%; height: auto; display: block;">
+                                    <figcaption style="padding: 6px 10px; font-size: 0.75rem; font-family: ui-monospace, monospace; color: var(--text-muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between;">
+                                        <span>Sample #${idx + 1}</span>
+                                        <span class="badge badge-pass" style="padding: 1px 6px;">Grad-CAM</span>
+                                    </figcaption>
+                                </figure>
+                            `).join("")}
+                        </div>
+                    `;
+                } else if (vex && vex.unavailable_reason) {
+                    container.innerHTML = `
+                        <div class="scope-notice" style="border-left: 4px solid var(--accent-amber); background: var(--surface-subtle); padding: 12px 16px; margin-bottom: 12px;">
+                            <strong style="color: var(--accent-amber); display: block; margin-bottom: 4px;">Grad-CAM Results Not Available:</strong>
+                            <p style="margin: 0; font-size: 0.85rem; line-height: 1.5;">${vex.unavailable_reason}</p>
+                        </div>
+                    `;
+                } else if (currentModelKey === "vitb16_gc1" || currentModelKey === "vitb16_gc2" || currentModelKey === "siglip") {
+                    container.innerHTML = `
+                        <div class="scope-notice" style="border-left: 4px solid var(--accent-amber); background: var(--surface-subtle); padding: 12px 16px; margin-bottom: 12px;">
+                            <strong style="color: var(--accent-amber); display: block; margin-bottom: 4px;">Grad-CAM Not Applicable (Non-CNN Architecture):</strong>
+                            <p style="margin: 0; font-size: 0.85rem; line-height: 1.5;">Evaluated model is a Vision Transformer (ViT / Self-Attention architecture) rather than a Convolutional Neural Network (CNN). Standard Grad-CAM mathematically requires 2D convolutional feature maps (<code>torch.nn.Conv2d</code>) to compute spatial gradient-weighted activations.</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="scope-notice" style="border-left: 4px solid var(--border); background: var(--surface-subtle); padding: 12px 16px; margin-bottom: 12px;">
+                            <strong style="display: block; margin-bottom: 4px;">Grad-CAM Not Enabled For This Run:</strong>
+                            <p style="margin: 0; font-size: 0.85rem; line-height: 1.5;">To generate spatial convolutional heatmaps for CNN models, select <strong>Grad-CAM Visual Heatmaps</strong> under Audit Settings, supply the image directory (<code>--gradcam-image-dir</code>), and run the audit.</p>
+                        </div>
+                    `;
+                }
+            }
+
             // Export HTML
 
             exportHtmlBtn.addEventListener("click", () => {
@@ -3575,9 +3656,13 @@
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
                     model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
-                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
+                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface",
+                    explainability: document.getElementById("param-explainability")?.value || "surrogate",
+                    gradcam_sample_size: 4
 
                 };
+                const imgDirVal = (document.getElementById("param-image-dir")?.value || "").trim();
+                if (imgDirVal) payload.gradcam_image_dir = imgDirVal;
                 if (customParamsM) payload.params_m = parseFloat(customParamsM);
                 [
                     ["true_label_col", "col-true-label"],

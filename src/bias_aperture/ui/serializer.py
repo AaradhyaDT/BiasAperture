@@ -92,6 +92,10 @@ def _build_cli_reproduction_command(
     race_col: str | None = None,
     gender_col: str | None = None,
     age_col: str | None = None,
+    explainability: str = "surrogate",
+    gradcam_image_dir: str | Path | None = None,
+    gradcam_model_name: str | None = None,
+    gradcam_sample_size: int | None = None,
 ) -> str:
     """Generate exact, runnable CLI command corresponding to UI parameters."""
 
@@ -124,8 +128,16 @@ def _build_cli_reproduction_command(
     if model_name:
         parts.append(f'--model-name "{model_name}"')
 
-    if not explain:
+    if not explain and explainability != "gradcam":
         parts.append("--no-explain")
+    elif explainability == "gradcam":
+        parts.append("--explainability gradcam")
+        if gradcam_image_dir:
+            parts.append(f"--gradcam-image-dir {gradcam_image_dir}")
+        if gradcam_model_name:
+            parts.append(f'--gradcam-model-name "{gradcam_model_name}"')
+        if gradcam_sample_size and gradcam_sample_size != 100:
+            parts.append(f"--gradcam-sample-size {gradcam_sample_size}")
 
     parts.append(f"-o {output_report}")
 
@@ -339,13 +351,38 @@ def serialize_report_context_for_ui(
         bca_resamples=args.get("bca_resamples", 1000),
         model_name=context.model_name,
         dataset=args.get("dataset", "fairface"),
-        explain=bool(context.explanations or context.attributions),
+        explain=args.get(
+            "explain",
+            bool(
+                context.explanations
+                or context.attributions
+                or context.visual_explainability_paths
+            ),
+        ),
         output_report=args.get("output_report", "bias_aperture_report.html"),
         true_label_col=args.get("true_label_col"),
         predicted_label_col=args.get("predicted_label_col"),
         race_col=args.get("race_col"),
         gender_col=args.get("gender_col"),
         age_col=args.get("age_col"),
+        explainability=args.get("explainability", "surrogate"),
+        gradcam_image_dir=args.get("gradcam_image_dir"),
+        gradcam_model_name=args.get("gradcam_model_name"),
+        gradcam_sample_size=args.get("gradcam_sample_size"),
+    )
+
+    gradcam_exp = next(
+        (
+            e
+            for e in (context.explanations or context.attributions or [])
+            if getattr(e, "metric_name", "") == "gradcam"
+        ),
+        None,
+    )
+    gradcam_unavailable_reason = (
+        gradcam_exp.details
+        if gradcam_exp and not context.visual_explainability_paths
+        else None
     )
 
     # Clean global_explanation for JSON serialization
@@ -444,6 +481,11 @@ def serialize_report_context_for_ui(
             if explanation.ita_value is not None
         ],
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
+        "visual_explainability": {
+            "paths": list(context.visual_explainability_paths or []),
+            "unavailable_reason": gradcam_unavailable_reason,
+            "has_visuals": bool(context.visual_explainability_paths),
+        },
         "cli_command": cli_command,
     }
 

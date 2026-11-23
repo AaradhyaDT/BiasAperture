@@ -406,6 +406,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         model_name = payload.get("model_name", "Custom Audited Model")
 
         explain = bool(payload.get("explain", True))
+        explainability = str(payload.get("explainability", "surrogate"))
+        gradcam_image_dir = payload.get("gradcam_image_dir")
+        gradcam_model_name = payload.get("gradcam_model_name")
+        gradcam_sample_size = int(payload.get("gradcam_sample_size", 4))
 
         temp_file: Path | None = None
 
@@ -503,6 +507,12 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 }.get(dataset, dataset),
                 model_name=model_name,
                 explain=explain,
+                explainability=explainability,
+                gradcam_image_dir=(
+                    Path(gradcam_image_dir) if gradcam_image_dir else None
+                ),
+                gradcam_model_name=gradcam_model_name,
+                gradcam_sample_size=gradcam_sample_size,
                 output_report=persistent_report_path,
             )
 
@@ -558,6 +568,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     "race_col": race_col,
                     "gender_col": gender_col,
                     "age_col": age_col,
+                    "explainability": explainability,
+                    "gradcam_image_dir": gradcam_image_dir,
+                    "gradcam_model_name": gradcam_model_name,
+                    "gradcam_sample_size": gradcam_sample_size,
                 },
             )
             serialized["audit_summary"] = {

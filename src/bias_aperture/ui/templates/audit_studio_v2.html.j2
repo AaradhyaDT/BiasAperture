@@ -659,6 +659,20 @@ tr.d.open .dd{display:grid;animation:in .2s ease}
             <label>Bootstrap resamples (BCa)
               <input type="number" id="param-resamples" value="1000" min="500" step="500">
             </label>
+            <label>Explainability method
+              <select id="param-explainability">
+                <option value="surrogate" selected>Additive Logistic Surrogate (SHAP)</option>
+                <option value="gradcam">Grad-CAM Visual Heatmaps (CNN only)</option>
+              </select>
+            </label>
+            <div id="gradcam-settings-group" style="display:none;flex-direction:column;gap:8px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px">
+              <label style="font-size:.78rem">Image Directory (--gradcam-image-dir)
+                <input type="text" id="param-image-dir" placeholder="e.g. data/raw/fairface/detected_faces/val" style="width:100%;margin-top:4px">
+              </label>
+              <label style="font-size:.78rem">Sample Size
+                <input type="number" id="param-sample-size" value="4" min="1" max="50" style="width:100%;margin-top:4px">
+              </label>
+            </div>
           </div>
           <button class="cta run" id="run-audit-btn">Run Audit Pipeline</button>
         </div>
@@ -769,6 +783,7 @@ tr.d.open .dd{display:grid;animation:in .2s ease}
           <button class="tab-btn active" data-tab="tab-worked">Worked Arithmetic Walkthrough</button>
           <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
           <button class="tab-btn" data-tab="tab-ita">ITA Skin-Tone Colorimetry & Heatmap</button>
+          <button class="tab-btn" data-tab="tab-gradcam">Visual Explainability (Grad‑CAM)</button>
         </div>
 
         <!-- Tab 1: Worked Arithmetic -->
@@ -817,6 +832,11 @@ tr.d.open .dd{display:grid;animation:in .2s ease}
               <div class="ita-swatches" id="ita-swatches"></div>
             </div>
           </div>
+        </div>
+
+        <!-- Tab 4: Visual Explainability (Grad-CAM) -->
+        <div class="tab-pane" id="tab-gradcam">
+          <div class="wb" id="gradcam-content"></div>
         </div>
       </section>
 
@@ -1088,7 +1108,8 @@ function transformPresetFromBackend(id, preset) {
       acc: accCard ? accCard.value : 0.95
     },
     cohorts: cohorts,
-    surrogate: preset.surrogate_attributions || []
+    surrogate: preset.surrogate_attributions || [],
+    visual_explainability: preset.visual_explainability || null
   };
 }
 
@@ -1115,9 +1136,16 @@ function updateCliCommand() {
   const axis = $("param-axis").value;
   const backend = $("param-backend").value;
   const resamples = $("param-resamples").value;
+  const expMethod = $("param-explainability") ? $("param-explainability").value : "surrogate";
+  const imgDir = $("param-image-dir") ? $("param-image-dir").value.trim() : "";
   const filename = uploadedFile ? uploadedFile.name : (MODELS[currentModelKey]?.id ? `data/processed/fairface_predictions_${currentModelKey}.csv` : "predictions.csv");
-  $("cli-box").textContent = `bias-aperture audit -i ${filename} -a ${axis} --backend ${backend} --bca-resamples ${resamples}`;
-  $("settings-summary").textContent = `${axis.toUpperCase()}, ${backend.toUpperCase()}, ${N(resamples)} resamples`;
+  let cmd = `bias-aperture audit -i ${filename} -a ${axis} --backend ${backend} --bca-resamples ${resamples}`;
+  if (expMethod === "gradcam") {
+    cmd += ` --explainability gradcam`;
+    if (imgDir) cmd += ` --gradcam-image-dir ${imgDir}`;
+  }
+  $("cli-box").textContent = cmd;
+  $("settings-summary").textContent = `${axis.toUpperCase()}, ${backend.toUpperCase()}, ${expMethod === "gradcam" ? "Grad-CAM" : "SHAP"}`;
 }
 
 /* ── Core Audit Calculations and View Builder ── */
@@ -1499,6 +1527,50 @@ function renderExplainability(mod, cohort) {
       ${surrogateHtml}
     </div>
   `;
+
+  // Tab 4: Grad-CAM Visual Heatmaps & Diagnostic Explanations
+  const vex = mod.visual_explainability;
+  if (vex && vex.has_visuals && vex.paths && vex.paths.length > 0) {
+    $("gradcam-content").innerHTML = `
+      <h3 style="font-weight:700;font-size:1.05rem;margin-bottom:8px">Visual Explainability: Gradient-Weighted Class Activation Maps (Grad‑CAM)</h3>
+      <p>Grad‑CAM heatmaps for a sampled subset of subject records, illustrating the spatial facial regions that most strongly influenced model predictions across demographic cohorts.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:16px;margin-top:16px">
+        ${vex.paths.map((uri, idx) => `
+          <figure style="margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)">
+            <img src="${uri}" alt="Grad-CAM Sample ${idx + 1}" style="width:100%;height:auto;display:block">
+            <figcaption style="padding:6px 10px;font-size:0.75rem;font-family:var(--mono);color:var(--mute);border-top:1px solid var(--line);display:flex;justify-content:space-between">
+              <span>Sample #${idx + 1}</span>
+              <span class="st ok" style="padding:1px 6px">Grad-CAM</span>
+            </figcaption>
+          </figure>
+        `).join("")}
+      </div>
+    `;
+  } else if (vex && vex.unavailable_reason) {
+    $("gradcam-content").innerHTML = `
+      <h3 style="font-weight:700;font-size:1.05rem;margin-bottom:8px">Visual Explainability (Grad‑CAM)</h3>
+      <div style="border-left:4px solid var(--warn, #d97706);background:var(--warn-bg, #fffbeb);padding:1rem 1.25rem;border-radius:6px;margin-top:12px;color:var(--ink)">
+        <strong style="color:var(--warn, #b45309);display:block;margin-bottom:6px;font-size:0.95rem">Grad-CAM Results Not Available:</strong>
+        <p style="margin:0;font-size:0.88rem;line-height:1.55">${vex.unavailable_reason}</p>
+      </div>
+    `;
+  } else if (mod.id === "vitb16_gc1" || mod.id === "vitb16_gc2" || mod.id === "siglip") {
+    $("gradcam-content").innerHTML = `
+      <h3 style="font-weight:700;font-size:1.05rem;margin-bottom:8px">Visual Explainability (Grad‑CAM)</h3>
+      <div style="border-left:4px solid var(--warn, #d97706);background:var(--warn-bg, #fffbeb);padding:1rem 1.25rem;border-radius:6px;margin-top:12px;color:var(--ink)">
+        <strong style="color:var(--warn, #b45309);display:block;margin-bottom:6px;font-size:0.95rem">Grad-CAM Not Applicable (Non-CNN Architecture):</strong>
+        <p style="margin:0;font-size:0.88rem;line-height:1.55">Evaluated model <strong>${mod.name}</strong> is a Vision Transformer (ViT / Self-Attention architecture) rather than a Convolutional Neural Network (CNN). Standard Grad-CAM mathematically requires 2D convolutional feature maps (<code>torch.nn.Conv2d</code>) to compute spatial gradient-weighted activations.</p>
+      </div>
+    `;
+  } else {
+    $("gradcam-content").innerHTML = `
+      <h3 style="font-weight:700;font-size:1.05rem;margin-bottom:8px">Visual Explainability (Grad‑CAM)</h3>
+      <div style="border-left:4px solid var(--mute, #9ca3af);background:var(--panel, #f9fafb);padding:1rem 1.25rem;border-radius:6px;margin-top:12px;color:var(--ink)">
+        <strong style="display:block;margin-bottom:6px;font-size:0.95rem">Grad-CAM Not Enabled For This Run:</strong>
+        <p style="margin:0;font-size:0.88rem;line-height:1.55">To generate spatial convolutional heatmaps for CNN models, select <strong>Grad-CAM Visual Heatmaps</strong> under Audit Settings, supply the image directory (<code>--gradcam-image-dir</code>), and run the audit.</p>
+      </div>
+    `;
+  }
 }
 
 /* ── Interactive ITA Skin-Tone Calculator ── */
@@ -1717,10 +1789,27 @@ function handleFile(file) {
 }
 
 /* ── Live Audit Execution (Backend or Client-side) ── */
+if ($("param-explainability")) {
+  $("param-explainability").onchange = () => {
+    const isGradcam = $("param-explainability").value === "gradcam";
+    $("gradcam-settings-group").style.display = isGradcam ? "flex" : "none";
+    updateCliCommand();
+  };
+}
+if ($("param-image-dir")) {
+  $("param-image-dir").oninput = updateCliCommand;
+}
+if ($("param-axis")) $("param-axis").onchange = updateCliCommand;
+if ($("param-backend")) $("param-backend").onchange = updateCliCommand;
+if ($("param-resamples")) $("param-resamples").oninput = updateCliCommand;
+
 $("run-audit-btn").onclick = async () => {
   const axis = $("param-axis").value;
   const backend = $("param-backend").value;
   const resamples = parseInt($("param-resamples").value) || 1000;
+  const expMethod = $("param-explainability") ? $("param-explainability").value : "surrogate";
+  const imgDir = $("param-image-dir") ? ($("param-image-dir").value || "").trim() || null : null;
+  const sampleSize = $("param-sample-size") ? (parseInt($("param-sample-size").value, 10) || 4) : 4;
   updateCliCommand();
 
   const runBtn = $("run-audit-btn");
@@ -1739,7 +1828,10 @@ $("run-audit-btn").onclick = async () => {
           protected_attr: axis,
           backend: backend,
           bca_resamples: resamples,
-          model_name: uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, "") : "Custom Audited Model"
+          model_name: uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, "") : "Custom Audited Model",
+          explainability: expMethod,
+          gradcam_image_dir: imgDir,
+          gradcam_sample_size: sampleSize
         })
       });
 
