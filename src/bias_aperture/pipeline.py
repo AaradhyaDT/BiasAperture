@@ -160,6 +160,10 @@ class AuditPipeline:
         explanations: list[ExplanationResult] = []
         visual_explainability_paths: list[str] = []
         if explain:
+            # Additive Logistic Surrogate (SHAP) is the core tabular explainer
+            explanations = list(self._run_explainability(metrics, records))
+
+            # Grad-CAM is an optional visual inspection method for CNN architectures
             if explainability == "gradcam":
                 from bias_aperture.explainability.gradcam import GradCamExplainer
 
@@ -170,15 +174,14 @@ class AuditPipeline:
                     image_dir=gradcam_image_dir,
                     model_name=gradcam_model_name,
                 )
-                explanations = gradcam_explainer.run(
+                gradcam_explanations = gradcam_explainer.run(
                     records=records,
                     predictions=metrics,
                 )
+                explanations.extend(gradcam_explanations)
                 visual_explainability_paths = list(
                     getattr(gradcam_explainer, "generated_paths", [])
                 )
-            else:
-                explanations = self._run_explainability(metrics, records)
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
         # 4. Report Generation

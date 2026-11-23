@@ -659,13 +659,11 @@ tr.d.open .dd{display:grid;animation:in .2s ease}
             <label>Bootstrap resamples (BCa)
               <input type="number" id="param-resamples" value="1000" min="500" step="500">
             </label>
-            <label>Explainability method
-              <select id="param-explainability">
-                <option value="surrogate" selected>Additive Logistic Surrogate (SHAP)</option>
-                <option value="gradcam">Grad-CAM Visual Heatmaps (CNN only)</option>
-              </select>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;margin-top:6px">
+              <input type="checkbox" id="param-enable-gradcam" style="width:auto;margin:0">
+              <span>Enable Grad-CAM Visual Heatmaps (CNN only)</span>
             </label>
-            <div id="gradcam-settings-group" style="display:none;flex-direction:column;gap:8px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px">
+            <div id="gradcam-settings-group" style="display:none;flex-direction:column;gap:8px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px;margin-top:4px">
               <label style="font-size:.78rem">Image Directory (--gradcam-image-dir)
                 <input type="text" id="param-image-dir" placeholder="e.g. data/raw/fairface/detected_faces/val" style="width:100%;margin-top:4px">
               </label>
@@ -1136,16 +1134,16 @@ function updateCliCommand() {
   const axis = $("param-axis").value;
   const backend = $("param-backend").value;
   const resamples = $("param-resamples").value;
-  const expMethod = $("param-explainability") ? $("param-explainability").value : "surrogate";
+  const enableGradcam = $("param-enable-gradcam") ? $("param-enable-gradcam").checked : false;
   const imgDir = $("param-image-dir") ? $("param-image-dir").value.trim() : "";
   const filename = uploadedFile ? uploadedFile.name : (MODELS[currentModelKey]?.id ? `data/processed/fairface_predictions_${currentModelKey}.csv` : "predictions.csv");
   let cmd = `bias-aperture audit -i ${filename} -a ${axis} --backend ${backend} --bca-resamples ${resamples}`;
-  if (expMethod === "gradcam") {
+  if (enableGradcam) {
     cmd += ` --explainability gradcam`;
     if (imgDir) cmd += ` --gradcam-image-dir ${imgDir}`;
   }
   $("cli-box").textContent = cmd;
-  $("settings-summary").textContent = `${axis.toUpperCase()}, ${backend.toUpperCase()}, ${expMethod === "gradcam" ? "Grad-CAM" : "SHAP"}`;
+  $("settings-summary").textContent = `${axis.toUpperCase()}, ${backend.toUpperCase()}${enableGradcam ? ", +Grad-CAM" : ""}`;
 }
 
 /* ── Core Audit Calculations and View Builder ── */
@@ -1789,9 +1787,9 @@ function handleFile(file) {
 }
 
 /* ── Live Audit Execution (Backend or Client-side) ── */
-if ($("param-explainability")) {
-  $("param-explainability").onchange = () => {
-    const isGradcam = $("param-explainability").value === "gradcam";
+if ($("param-enable-gradcam")) {
+  $("param-enable-gradcam").onchange = () => {
+    const isGradcam = $("param-enable-gradcam").checked;
     $("gradcam-settings-group").style.display = isGradcam ? "flex" : "none";
     updateCliCommand();
   };
@@ -1807,7 +1805,7 @@ $("run-audit-btn").onclick = async () => {
   const axis = $("param-axis").value;
   const backend = $("param-backend").value;
   const resamples = parseInt($("param-resamples").value) || 1000;
-  const expMethod = $("param-explainability") ? $("param-explainability").value : "surrogate";
+  const enableGradcam = $("param-enable-gradcam") ? $("param-enable-gradcam").checked : false;
   const imgDir = $("param-image-dir") ? ($("param-image-dir").value || "").trim() || null : null;
   const sampleSize = $("param-sample-size") ? (parseInt($("param-sample-size").value, 10) || 4) : 4;
   updateCliCommand();
@@ -1829,8 +1827,8 @@ $("run-audit-btn").onclick = async () => {
           backend: backend,
           bca_resamples: resamples,
           model_name: uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, "") : "Custom Audited Model",
-          explainability: expMethod,
-          gradcam_image_dir: imgDir,
+          explainability: enableGradcam ? "gradcam" : "surrogate",
+          gradcam_image_dir: enableGradcam ? imgDir : null,
           gradcam_sample_size: sampleSize
         })
       });

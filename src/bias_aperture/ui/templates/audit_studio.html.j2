@@ -1690,15 +1690,11 @@
 
                 </div>
 
-                <div class="form-group">
-
-                    <label class="form-label" for="param-explainability">Explainability Method</label>
-
-                    <select class="form-control" id="param-explainability">
-                        <option value="surrogate" selected>Additive Logistic Surrogate (SHAP)</option>
-                        <option value="gradcam">Grad-CAM Visual Heatmaps (CNN only)</option>
-                    </select>
-
+                <div class="form-group" style="margin-top: 6px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">
+                        <input type="checkbox" id="param-enable-gradcam" style="width: auto; margin: 0;">
+                        <span>Enable Grad-CAM Visual Heatmaps (CNN only)</span>
+                    </label>
                 </div>
 
                 <div class="form-group" id="gradcam-dir-group" style="display: none;">
@@ -2315,11 +2311,11 @@
             });
 
             // Explainability toggle for Grad-CAM image directory input
-            const paramExplainability = document.getElementById("param-explainability");
+            const paramEnableGradcam = document.getElementById("param-enable-gradcam");
             const gradcamDirGroup = document.getElementById("gradcam-dir-group");
-            if (paramExplainability && gradcamDirGroup) {
-                paramExplainability.addEventListener("change", () => {
-                    gradcamDirGroup.style.display = paramExplainability.value === "gradcam" ? "block" : "none";
+            if (paramEnableGradcam && gradcamDirGroup) {
+                paramEnableGradcam.addEventListener("change", () => {
+                    gradcamDirGroup.style.display = paramEnableGradcam.checked ? "block" : "none";
                 });
             }
 
@@ -3657,12 +3653,13 @@
 
                     model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
                     dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface",
-                    explainability: document.getElementById("param-explainability")?.value || "surrogate",
+                    explainability: document.getElementById("param-enable-gradcam")?.checked ? "gradcam" : "surrogate",
                     gradcam_sample_size: 4
 
                 };
+                const enableGradcamVal = document.getElementById("param-enable-gradcam")?.checked || false;
                 const imgDirVal = (document.getElementById("param-image-dir")?.value || "").trim();
-                if (imgDirVal) payload.gradcam_image_dir = imgDirVal;
+                if (enableGradcamVal && imgDirVal) payload.gradcam_image_dir = imgDirVal;
                 if (customParamsM) payload.params_m = parseFloat(customParamsM);
                 [
                     ["true_label_col", "col-true-label"],

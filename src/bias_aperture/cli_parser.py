@@ -139,13 +139,20 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
             "disparities (default: True)."
         ),
     )
-    # New arguments for explainability method selection
+    # Optional Grad-CAM visual explainability configuration
     parser.add_argument(
         "--explainability",
         type=str,
         default="shap",
         choices=["shap", "gradcam"],
-        help="Explainability method to use: shap (default) or gradcam.",
+        help="Explainability mode: shap (default) or gradcam.",
+    )
+    parser.add_argument(
+        "--gradcam",
+        dest="explainability",
+        action="store_const",
+        const="gradcam",
+        help="Enable optional Grad-CAM visual heatmaps alongside SHAP.",
     )
     parser.add_argument(
         "--gradcam-sample-size",

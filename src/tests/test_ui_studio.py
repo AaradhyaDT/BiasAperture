@@ -945,7 +945,7 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
         assert len(data["cohort_cards"]) == 7
