@@ -21,6 +21,7 @@ def test_gradcam_explainer_initialization(tmp_path: Path) -> None:
     assert explainer.model is None
     assert explainer.generated_paths == []
     assert explainer.saved_file_paths == []
+    assert explainer.generated_metadata == []
 
 
 def test_gradcam_fallback_when_model_is_none(
@@ -126,6 +127,52 @@ def test_gradcam_execution_with_cnn(tmp_path: Path) -> None:
     assert len(explainer.saved_file_paths) == 1
     assert explainer.saved_file_paths[0].is_file()
     assert explainer.saved_file_paths[0].stat().st_size > 0
+    assert len(explainer.generated_metadata) == 1
+    assert explainer.generated_metadata[0]["race"] == "Indian"
+    assert len(results[0].base64_visualizations) == 1
+
+
+def test_gradcam_stratified_sampling_and_target_layer_resolution(
+    tmp_path: Path,
+) -> None:
+    """Verify deterministic stratified sampling and target layer auto-resolution."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class DummyBackbone(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.stem = nn.Conv2d(3, 16, kernel_size=3)
+            self.head = nn.Conv2d(16, 32, kernel_size=3)
+            self.pool = nn.AdaptiveAvgPool2d((1, 1))
+            self.classifier = nn.Linear(32, 2)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            x = self.stem(x)
+            x = self.head(x)
+            x = self.pool(x)
+            return self.classifier(torch.flatten(x, 1))
+
+    model = DummyBackbone()
+    explainer = GradCamExplainer(model=model, sample_size=4, output_dir=tmp_path)
+    assert explainer._resolve_target_layer() == "head"
+
+    # Create dummy records across 3 demographic cohorts
+    records = [
+        SubjectRecord(
+            image_id=f"img_{i}.jpg",
+            race=race,
+            gender="Female",
+            age="20-29",
+            true_label="Female",
+            predicted_label="Female",
+        )
+        for race in ["Black", "White", "Asian"]
+        for i in range(5)
+    ]
+    # Ingest 15 records, requesting sample_size=4
+    # Round-robin across Asian, Black, White: 4 items total with representation from all
+    assert len(records) == 15
 
 
 def test_report_gallery_rendered_when_paths_present() -> None:

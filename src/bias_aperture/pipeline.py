@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,7 @@ class AuditResult:
     divergence_count: int
     explained_count: int
     report_path: Path | None
+    gradcam_count: int = 0
 
 
 class AuditPipeline:
@@ -141,6 +143,7 @@ class AuditPipeline:
                 divergence_count=0,
                 explained_count=0,
                 report_path=None,
+                gradcam_count=0,
             )
 
         # 2. Fairness Engine
@@ -167,10 +170,13 @@ class AuditPipeline:
             if explainability == "gradcam":
                 from bias_aperture.explainability.gradcam import GradCamExplainer
 
+                safe_model_name = (
+                    re.sub(r"[^\w\-.]", "_", model_name).strip("_") or "model"
+                )
                 gradcam_explainer = GradCamExplainer(
                     model=getattr(self, "_model", None),
                     sample_size=gradcam_sample_size,
-                    output_dir=Path("report/visual_explainability") / model_name,
+                    output_dir=Path("report/visual_explainability") / safe_model_name,
                     image_dir=gradcam_image_dir,
                     model_name=gradcam_model_name,
                 )
@@ -220,6 +226,7 @@ class AuditPipeline:
             divergence_count=len(divergences),
             explained_count=explained_count,
             report_path=saved_path,
+            gradcam_count=len(visual_explainability_paths),
         )
 
     @staticmethod

@@ -153,6 +153,25 @@ class GradCamExplainer:
         self.model_name = model_name or self._FAIRFACE_RESNET34_REPO
         self.generated_paths: list[str] = []
         self.saved_file_paths: list[Path] = []
+        self.generated_metadata: list[dict[str, Any]] = []
+
+    def _resolve_target_layer(self) -> str | None:
+        """Find the name of the final 2D convolutional layer in the model."""
+        if self.target_layer:
+            return self.target_layer
+        if self.model is None:
+            return None
+
+        try:
+            import torch.nn as nn
+
+            last_conv_name = None
+            for name, module in self.model.named_modules():
+                if isinstance(module, nn.Conv2d):
+                    last_conv_name = name
+            return last_conv_name
+        except Exception:
+            return None
 
     def _find_image_path(self, image_id: str) -> Path | None:
         """Locate image file on disk checking image directory or existing paths."""
@@ -246,9 +265,10 @@ class GradCamExplainer:
         import torch.nn.functional as F
 
         last_conv = None
-        if self.target_layer:
+        target_name = self.target_layer or self._resolve_target_layer()
+        if target_name:
             named_mods = dict(self.model.named_modules())
-            last_conv = named_mods.get(self.target_layer)
+            last_conv = named_mods.get(target_name)
 
         if last_conv is None:
             for module in self.model.modules():
@@ -401,6 +421,7 @@ class GradCamExplainer:
         """
         self.generated_paths = []
         self.saved_file_paths = []
+        self.generated_metadata = []
 
         if not records:
             logger.info("GradCamExplainer: no records supplied; skipping.")
@@ -476,7 +497,56 @@ class GradCamExplainer:
             overlay_mask = None
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        sampled_records = records[: self.sample_size]
+
+        # Stratified sampling across demographic cohorts for representative heatmaps
+        if len(records) > self.sample_size:
+            cohort_buckets: dict[str, list[SubjectRecord]] = {}
+            for r in records:
+                key = getattr(r, "race", None) or "default"
+                cohort_buckets.setdefault(str(key), []).append(r)
+
+            sampled_records: list[SubjectRecord] = []
+            bucket_items = {k: list(v) for k, v in cohort_buckets.items()}
+            keys = sorted(bucket_items.keys())
+            idx_rr = 0
+            while len(sampled_records) < self.sample_size and any(
+                bucket_items.values()
+            ):
+                k = keys[idx_rr % len(keys)]
+                if bucket_items[k]:
+                    sampled_records.append(bucket_items[k].pop(0))
+                idx_rr += 1
+        else:
+            sampled_records = list(records)
+
+        # Resolve normalization constants once outside the per-image loop
+        norm_mean = [0.485, 0.456, 0.406]
+        norm_std = [0.229, 0.224, 0.225]
+        try:
+            from transformers import AutoImageProcessor
+
+            processor = AutoImageProcessor.from_pretrained(
+                self.model_name, local_files_only=True
+            )
+            if hasattr(processor, "image_mean") and processor.image_mean:
+                norm_mean = list(processor.image_mean)
+            if hasattr(processor, "image_std") and processor.image_std:
+                norm_std = list(processor.image_std)
+        except Exception:
+            pass
+
+        norm_transform = transforms.Compose(
+            [
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(
+                    mean=norm_mean,
+                    std=norm_std,
+                ),
+            ]
+        )
+
+        resolved_target_layer = self.target_layer or self._resolve_target_layer()
 
         was_training = self.model.training
         self.model.eval()
@@ -501,16 +571,6 @@ class GradCamExplainer:
                     continue
 
                 try:
-                    norm_transform = transforms.Compose(
-                        [
-                            transforms.Resize((224, 224)),
-                            transforms.ToTensor(),
-                            transforms.Normalize(
-                                mean=[0.485, 0.456, 0.406],
-                                std=[0.229, 0.224, 0.225],
-                            ),
-                        ]
-                    )
                     input_tensor = norm_transform(pil_img).unsqueeze(0)
                     device = next(self.model.parameters()).device
                     input_tensor = input_tensor.to(device)
@@ -521,7 +581,7 @@ class GradCamExplainer:
                     if GradCAM is not None:
                         try:
                             cam_extractor = GradCAM(
-                                self.model, target_layer=self.target_layer
+                                self.model, target_layer=resolved_target_layer
                             )
                         except Exception:
                             cam_extractor = None
@@ -579,6 +639,20 @@ class GradCamExplainer:
                     encoded_png = base64.b64encode(buf.getvalue()).decode("utf-8")
                     b64_uri = f"data:image/png;base64,{encoded_png}"
                     self.generated_paths.append(b64_uri)
+                    self.generated_metadata.append(
+                        {
+                            "image_id": str(record.image_id),
+                            "race": str(getattr(record, "race", "")),
+                            "gender": str(getattr(record, "gender", "")),
+                            "age": str(getattr(record, "age", "")),
+                            "true_label": str(getattr(record, "true_label", "")),
+                            "predicted_label": str(
+                                getattr(record, "predicted_label", "")
+                            ),
+                            "target_class": target_class,
+                            "sample_index": generated_count + 1,
+                        }
+                    )
                     generated_count += 1
                 except Exception as exc:
                     logger.debug(
@@ -645,6 +719,7 @@ class GradCamExplainer:
             ExplanationResult(
                 subgroup="ALL",
                 metric_name="gradcam",
+                base64_visualizations=list(self.generated_paths),
                 details=details_msg,
             )
         ]

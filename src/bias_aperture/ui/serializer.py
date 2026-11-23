@@ -92,7 +92,7 @@ def _build_cli_reproduction_command(
     race_col: str | None = None,
     gender_col: str | None = None,
     age_col: str | None = None,
-    explainability: str = "surrogate",
+    explainability: str = "shap",
     gradcam_image_dir: str | Path | None = None,
     gradcam_model_name: str | None = None,
     gradcam_sample_size: int | None = None,
@@ -365,7 +365,7 @@ def serialize_report_context_for_ui(
         race_col=args.get("race_col"),
         gender_col=args.get("gender_col"),
         age_col=args.get("age_col"),
-        explainability=args.get("explainability", "surrogate"),
+        explainability=args.get("explainability", "shap"),
         gradcam_image_dir=args.get("gradcam_image_dir"),
         gradcam_model_name=args.get("gradcam_model_name"),
         gradcam_sample_size=args.get("gradcam_sample_size"),
@@ -483,6 +483,9 @@ def serialize_report_context_for_ui(
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
         "visual_explainability": {
             "paths": list(context.visual_explainability_paths or []),
+            "metadata": list(
+                getattr(context, "visual_explainability_metadata", []) or []
+            ),
             "unavailable_reason": gradcam_unavailable_reason,
             "has_visuals": bool(context.visual_explainability_paths),
         },
