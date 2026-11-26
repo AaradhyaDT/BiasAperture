@@ -33,6 +33,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from bias_aperture.pipeline import AuditPipeline
 from bias_aperture.report.pdf import find_blink_browser
+from bias_aperture.ui.dataset_scanner import scan_local_fairface
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
     serialize_report_context_for_ui,
@@ -217,6 +218,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/presets":
             self._send_json(load_canonical_presets())
+
+            return
+
+        if path == "/api/dataset-status":
+            self._send_json(scan_local_fairface())
 
             return
 
