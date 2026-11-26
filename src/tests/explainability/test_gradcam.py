@@ -154,25 +154,46 @@ def test_gradcam_stratified_sampling_and_target_layer_resolution(
             return self.classifier(torch.flatten(x, 1))
 
     model = DummyBackbone()
-    explainer = GradCamExplainer(model=model, sample_size=4, output_dir=tmp_path)
+    img_dir = tmp_path / "images"
+    img_dir.mkdir()
+    out_dir = tmp_path / "output"
+    out_dir.mkdir()
+
+    # Create dummy images so explainer can process them
+    for i in range(15):
+        Image.new("RGB", (32, 32), color="red").save(img_dir / f"img_{i}.jpg")
+
+    explainer = GradCamExplainer(
+        model=model,
+        sample_size=4,
+        output_dir=out_dir,
+        image_dir=img_dir,
+    )
     assert explainer._resolve_target_layer() == "head"
 
     # Create dummy records across 3 demographic cohorts
     records = [
         SubjectRecord(
-            image_id=f"img_{i}.jpg",
+            image_id=f"img_{race_idx * 5 + i}.jpg",
             race=race,
             gender="Female",
             age="20-29",
             true_label="Female",
             predicted_label="Female",
         )
-        for race in ["Black", "White", "Asian"]
+        for race_idx, race in enumerate(["Black", "White", "Asian"])
         for i in range(5)
     ]
-    # Ingest 15 records, requesting sample_size=4
-    # Round-robin across Asian, Black, White: 4 items total with representation from all
     assert len(records) == 15
+
+    results = explainer.run(records=records, predictions=[])
+    assert len(results) == 1
+    assert results[0].metric_name == "gradcam"
+    assert len(explainer.generated_paths) == 4
+
+    # Verify all 3 cohorts are represented in the round-robin sampled output
+    sampled_races = {m["race"] for m in explainer.generated_metadata}
+    assert sampled_races == {"Black", "White", "Asian"}
 
 
 def test_report_gallery_rendered_when_paths_present() -> None:

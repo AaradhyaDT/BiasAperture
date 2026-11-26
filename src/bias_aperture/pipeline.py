@@ -68,6 +68,7 @@ class AuditPipeline:
         gradcam_sample_size: int = 100,
         gradcam_image_dir: Path | None = None,
         gradcam_model_name: str | None = None,
+        model: Any = None,
     ) -> AuditResult:
         """Execute the full audit pipeline and return structured results."""
 
@@ -174,7 +175,7 @@ class AuditPipeline:
                     re.sub(r"[^\w\-.]", "_", model_name).strip("_") or "model"
                 )
                 gradcam_explainer = GradCamExplainer(
-                    model=getattr(self, "_model", None),
+                    model=model or getattr(self, "_model", None),
                     sample_size=gradcam_sample_size,
                     output_dir=Path("report/visual_explainability") / safe_model_name,
                     image_dir=gradcam_image_dir,

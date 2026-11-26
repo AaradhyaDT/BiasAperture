@@ -132,9 +132,9 @@ def is_cnn_model(model: Any) -> tuple[bool, str]:
 class GradCamExplainer:
     """Computes and renders Grad-CAM visual heatmaps for sampled predictions."""
 
-    # Default HuggingFace repo for the FairFace ResNet-34 multi-task classifier
+    # Default HuggingFace repo for the FairFace ResNet-50 multi-task classifier
     # that produced the canonical benchmark predictions.
-    _FAIRFACE_RESNET34_REPO = "crangana/trained-gender"
+    _FAIRFACE_RESNET50_REPO = "crangana/trained-gender"
 
     def __init__(
         self,
@@ -150,7 +150,7 @@ class GradCamExplainer:
         self.output_dir = Path(output_dir)
         self.target_layer = target_layer
         self.image_dir = Path(image_dir) if image_dir is not None else None
-        self.model_name = model_name or self._FAIRFACE_RESNET34_REPO
+        self.model_name = model_name or self._FAIRFACE_RESNET50_REPO
         self.generated_paths: list[str] = []
         self.saved_file_paths: list[Path] = []
         self.generated_metadata: list[dict[str, Any]] = []
@@ -202,17 +202,17 @@ class GradCamExplainer:
         return None
 
     def _auto_resolve_model(self) -> Any:
-        """Load the FairFace ResNet-34 checkpoint from HuggingFace (or fall back
-        to a plain ImageNet ResNet-34 baseline when network is unavailable).
+        """Load the model checkpoint from HuggingFace.
 
         The checkpoint must match the model that produced the CSV predictions so
         that Grad-CAM highlights correspond to the same learned features.
+        If unavailable, returns None rather than falling back to an unrelated model.
         """
         try:
             from transformers import AutoModelForImageClassification
 
             logger.info(
-                "GradCamExplainer: loading FairFace checkpoint '%s' for Grad-CAM...",
+                "GradCamExplainer: loading checkpoint '%s' for Grad-CAM...",
                 self.model_name,
             )
             # Try offline cache first to avoid slow network timeouts
@@ -232,30 +232,10 @@ class GradCamExplainer:
             return hf_model
         except Exception as hf_exc:
             logger.warning(
-                "GradCamExplainer: HuggingFace checkpoint unavailable (%s); "
-                "falling back to ImageNet ResNet-34 baseline. "
-                "Heatmaps will reflect ImageNet features, NOT FairFace predictions.",
+                "GradCamExplainer: HuggingFace checkpoint '%s' unavailable: %s. "
+                "Visual explainability will report unavailable.",
+                self.model_name,
                 hf_exc,
-            )
-
-        # Fallback: plain ImageNet ResNet-34
-        try:
-            import torchvision.models as tv_models
-
-            logger.info(
-                "GradCamExplainer: auto-initializing ImageNet ResNet-34 baseline "
-                "(heatmaps are approximate — use --gradcam-model-name to load the "
-                "exact checkpoint)."
-            )
-            try:
-                model = tv_models.resnet34(weights=tv_models.ResNet34_Weights.DEFAULT)
-            except Exception:
-                model = tv_models.resnet34(pretrained=True)
-            model.eval()
-            return model
-        except Exception as exc:
-            logger.warning(
-                "GradCamExplainer: failed to initialize any PyTorch model: %s", exc
             )
             return None
 

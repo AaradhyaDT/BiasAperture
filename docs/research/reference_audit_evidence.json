@@ -177,10 +177,10 @@
         "metric_value": 0.03386276407505018,
         "ci_lower": 0.011205233218126253,
         "ci_upper": 0.05651898994826513,
-        "p_value": 0.04850682390406057,
+        "p_value": 0.048506823904060574,
         "insufficient_sample": false,
-        "raw_p_value": 0.004850682390406057,
-        "adjusted_p_value": 0.04850682390406057,
+        "raw_p_value": 0.0048506823904060576,
+        "adjusted_p_value": 0.048506823904060574,
         "hypothesis_family": "selection_rate",
         "adjustment_method": "holm_bonferroni"
       },
@@ -207,7 +207,7 @@
         "ci_upper": 0.020385906414466064,
         "p_value": 0.8272303808345467,
         "insufficient_sample": false,
-        "raw_p_value": 0.13932972730881896,
+        "raw_p_value": 0.13932972730881898,
         "adjusted_p_value": 0.8272303808345467,
         "hypothesis_family": "conditional_odds",
         "adjustment_method": "holm_bonferroni"
@@ -219,10 +219,10 @@
         "metric_value": 0.9355348074942476,
         "ci_lower": 0.8922184584857691,
         "ci_upper": 0.979606916724719,
-        "p_value": 0.04850682390406057,
+        "p_value": 0.048506823904060574,
         "insufficient_sample": false,
-        "raw_p_value": 0.004850682390406057,
-        "adjusted_p_value": 0.04850682390406057,
+        "raw_p_value": 0.0048506823904060576,
+        "adjusted_p_value": 0.048506823904060574,
         "hypothesis_family": "selection_rate",
         "adjustment_method": "holm_bonferroni"
       },
@@ -259,7 +259,7 @@
         "subgroup": "Latino_Hispanic",
         "subgroup_sample_size": 1623,
         "metric_value": 0.0235144095782851,
-        "ci_lower": 0.009425971734326025,
+        "ci_lower": 0.009425971734326027,
         "ci_upper": 0.03989513874097662,
         "p_value": 0.00742972651528297,
         "insufficient_sample": false,
@@ -347,7 +347,7 @@
         "ci_upper": 0.03478758449809925,
         "p_value": 0.6334220600782551,
         "insufficient_sample": false,
-        "raw_p_value": 0.31037862960991464,
+        "raw_p_value": 0.3103786296099147,
         "adjusted_p_value": 0.6334220600782551,
         "hypothesis_family": "selection_rate",
         "adjustment_method": "holm_bonferroni"
@@ -375,7 +375,7 @@
         "ci_upper": 0.017690720683256486,
         "p_value": 1.0,
         "insufficient_sample": false,
-        "raw_p_value": 0.434278828447547,
+        "raw_p_value": 0.43427882844754706,
         "adjusted_p_value": 1.0,
         "hypothesis_family": "conditional_odds",
         "adjustment_method": "holm_bonferroni"
@@ -389,7 +389,7 @@
         "ci_upper": 0.9993905542256518,
         "p_value": 0.6334220600782551,
         "insufficient_sample": false,
-        "raw_p_value": 0.31037862960991464,
+        "raw_p_value": 0.3103786296099147,
         "adjusted_p_value": 0.6334220600782551,
         "hypothesis_family": "selection_rate",
         "adjustment_method": "holm_bonferroni"
@@ -456,7 +456,7 @@
     "dataset_name": "FairFace validation annotations",
     "protected_axis": "race",
     "total_subjects": 10954,
-    "timestamp": "2026-11-07 15:06:57 UTC",
+    "timestamp": "2026-10-29 01:50:44 UTC",
     "explanations": [
       {
         "subgroup": "ALL",
@@ -1230,12 +1230,15 @@
       "protected_axis": "race",
       "scope": "numerical audit of retained predictions",
       "input": {
-        "file": "docs/research/reference_audit_records.csv",
-        "sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25"
+        "file": "data/processed/fairface_predictions_val.csv",
+        "sha256": "87b6789e85183b89e26d6293b2125e259b6d71e93818a0d88fad59f0e85a29be"
       },
       "annotation_check": {
-        "status": "unavailable",
-        "reason": "No annotation file supplied"
+        "status": "exact_id_and_demographic_match",
+        "records": 10954,
+        "file": "data/fairface-img-margin025-trainval/data/fairface_label_val.csv",
+        "sha256": "19906f6917373dc19385e23ff0bacb75767fd0f99569ae6201d268af33d4c96b",
+        "provenance_limit": "Match to this local annotation file, not proof of download origin"
       },
       "model_identity_status": "historical label only; checkpoint lineage unverified",
       "checkpoint_sha256": null,
@@ -1244,12 +1247,12 @@
       "bootstrap_resamples": 1000,
       "bootstrap_seed": 42,
       "significance_alpha": 0.05,
-      "uv_lock_sha256": "687de1b44ca04b9c02c4a7ac03ae3bf1733dea6f0f89d66612719e46f8b8581c",
+      "uv_lock_sha256": "80e0367886c6b74bd8aa2cdc5d1318fb7dc122bb0b66f03a85b57a1628b19e46",
       "source_sha256": {
-        "src/bias_aperture/__init__.py": "3db274bb674d385accaf2f22ff19c1f3e90372193623f9242f39865d6d4e6c07",
+        "src/bias_aperture/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "src/bias_aperture/__main__.py": "bee88e7548bb351a1e620c9dba60a53ca3da0981766f0eb894fa00027cd501ff",
-        "src/bias_aperture/cli.py": "27e096361cd902544f403dce351da50fa296740abb7af56d02106f780bc5ace4",
-        "src/bias_aperture/cli_parser.py": "9aa410fbc6e6e99560c24cfda0c6d93ad3a70e4647aaf5715aab0bc4c783a0e1",
+        "src/bias_aperture/cli.py": "78e34eb260ad3d4f98e45940b56aeda533565f118f49ad8ba74b886f9db7c885",
+        "src/bias_aperture/cli_parser.py": "255580c042fce50601a69eaae7d2abf0821b5294042b4f09d9cfa2cfb7d52c02",
         "src/bias_aperture/cohort_profiling.py": "88c875d4952e4fee6195ca0a9da066c58c3562f93897494e0213c86fa71e206f",
         "src/bias_aperture/config.py": "d5731a1a36fd7c1b3a30d7213a647965ea5547dc750091d4eab7141c8735439b",
         "src/bias_aperture/data_ingestion.py": "5b947b6b16eb4de63a201c3e8f91b1f06bd6fbba6c86cc8b6abe9bacac4515b0",
@@ -1268,31 +1271,28 @@
         "src/bias_aperture/model_interface.py": "24bbb577793fa66e33aba73993029a1fb4bf45b23b595f5080ed8cf4a44d9fb0",
         "src/bias_aperture/pipeline.py": "fd0c040eddde5dd5cc79bdd5657d3962a4399ca293f03d5f51155774e658b114",
         "src/bias_aperture/report/__init__.py": "5ebd350921f6674208bb0e9cb23983a295c448ae4c0c95e8c86d578a174f67cb",
-        "src/bias_aperture/report/analysis.py": "ba37c96871a21c64fdef995fdac6f33f4266d1ebaddd18b3fcbac0cbf6ab86cd",
-        "src/bias_aperture/report/generator.py": "359dd998bb40547d3576da6b7241a2e73d7041bb59fe52569de4f857de86c328",
-        "src/bias_aperture/report/metadata_registry.py": "d62e3d93dde85e5f64f06bb6828f82c59f0db3b7ac28184ad1671df4c792c7d5",
-        "src/bias_aperture/report/narrative.py": "34e670127cb886b35b85739967d922c7b0cf9fe3085d21654b2403b992a0aa77",
+        "src/bias_aperture/report/analysis.py": "65a84a332c1c46efdacd495b83a160c2d66840849759d6b056fef380a42e3431",
+        "src/bias_aperture/report/generator.py": "4c7561cfb02121b5ad8687121c21ce22d5690a13f74184599a0d29998cf10c36",
+        "src/bias_aperture/report/metadata_registry.py": "4c2b2bc81f9263cd3e8a703c6e3245d680931c8adf59522cfb7cf044264b8615",
+        "src/bias_aperture/report/narrative.py": "ba3b4bc9cced62d394a002dae9af2898b24076e7d2263aed9aee422caf0e278b",
         "src/bias_aperture/report/pdf.py": "4f0f5db315dde521a4cbe1e1ff373e8bea6e8ed09896ed1dfc23fffd40bf4d91",
-        "src/bias_aperture/report/reconciler.py": "53ada07e3aa542faa60e8a8ee7c300963083eeb465b9529a786c877a28687de7",
-        "src/bias_aperture/report/reconciliation_extraction.py": "2062d366c0eaaa674344fceb2255ff8bcd55ea75d454891c2d1fe82a569c2b3e",
+        "src/bias_aperture/report/reconciler.py": "1aa4ddb450e47bb7267bbda1de2a94d47f822dd98d69057d61d81eaf4b83a8a1",
+        "src/bias_aperture/report/reconciliation_extraction.py": "b2a7d62f16059145d92750dc6642d0db8e41ed74c724c9f98fd3ba6c0aa70d03",
         "src/bias_aperture/report/reconciliation_support.py": "95613c190cbdb7c265fde64001ac85f16d640d5caf214193f610204e15e9edff",
         "src/bias_aperture/report/report_extractor.py": "e0429455b336570f59b1b75b5ecbc3240cbc1c8833f6163362890b9d2ca92c39",
         "src/bias_aperture/schema.py": "fecb3df1cc49491f3aaa03999310e38bdbd9c04c482243ee70a8d15a72e3bd1e",
         "src/bias_aperture/transformations.py": "c225040f5f5c18f0991334858a2df43583d1a83a22737cb313e4bb7b4631626a",
-        "src/bias_aperture/ui/__init__.py": "af9ec14a68dfff4005c7bd4ee4a60e61f0436f64233276878f5d553168c1bbfe",
-        "src/bias_aperture/ui/serializer.py": "9c2c71f01d3365f9c8997ba8cc3201f43ec94489e9bbce6d6e87a867bfa37451",
-        "src/bias_aperture/ui/server.py": "a7fac94eab2fba8bd7a9f391479900b2eef1c88bc65ff050381b8ddcaa4e41eb",
-        "scripts/build_reference_audit.py": "0ee0f0ecf9bf67416ec3a97ee4d46366f987c6624fa8c3120769edbd1696ae20"
+        "scripts/build_reference_audit.py": "77ca618f047a3d086b6a8bc548c99a59f907b87fccdfcb6734067377a8e33547"
       },
       "code": {
-        "revision": "7aa62b276648aa32d42365db03b37355769d9a53",
+        "revision": "2ff9e13f451fee5d202e8e792edc933c5b088542",
         "tracked_worktree_dirty": true
       },
       "environment": {
-        "python": "3.11.9",
+        "python": "3.13.14",
         "packages": {
-          "numpy": "2.4.6",
-          "scipy": "1.17.1",
+          "numpy": "2.5.2",
+          "scipy": "1.18.1",
           "pandas": "3.0.5",
           "fairlearn": "0.14.0",
           "aif360": "0.6.1",
@@ -1305,12 +1305,12 @@
         "device": "CPU",
         "operating_system": "Windows",
         "architecture": "AMD64",
-        "runtime_seconds": 134.65592310001375,
+        "runtime_seconds": 50.444619999999986,
         "entry_point": "scripts/build_reference_audit.py:build_reference",
         "parameters": {
-          "predictions_file": "docs/research/reference_audit_records.csv",
+          "predictions_file": "data/processed/fairface_predictions_val.csv",
           "output_dir": "docs/research",
-          "annotations": null,
+          "annotations": "data/fairface-img-margin025-trainval/data/fairface_label_val.csv",
           "bca_resamples": 1000
         }
       }

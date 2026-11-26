@@ -273,7 +273,6 @@ graphify-out/
 dev-logs/
 
 # OS-generated files
-powershell.bat
 .DS_Store
 .DS_Store?
 ._*
@@ -291,6 +290,7 @@ desktop.ini
 *.bak
 
 # Local AI agent sessions & scratch directories
+powershell.bat
 .agents/
 .claude/
 .cursor/
@@ -299,13 +299,8 @@ scratch/
 temp/
 tmp/
 
-# -------------------------------------------------
-# Generated audit reports – should not be committed
-/report/*.pdf
-/report/*.pdf.provenance.json
+# Generated visual explainability heatmaps & custom UI reports
+report/visual_explainability/
 /report/audit_report_custom*.html
 
-report/visual_explainability/
-report/test_*.html
-report/test_*.pdf
-report/missing_images_sample.csv
+

@@ -60,16 +60,28 @@ if not (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file():  # pragma: no cover
 def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     """Render single-file standalone Audit Studio HTML with pre-embedded canonical data.
 
+
+
     Parameters
+
     ----------
+
     output_path : Path | str | None
+
         Optional destination file path (e.g. BiasAperture_Audit_Studio.html).
 
+
+
     Returns
+
     -------
+
     str
+
         Rendered offline HTML text with zero external network dependencies (R-015).
+
     """
+
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=True,
@@ -80,7 +92,9 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
     canonical_data = load_canonical_presets()
 
     # Pre-render initial state with default preset
+
     default_id = canonical_data.get("default_preset", "resnet34")
+
     initial_model = canonical_data.get("presets", {}).get(default_id, {})
 
     rendered = template.render(
@@ -96,8 +110,11 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
 
     if output_path is not None:
         out = Path(output_path).resolve()
+
         out.parent.mkdir(parents=True, exist_ok=True)
+
         out.write_text(clean_html, encoding="utf-8")
+
         logger.info(
             "Compiled standalone zero-Python Audit Studio to %s (%d bytes)",
             out,
@@ -158,9 +175,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
     """Zero-dependency HTTP request handler for the interactive Audit Studio server."""
 
     server_version = "BiasApertureStudio/1.0"
-    _last_custom_context: Any = None
-    _last_custom_report_path: Path | None = None
-    _last_custom_model_id: str = "custom"
 
     def log_message(self, format: str, *args: Any) -> None:
         """Format request logs cleanly via bias_aperture logger."""
@@ -190,33 +204,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         self._send_json({"error": message, "status": status}, status=status)
 
-    def _serve_template(self, template_name: str) -> None:
-        """Render and serve a Jinja2 HTML template with canonical preset data."""
-        env = Environment(
-            loader=FileSystemLoader(str(TEMPLATES_DIR)),
-            autoescape=True,
-        )
-        template = env.get_template(template_name)
-        canonical_data = load_canonical_presets()
-        default_id = canonical_data.get("default_preset", "resnet34")
-        initial_model = canonical_data.get("presets", {}).get(default_id, {})
-
-        html = template.render(
-            mode="connected_server",
-            canonical_presets=canonical_data.get("presets", {}),
-            pareto_points=canonical_data.get("pareto_points", []),
-            default_preset=default_id,
-            initial_model=initial_model,
-            has_blink=bool(find_blink_browser()),
-        )
-
-        body = html.encode("utf-8")
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
     def do_GET(self) -> None:
 
         if not self._same_origin():
@@ -228,11 +215,40 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/")
 
         if path in ("", "/index.html"):
-            self._serve_template(STUDIO_TEMPLATE_NAME)
-            return
+            env = Environment(
+                loader=FileSystemLoader(str(TEMPLATES_DIR)),
+                autoescape=True,
+            )
 
-        if path in ("/v2", "/v2.html", "/index_v2.html"):
-            self._serve_template(STUDIO_V2_TEMPLATE_NAME)
+            template = env.get_template(STUDIO_TEMPLATE_NAME)
+
+            canonical_data = load_canonical_presets()
+
+            default_id = canonical_data.get("default_preset", "resnet34")
+
+            initial_model = canonical_data.get("presets", {}).get(default_id, {})
+
+            html = template.render(
+                mode="connected_server",
+                canonical_presets=canonical_data.get("presets", {}),
+                pareto_points=canonical_data.get("pareto_points", []),
+                default_preset=default_id,
+                initial_model=initial_model,
+                has_blink=bool(find_blink_browser()),
+            )
+
+            body = html.encode("utf-8")
+
+            self.send_response(HTTPStatus.OK)
+
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+
+            self.send_header("Content-Length", str(len(body)))
+
+            self.end_headers()
+
+            self.wfile.write(body)
+
             return
 
         if path == "/api/status":
@@ -241,7 +257,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     "status": "ok",
                     "mode": "connected_server",
                     "has_blink": bool(find_blink_browser()),
-                    "version": "2.0.0",
+                    "version": "1.0.0",
                 }
             )
 
@@ -249,25 +265,8 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/presets":
             self._send_json(load_canonical_presets())
-            return
 
-        if path.startswith("/report/"):
-            rel_name = path[len("/report/") :].lstrip("/")
-            report_root = Path("report").resolve()
-            file_path = (report_root / rel_name).resolve()
-            if file_path.is_file() and report_root in file_path.parents:
-                content_type = (
-                    "application/pdf"
-                    if file_path.suffix.lower() == ".pdf"
-                    else "text/html; charset=utf-8"
-                )
-                data = file_path.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", content_type)
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-                return
+            return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
 
@@ -406,10 +405,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         model_name = payload.get("model_name", "Custom Audited Model")
 
         explain = bool(payload.get("explain", True))
-        explainability = str(payload.get("explainability", "surrogate"))
-        gradcam_image_dir = payload.get("gradcam_image_dir")
-        gradcam_model_name = payload.get("gradcam_model_name")
-        gradcam_sample_size = int(payload.get("gradcam_sample_size", 4))
 
         temp_file: Path | None = None
 
@@ -462,17 +457,17 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 backend,
             )
 
-            # Persist the actual compliance report directly into the report/ directory
-            import re
+            # Generate a temporary HTML report to capture complete, lossless context
 
-            report_dir = Path("report")
-            report_dir.mkdir(parents=True, exist_ok=True)
-            safe_model = re.sub(r"[^\w\-]", "_", model_name.strip().lower())
-            if not safe_model or safe_model == "custom_audited_model":
-                safe_model = "custom"
-            persistent_report_path = (
-                report_dir / f"audit_report_{safe_model}_{protected_attr}.html"
-            ).resolve()
+            # (including cohort_counts, confusion matrices, and surrogate attributions)
+
+            temp_rep_fd, temp_rep_str = tempfile.mkstemp(
+                suffix=".html", prefix="bias_audit_ui_report_"
+            )
+
+            os.close(temp_rep_fd)
+
+            temp_rep_path = Path(temp_rep_str)
 
             pipeline = AuditPipeline()
 
@@ -489,6 +484,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             race_col = payload.get("race_col") or "race"
             gender_col = payload.get("gender_col") or "gender"
             age_col = payload.get("age_col") or "age"
+            explainability = payload.get("explainability", "shap")
+            gradcam_sample_size = int(payload.get("gradcam_sample_size", 100))
+            raw_img_dir = payload.get("gradcam_image_dir")
+            gradcam_image_dir = Path(raw_img_dir) if raw_img_dir else None
+            gradcam_model_name = payload.get("gradcam_model_name")
 
             result = pipeline.run(
                 predictions_file=target_path,
@@ -508,16 +508,14 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 model_name=model_name,
                 explain=explain,
                 explainability=explainability,
-                gradcam_image_dir=(
-                    Path(gradcam_image_dir) if gradcam_image_dir else None
-                ),
-                gradcam_model_name=gradcam_model_name,
                 gradcam_sample_size=gradcam_sample_size,
-                output_report=persistent_report_path,
+                gradcam_image_dir=gradcam_image_dir,
+                gradcam_model_name=gradcam_model_name,
+                output_report=temp_rep_path,
             )
 
             if not result.records_ingested or not result.report_path:
-                persistent_report_path.unlink(missing_ok=True)
+                temp_rep_path.unlink(missing_ok=True)
                 self._send_error_json("Audit produced no valid report.")
                 return
 
@@ -525,12 +523,13 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 extract_metrics_and_context_from_html,
             )
 
-            context = extract_metrics_and_context_from_html(persistent_report_path)
+            context = extract_metrics_and_context_from_html(temp_rep_path)
 
-            # Preserve active custom context and report path for UI exports and download
-            StudioHTTPRequestHandler._last_custom_context = context
-            StudioHTTPRequestHandler._last_custom_report_path = persistent_report_path
-            StudioHTTPRequestHandler._last_custom_model_id = "custom"
+            try:
+                temp_rep_path.unlink(missing_ok=True)
+
+            except OSError:
+                pass
 
             if context is None:
                 from bias_aperture.report.generator import ReportContext
@@ -568,10 +567,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     "race_col": race_col,
                     "gender_col": gender_col,
                     "age_col": age_col,
-                    "explainability": explainability,
-                    "gradcam_image_dir": gradcam_image_dir,
-                    "gradcam_model_name": gradcam_model_name,
-                    "gradcam_sample_size": gradcam_sample_size,
                 },
             )
             serialized["audit_summary"] = {
@@ -620,12 +615,6 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 "status": serialized["exec_summary"].get("worst_status", "WARN"),
             }
 
-            serialized["saved_report"] = {
-                "path": str(persistent_report_path.as_posix()),
-                "filename": persistent_report_path.name,
-                "url": f"/report/{persistent_report_path.name}",
-            }
-
             self._send_json(serialized)
 
         except Exception as exc:
@@ -642,115 +631,122 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     pass
 
     def _handle_export(self, payload: dict[str, Any]) -> None:
-        """Export standalone HTML or companion A4 PDF for canonical or custom audits."""
+        """Export standalone HTML or companion A4 PDF."""
 
-        model_id = payload.get("model_id", "custom")
+        model_id = payload.get("model_id")
+
         export_format = payload.get("format", "html").lower()
 
         try:
             canonical_data = load_canonical_presets()
+
             model_data = canonical_data.get("presets", {}).get(model_id)
 
-            custom_context = None
             with _CUSTOM_REPORTS_LOCK:
                 custom_context = getattr(self.server, "custom_audit_contexts", {}).get(
                     payload.get("audit_id")
                 )
-            if (
-                not custom_context
-                and StudioHTTPRequestHandler._last_custom_context is not None
-            ):
-                custom_context = StudioHTTPRequestHandler._last_custom_context
+
+            if not model_data and not (model_id == "custom" and custom_context):
+                self._send_error_json(f"Unknown preset model ID: {model_id}")
+
+                return
+
+            from bias_aperture.report.reconciliation_extraction import (
+                extract_metrics_and_context_from_html,
+            )
+
+            report_filename = f"audit_report_val_{model_id}_race.html"
 
             report_dir = Path(__file__).resolve().parents[3] / "report"
+            report_path = report_dir / report_filename
 
-            if model_id in ("custom", "custom_run", "active_run") or (
-                not model_data and custom_context
-            ):
-                if not custom_context:
-                    self._send_error_json(
-                        "No custom audit has been executed yet in this session. "
-                        "Run an audit first."
-                    )
-                    return
-                context = custom_context
-                report_path = StudioHTTPRequestHandler._last_custom_report_path
-            elif not model_data:
-                self._send_error_json(f"Unknown preset model ID: {model_id}")
-                return
-            else:
-                from bias_aperture.report.reconciliation_extraction import (
-                    extract_metrics_and_context_from_html,
+            if not report_path.is_file():
+                # Fallback mapping
+
+                mapping = {
+                    "resnet34": "audit_report_val_resnet_race.html",
+                    "resnet50": "audit_report_val_resnet50_race.html",
+                    "vitb16_gc1": "audit_report_val_mobilenet_race.html",
+                    "vitb16_gc2": "audit_report_val_vit_race.html",
+                    "siglip": "audit_report_val_siglip_race.html",
+                }
+
+                report_path = report_dir / mapping.get(
+                    model_id, "audit_report_val_resnet_race.html"
                 )
 
-                report_filename = f"audit_report_val_{model_id}_race.html"
-                report_path = report_dir / report_filename
-
-                if not report_path.is_file():
-                    # Fallback mapping
-                    mapping = {
-                        "resnet34": "audit_report_val_resnet_race.html",
-                        "resnet50": "audit_report_val_resnet50_race.html",
-                        "vitb16_gc1": "audit_report_val_mobilenet_race.html",
-                        "vitb16_gc2": "audit_report_val_vit_race.html",
-                        "siglip": "audit_report_val_siglip_race.html",
-                    }
-                    report_path = report_dir / mapping.get(
-                        model_id, "audit_report_val_resnet_race.html"
-                    )
-
-                context = extract_metrics_and_context_from_html(report_path)
+            context = (
+                custom_context
+                if model_id == "custom"
+                else extract_metrics_and_context_from_html(report_path)
+            )
 
             if not context:
                 self._send_error_json(
                     f"Failed to extract context for export from {report_path}"
                 )
+
                 return
 
             if export_format == "pdf":
                 from bias_aperture.report.pdf import PDFReportGenerator
 
-                # Ensure PDF is also persisted in the report/ folder
-                report_dir = Path("report")
-                report_dir.mkdir(parents=True, exist_ok=True)
-                pdf_target = report_dir / f"audit_report_{model_id}.pdf"
+                with tempfile.NamedTemporaryFile(
+                    suffix=".pdf", delete=False
+                ) as tmp_pdf:
+                    tmp_pdf_path = Path(tmp_pdf.name)
 
-                pdf_gen = PDFReportGenerator()
-                saved = pdf_gen.save(context, pdf_target, keep_html=False)
-                pdf_bytes = saved.read_bytes()
+                try:
+                    pdf_gen = PDFReportGenerator()
 
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", "application/pdf")
-                self.send_header(
-                    "Content-Disposition",
-                    f'attachment; filename="BiasAperture_{model_id}_audit.pdf"',
-                )
-                self.send_header("Content-Length", str(len(pdf_bytes)))
-                self.end_headers()
-                self.wfile.write(pdf_bytes)
-                return
+                    saved = pdf_gen.save(context, tmp_pdf_path, keep_html=False)
+
+                    pdf_bytes = saved.read_bytes()
+
+                    self.send_response(HTTPStatus.OK)
+
+                    self.send_header("Content-Type", "application/pdf")
+
+                    self.send_header(
+                        "Content-Disposition",
+                        f'attachment; filename="BiasAperture_{model_id}_audit.pdf"',
+                    )
+
+                    self.send_header("Content-Length", str(len(pdf_bytes)))
+
+                    self.end_headers()
+
+                    self.wfile.write(pdf_bytes)
+
+                    return
+
+                finally:
+                    if tmp_pdf_path.is_file():
+                        tmp_pdf_path.unlink()
 
             else:
-                # HTML export: if report already exists on disk, stream it directly
-                if report_path is not None and Path(report_path).is_file():
-                    body = Path(report_path).read_bytes()
-                else:
-                    from bias_aperture.report.generator import HTMLReportGenerator
+                from bias_aperture.report.generator import HTMLReportGenerator
 
-                    html_gen = HTMLReportGenerator()
-                    body = html_gen.generate(context).encode("utf-8")
-                    report_dir = Path("report")
-                    report_dir.mkdir(parents=True, exist_ok=True)
-                    (report_dir / f"audit_report_{model_id}.html").write_bytes(body)
+                html_gen = HTMLReportGenerator()
+
+                html_text = html_gen.generate(context)
+
+                body = html_text.encode("utf-8")
 
                 self.send_response(HTTPStatus.OK)
+
                 self.send_header("Content-Type", "text/html; charset=utf-8")
+
                 self.send_header(
                     "Content-Disposition",
                     f'attachment; filename="BiasAperture_{model_id}_audit.html"',
                 )
+
                 self.send_header("Content-Length", str(len(body)))
+
                 self.end_headers()
+
                 self.wfile.write(body)
 
         except Exception as exc:
