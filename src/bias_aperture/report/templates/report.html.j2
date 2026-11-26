@@ -135,6 +135,13 @@
         .report-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin-top: 1rem; }
         .technical-note { color: var(--text-muted); font-size: 0.85rem; }
         .closure-list { padding-left: 1.2rem; }
+        .closure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; list-style: none; padding: 0; margin: 1rem 0; }
+        .closure-card { background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.85rem 1rem; font-size: 0.85rem; margin: 0; }
+        .closure-card strong { display: block; color: var(--structure); font-size: 0.9rem; margin-bottom: 0.35rem; }
+        .cohort-filter-toolbar { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0; flex-wrap: wrap; background: var(--tint-navy); padding: 0.65rem 1rem; border-radius: 6px; border: 1px solid var(--border-color); }
+        .cohort-filter-toolbar label { font-size: 0.88rem; font-weight: 600; color: var(--structure); }
+        .cohort-filter-toolbar select { padding: 0.35rem 0.65rem; font-size: 0.85rem; border: 1px solid var(--border-color); border-radius: 4px; background: white; color: var(--text-main); font-family: inherit; cursor: pointer; }
+        .explainability-flex-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; align-items: start; margin: 1.5rem 0; }
         footer { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.8rem; padding-top: 0.7rem; margin-top: 1.2rem; }
         @media screen and (max-width: 700px) {
             body { padding: 0.65rem; }
@@ -142,7 +149,7 @@
             h1 { font-size: 1.55rem; }
             h2 { font-size: 1.2rem; }
             .meta-grid, .exec-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .plain-pillar-grid, .metric-guide-grid, .audit-steps { grid-template-columns: 1fr; }
+            .plain-pillar-grid, .metric-guide-grid, .audit-steps, .closure-grid { grid-template-columns: 1fr; }
             .reader-visual svg { min-width: 660px; }
             .table-hint { display: block; }
             .verdict-heading { flex-wrap: wrap; }
@@ -182,6 +189,8 @@
             .table-wrapper thead, .table-wrapper tbody th { position: static; }
             .table-hint, .report-nav { display: none; }
             details, details > * { display: block !important; }
+            .cohort-filter-toolbar { display: none !important; }
+            .cohort-detail-item { display: block !important; }
             summary { padding: 0.6rem; }
             .metric-guide-grid { gap: 0.5rem; }
             .metric-guide-details { break-inside: avoid; }
@@ -361,9 +370,9 @@
 
             {% if metric_glossary %}
             <!-- How to Read These Metrics Reference Guide -->
-            <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;" open>
+            <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;">
                 <summary style="cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.88rem; color: var(--structure);">
-                    How to Read These Metrics (In Plain English)
+                    ▸ How to Read These Metrics (In Plain English) — Click to expand glossary &amp; analogies
                 </summary>
                 <div style="padding: 0 1rem 1rem 1rem;">
                     <div class="metric-guide-grid">
@@ -388,8 +397,22 @@
                 Detailed stratification across individual demographic groups, measuring each group's drift from the overall population average. Each cohort retains its own estimate, uncertainty and reported test; these are not counts of affected people. Subgroups below the NFR-003 sample threshold (n &lt; 30) are strictly flagged, uncomputed to prevent small-sample estimation artifacts, and summarised separately below.
             </p>
             <p class="reader-key">Each group is compared with the full population mean, which includes that group. DPD/EOP/EOD here are absolute gaps; subgroup DIR is symmetric against the mean. These are different estimands from the global maximum-minus-minimum differences and lowest/highest ratio above.</p>
+            {% if subgroup_matrix %}
+            <div class="cohort-filter-toolbar">
+                <label for="cohort-filter-select">Demographic Cohort View:</label>
+                <select id="cohort-filter-select" onchange="filterCohortDetail(this.value)" aria-label="Select cohort to inspect">
+                    <option value="all">Show All Cohorts (Consolidated View)</option>
+                    {% for group in subgroup_matrix %}
+                    <option value="cohort-{{ loop.index }}">{{ group.label }} (n={{ group.sample_size }})</option>
+                    {% endfor %}
+                </select>
+                <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: auto;">
+                    Filter individual cohorts to minimize vertical scrolling
+                </span>
+            </div>
+            {% endif %}
             {% for group in subgroup_matrix %}
-            <section class="cohort-evidence" aria-label="Evidence for {{ group.label }}">
+            <section id="cohort-{{ loop.index }}" class="cohort-evidence cohort-detail-item" aria-label="Evidence for {{ group.label }}">
                 <h3>{{ group.label }} <small>(n={{ group.sample_size }})</small></h3>
                 {% if group.support %}<p style="font-size:0.8rem">Conditional support: positives={{ group.support.get('positive_n', 'not supplied') }}, negatives={{ group.support.get('negative_n', 'not supplied') }}.</p>{% endif %}
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for {{ group.label }}">
@@ -445,50 +468,54 @@
             {% if global_explanation.triggered_pairs %}<p class="technical-note">{{ global_explanation.triggered_pairs|length }} statistically flagged metric/cohort comparisons triggered this single global surrogate analysis. The metric tables show their tests; these are not separate causal explanations.</p>{% endif %}
 
             {% if global_explanation.feature_importances %}
-            <div style="margin: 1.5rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
-                {% set items = global_explanation.feature_importances.items() | list %}
-                {% set max_val = items | map(attribute=1) | max %}
-                {% set bar_h = 16 %}
-                {% set gap = 6 %}
-                {% set label_w = 140 %}
-                {% set track_w = 240 %}
-                {% set total_h = items | length * (bar_h + gap) + 10 %}
-                <svg class="inline-chart" width="{{ label_w + track_w + 70 }}" height="{{ total_h }}"
-                     viewBox="0 0 {{ label_w + track_w + 70 }} {{ total_h }}"
-                     role="img" aria-label="Feature attribution bars">
-                    {% for feat, val in items %}
-                        {% set y = loop.index0 * (bar_h + gap) + 5 %}
-                        {% set frac = (val / max_val) if max_val > 0 else 0 %}
-                        {% set bar_len = frac * track_w %}
-                        <text x="{{ label_w - 8 }}" y="{{ y + bar_h - 4 }}"
-                              font-size="11" fill="#475569" text-anchor="end">{{ feat }}</text>
-                        <rect x="{{ label_w }}" y="{{ y }}" width="{{ track_w }}"
-                              height="{{ bar_h }}" fill="#f1f5f9" rx="3"/>
-                        <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}"
-                              height="{{ bar_h }}" fill="#0f766e" rx="3"/>
-                        <text x="{{ label_w + bar_len + 8 }}" y="{{ y + bar_h - 4 }}"
-                              font-size="11" font-weight="600" fill="#1e293b">{{ "%.3f" | format(val) }}</text>
-                    {% endfor %}
-                </svg>
-
-                <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
-                <table style="margin-top: 1.5rem;">
-                    <thead>
-                        <tr>
-                            <th scope="col">Demographic Feature</th>
-                            <th scope="col">Mean absolute contribution to surrogate log-odds</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for feat, val in global_explanation.feature_importances.items() %}
-                        <tr>
-                            <th scope="row"><code>{{ feat }}</code></th>
-                            <td>{{ "%.4f" | format(val) }}</td>
-                        </tr>
+            <div class="explainability-flex-container">
+                <div>
+                    <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
+                    {% set items = global_explanation.feature_importances.items() | list %}
+                    {% set max_val = items | map(attribute=1) | max %}
+                    {% set bar_h = 16 %}
+                    {% set gap = 6 %}
+                    {% set label_w = 140 %}
+                    {% set track_w = 240 %}
+                    {% set total_h = items | length * (bar_h + gap) + 10 %}
+                    <svg class="inline-chart" width="{{ label_w + track_w + 70 }}" height="{{ total_h }}"
+                         viewBox="0 0 {{ label_w + track_w + 70 }} {{ total_h }}"
+                         role="img" aria-label="Feature attribution bars">
+                        {% for feat, val in items %}
+                            {% set y = loop.index0 * (bar_h + gap) + 5 %}
+                            {% set frac = (val / max_val) if max_val > 0 else 0 %}
+                            {% set bar_len = frac * track_w %}
+                            <text x="{{ label_w - 8 }}" y="{{ y + bar_h - 4 }}"
+                                  font-size="11" fill="#475569" text-anchor="end">{{ feat }}</text>
+                            <rect x="{{ label_w }}" y="{{ y }}" width="{{ track_w }}"
+                                  height="{{ bar_h }}" fill="#f1f5f9" rx="3"/>
+                            <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}"
+                                  height="{{ bar_h }}" fill="#0f766e" rx="3"/>
+                            <text x="{{ label_w + bar_len + 8 }}" y="{{ y + bar_h - 4 }}"
+                                  font-size="11" font-weight="600" fill="#1e293b">{{ "%.3f" | format(val) }}</text>
                         {% endfor %}
-                    </tbody>
-                </table>
+                    </svg>
+                </div>
+                <div>
+                    <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Numerical attribution table</h4>
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Demographic Feature</th>
+                                <th scope="col">Mean absolute contribution to surrogate log-odds</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for feat, val in global_explanation.feature_importances.items() %}
+                            <tr>
+                                <th scope="row"><code>{{ feat }}</code></th>
+                                <td>{{ "%.4f" | format(val) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    </div>
                 </div>
             </div>
             {% endif %}
@@ -551,11 +578,11 @@
         <section class="section-card section-closure" aria-labelledby="closure-title">
             <h2 id="closure-title">Review actions and closure criteria</h2>
             <p>The diagnostic flag opens a review. Closing the software issue does not close scientific or human acceptance.</p>
-            <ol class="closure-list">
-                <li><strong>Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
-                <li><strong>Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
-                <li><strong>Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
-                <li><strong>Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
+            <ol class="closure-grid">
+                <li class="closure-card"><strong>1. Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
+                <li class="closure-card"><strong>2. Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
+                <li class="closure-card"><strong>3. Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
+                <li class="closure-card"><strong>4. Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
             </ol>
             <p class="reader-key"><strong>Evidence status:</strong> {{ context.provenance.get('scope', 'Run scope not supplied') }}. Model identity: {{ context.provenance.get('model_identity_status', 'not supplied; inspect the run manifest') }}.</p>
             <p class="technical-note">Reproduction package: exact metric evidence is embedded in this standalone HTML. For the retained reference, use <code>make audit</code> (Windows: <code>make.bat audit</code>); the source snapshot and numerical manifest are under <code>docs/research/</code>. The paired report manifest and PDF provenance sidecar record the rendered file hashes. A general audit requires its own input records and run manifest.</p>
@@ -565,5 +592,17 @@
         </footer>
     </div>
 <script id="bias-aperture-evidence" type="application/json">{{ report_evidence|tojson }}</script>
+<script>
+function filterCohortDetail(val) {
+    var items = document.querySelectorAll('.cohort-detail-item');
+    items.forEach(function(el) {
+        if (val === 'all' || el.id === val) {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    });
+}
+</script>
 </body>
 </html>

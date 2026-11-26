@@ -38,13 +38,18 @@
   </svg>
   <figcaption>Read each pair together: the outline shows the class composition; the solid bar shows the model's output. Differences between cohorts need error-rate analysis before being interpreted as model error or harm. These are descriptive proportions, not uncertainty estimates.</figcaption>
 </figure>
-<div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
-<table class="cohort-counts-table">
-  <caption>Text equivalent of the cohort composition chart</caption>
-  <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated {{ positive_label }}</th><th scope="col">Predicted {{ positive_label }}</th></tr></thead>
-  <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.n }}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.annotated_count }}/{{ row.n }} ({{ '%.1f'|format(row.annotated_rate * 100) }}%){% endif %}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.predicted_count }}/{{ row.n }} ({{ '%.1f'|format(row.predicted_rate * 100) }}%){% endif %}</td></tr>{% endfor %}</tbody>
-</table>
-</div>
+<details class="table-accordion" style="margin-top: 0.75rem;">
+  <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--structure); padding: 0.35rem 0.5rem; background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 4px; display: inline-block; margin-bottom: 0.4rem;">
+    ▸ View tabular cohort composition counts &amp; percentages
+  </summary>
+  <div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
+  <table class="cohort-counts-table">
+    <caption>Text equivalent of the cohort composition chart</caption>
+    <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated {{ positive_label }}</th><th scope="col">Predicted {{ positive_label }}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.n }}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.annotated_count }}/{{ row.n }} ({{ '%.1f'|format(row.annotated_rate * 100) }}%){% endif %}</td><td>{% if row.suppressed %}GUARD: n &lt; 30{% else %}{{ row.predicted_count }}/{{ row.n }} ({{ '%.1f'|format(row.predicted_rate * 100) }}%){% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
 {% endmacro %}
 
 {% macro error_rates(rows) %}
@@ -83,15 +88,20 @@
   </svg>
   <figcaption>These are descriptive error rates, not disparity estimates or significance flags. Rates with an annotated-class denominator below 30 are withheld. Outline and fill identify the error type; colour does not imply failure. Cross-cohort disparity intervals and tests appear below.</figcaption>
 </figure>
-<div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
-<table class="error-counts-table">
-  <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
-  <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
-  <tbody>{% for row in rows %}<tr>
-    <th scope="row">{{ row.label }}</th>
-    <td>{% if row.false_negative_rate is not none %}{{ row.fn }} / {{ row.positive_n }} ({{ '%.2f'|format(row.false_negative_rate * 100) }}%){% else %}GUARD: denominator &lt; 30{% endif %}</td>
-    <td>{% if row.false_positive_rate is not none %}{{ row.fp }} / {{ row.negative_n }} ({{ '%.2f'|format(row.false_positive_rate * 100) }}%){% else %}GUARD: denominator &lt; 30{% endif %}</td>
-  </tr>{% endfor %}</tbody>
-</table>
-</div>
+<details class="table-accordion" style="margin-top: 0.75rem;">
+  <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--structure); padding: 0.35rem 0.5rem; background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 4px; display: inline-block; margin-bottom: 0.4rem;">
+    ▸ View tabular false-negative and false-positive rates
+  </summary>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
+  <table class="error-counts-table">
+    <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
+    <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <th scope="row">{{ row.label }}</th>
+      <td>{% if row.false_negative_rate is not none %}{{ row.fn }} / {{ row.positive_n }} ({{ '%.2f'|format(row.false_negative_rate * 100) }}%){% else %}GUARD: denominator &lt; 30{% endif %}</td>
+      <td>{% if row.false_positive_rate is not none %}{{ row.fp }} / {{ row.negative_n }} ({{ '%.2f'|format(row.false_positive_rate * 100) }}%){% else %}GUARD: denominator &lt; 30{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
 {% endmacro %}

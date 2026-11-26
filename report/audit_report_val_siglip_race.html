@@ -135,6 +135,13 @@
         .report-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.85rem; margin-top: 1rem; }
         .technical-note { color: var(--text-muted); font-size: 0.85rem; }
         .closure-list { padding-left: 1.2rem; }
+        .closure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; list-style: none; padding: 0; margin: 1rem 0; }
+        .closure-card { background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.85rem 1rem; font-size: 0.85rem; margin: 0; }
+        .closure-card strong { display: block; color: var(--structure); font-size: 0.9rem; margin-bottom: 0.35rem; }
+        .cohort-filter-toolbar { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0; flex-wrap: wrap; background: var(--tint-navy); padding: 0.65rem 1rem; border-radius: 6px; border: 1px solid var(--border-color); }
+        .cohort-filter-toolbar label { font-size: 0.88rem; font-weight: 600; color: var(--structure); }
+        .cohort-filter-toolbar select { padding: 0.35rem 0.65rem; font-size: 0.85rem; border: 1px solid var(--border-color); border-radius: 4px; background: white; color: var(--text-main); font-family: inherit; cursor: pointer; }
+        .explainability-flex-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; align-items: start; margin: 1.5rem 0; }
         footer { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.8rem; padding-top: 0.7rem; margin-top: 1.2rem; }
         @media screen and (max-width: 700px) {
             body { padding: 0.65rem; }
@@ -142,7 +149,7 @@
             h1 { font-size: 1.55rem; }
             h2 { font-size: 1.2rem; }
             .meta-grid, .exec-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .plain-pillar-grid, .metric-guide-grid, .audit-steps { grid-template-columns: 1fr; }
+            .plain-pillar-grid, .metric-guide-grid, .audit-steps, .closure-grid { grid-template-columns: 1fr; }
             .reader-visual svg { min-width: 660px; }
             .table-hint { display: block; }
             .verdict-heading { flex-wrap: wrap; }
@@ -182,6 +189,8 @@
             .table-wrapper thead, .table-wrapper tbody th { position: static; }
             .table-hint, .report-nav { display: none; }
             details, details > * { display: block !important; }
+            .cohort-filter-toolbar { display: none !important; }
+            .cohort-detail-item { display: block !important; }
             summary { padding: 0.6rem; }
             .metric-guide-grid { gap: 0.5rem; }
             .metric-guide-details { break-inside: avoid; }
@@ -361,13 +370,18 @@
   </svg>
   <figcaption>Read each pair together: the outline shows the class composition; the solid bar shows the model's output. Differences between cohorts need error-rate analysis before being interpreted as model error or harm. These are descriptive proportions, not uncertainty estimates.</figcaption>
 </figure>
-<div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
-<table class="cohort-counts-table">
-  <caption>Text equivalent of the cohort composition chart</caption>
-  <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated Male</th><th scope="col">Predicted Male</th></tr></thead>
-  <tbody><tr><th scope="row">Black</th><td>1556</td><td>799/1556 (51.3%)</td><td>869/1556 (55.8%)</td></tr><tr><th scope="row">East Asian</th><td>1550</td><td>777/1550 (50.1%)</td><td>553/1550 (35.7%)</td></tr><tr><th scope="row">Indian</th><td>1516</td><td>753/1516 (49.7%)</td><td>738/1516 (48.7%)</td></tr><tr><th scope="row">Latino_Hispanic</th><td>1623</td><td>793/1623 (48.9%)</td><td>712/1623 (43.9%)</td></tr><tr><th scope="row">Middle Eastern</th><td>1209</td><td>813/1209 (67.2%)</td><td>774/1209 (64.0%)</td></tr><tr><th scope="row">Southeast Asian</th><td>1415</td><td>735/1415 (51.9%)</td><td>545/1415 (38.5%)</td></tr><tr><th scope="row">White</th><td>2085</td><td>1122/2085 (53.8%)</td><td>1039/2085 (49.8%)</td></tr></tbody>
-</table>
-</div>
+<details class="table-accordion" style="margin-top: 0.75rem;">
+  <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--structure); padding: 0.35rem 0.5rem; background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 4px; display: inline-block; margin-bottom: 0.4rem;">
+    ▸ View tabular cohort composition counts &amp; percentages
+  </summary>
+  <div class="table-wrapper" role="region" tabindex="0" aria-label="Cohort composition counts">
+  <table class="cohort-counts-table">
+    <caption>Text equivalent of the cohort composition chart</caption>
+    <thead><tr><th scope="col">Cohort</th><th scope="col">n</th><th scope="col">Annotated Male</th><th scope="col">Predicted Male</th></tr></thead>
+    <tbody><tr><th scope="row">Black</th><td>1556</td><td>799/1556 (51.3%)</td><td>869/1556 (55.8%)</td></tr><tr><th scope="row">East Asian</th><td>1550</td><td>777/1550 (50.1%)</td><td>553/1550 (35.7%)</td></tr><tr><th scope="row">Indian</th><td>1516</td><td>753/1516 (49.7%)</td><td>738/1516 (48.7%)</td></tr><tr><th scope="row">Latino_Hispanic</th><td>1623</td><td>793/1623 (48.9%)</td><td>712/1623 (43.9%)</td></tr><tr><th scope="row">Middle Eastern</th><td>1209</td><td>813/1209 (67.2%)</td><td>774/1209 (64.0%)</td></tr><tr><th scope="row">Southeast Asian</th><td>1415</td><td>735/1415 (51.9%)</td><td>545/1415 (38.5%)</td></tr><tr><th scope="row">White</th><td>2085</td><td>1122/2085 (53.8%)</td><td>1039/2085 (49.8%)</td></tr></tbody>
+  </table>
+  </div>
+</details>
 
 
         </section>
@@ -521,41 +535,46 @@
   </svg>
   <figcaption>These are descriptive error rates, not disparity estimates or significance flags. Rates with an annotated-class denominator below 30 are withheld. Outline and fill identify the error type; colour does not imply failure. Cross-cohort disparity intervals and tests appear below.</figcaption>
 </figure>
-<div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
-<table class="error-counts-table">
-  <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
-  <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
-  <tbody><tr>
-    <th scope="row">Black</th>
-    <td>115 / 799 (14.39%)</td>
-    <td>185 / 757 (24.44%)</td>
-  </tr><tr>
-    <th scope="row">East Asian</th>
-    <td>261 / 777 (33.59%)</td>
-    <td>37 / 773 (4.79%)</td>
-  </tr><tr>
-    <th scope="row">Indian</th>
-    <td>113 / 753 (15.01%)</td>
-    <td>98 / 763 (12.84%)</td>
-  </tr><tr>
-    <th scope="row">Latino_Hispanic</th>
-    <td>127 / 793 (16.02%)</td>
-    <td>46 / 830 (5.54%)</td>
-  </tr><tr>
-    <th scope="row">Middle Eastern</th>
-    <td>73 / 813 (8.98%)</td>
-    <td>34 / 396 (8.59%)</td>
-  </tr><tr>
-    <th scope="row">Southeast Asian</th>
-    <td>237 / 735 (32.24%)</td>
-    <td>47 / 680 (6.91%)</td>
-  </tr><tr>
-    <th scope="row">White</th>
-    <td>158 / 1122 (14.08%)</td>
-    <td>75 / 963 (7.79%)</td>
-  </tr></tbody>
-</table>
-</div>
+<details class="table-accordion" style="margin-top: 0.75rem;">
+  <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--structure); padding: 0.35rem 0.5rem; background: var(--tint-navy); border: 1px solid var(--border-color); border-radius: 4px; display: inline-block; margin-bottom: 0.4rem;">
+    ▸ View tabular false-negative and false-positive rates
+  </summary>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Conditional error counts and rates">
+  <table class="error-counts-table">
+    <caption>Text equivalent of the error chart; FN / annotated positives and FP / annotated negatives</caption>
+    <thead><tr><th scope="col">Cohort</th><th scope="col">Missed positives</th><th scope="col">False positives</th></tr></thead>
+    <tbody><tr>
+      <th scope="row">Black</th>
+      <td>115 / 799 (14.39%)</td>
+      <td>185 / 757 (24.44%)</td>
+    </tr><tr>
+      <th scope="row">East Asian</th>
+      <td>261 / 777 (33.59%)</td>
+      <td>37 / 773 (4.79%)</td>
+    </tr><tr>
+      <th scope="row">Indian</th>
+      <td>113 / 753 (15.01%)</td>
+      <td>98 / 763 (12.84%)</td>
+    </tr><tr>
+      <th scope="row">Latino_Hispanic</th>
+      <td>127 / 793 (16.02%)</td>
+      <td>46 / 830 (5.54%)</td>
+    </tr><tr>
+      <th scope="row">Middle Eastern</th>
+      <td>73 / 813 (8.98%)</td>
+      <td>34 / 396 (8.59%)</td>
+    </tr><tr>
+      <th scope="row">Southeast Asian</th>
+      <td>237 / 735 (32.24%)</td>
+      <td>47 / 680 (6.91%)</td>
+    </tr><tr>
+      <th scope="row">White</th>
+      <td>158 / 1122 (14.08%)</td>
+      <td>75 / 963 (7.79%)</td>
+    </tr></tbody>
+  </table>
+  </div>
+</details>
 
             <aside class="worked-example"><h3>A worked example: Black</h3><p>In Black, 115 / (684 + 115) = 14.39% of annotated positive cases were predicted negative. Among annotated negatives, 185 / (572 + 185) = 24.44% were predicted positive. Across these cohorts, missed-positive rates range from 8.98% (Middle Eastern) to 33.59% (East Asian). Their 24.61-point gap matches global EOP 0.246116; its uncertainty and test appear below.</p></aside>
 
@@ -835,9 +854,9 @@
 
 
             <!-- How to Read These Metrics Reference Guide -->
-            <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;" open>
+            <details class="metric-guide-details" style="margin: 1.25rem 0; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f8fafc;">
                 <summary style="cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.88rem; color: var(--structure);">
-                    How to Read These Metrics (In Plain English)
+                    ▸ How to Read These Metrics (In Plain English) — Click to expand glossary &amp; analogies
                 </summary>
                 <div style="padding: 0 1rem 1rem 1rem;">
                     <div class="metric-guide-grid">
@@ -884,7 +903,33 @@
             </p>
             <p class="reader-key">Each group is compared with the full population mean, which includes that group. DPD/EOP/EOD here are absolute gaps; subgroup DIR is symmetric against the mean. These are different estimands from the global maximum-minus-minimum differences and lowest/highest ratio above.</p>
 
-            <section class="cohort-evidence" aria-label="Evidence for Middle Eastern">
+            <div class="cohort-filter-toolbar">
+                <label for="cohort-filter-select">Demographic Cohort View:</label>
+                <select id="cohort-filter-select" onchange="filterCohortDetail(this.value)" aria-label="Select cohort to inspect">
+                    <option value="all">Show All Cohorts (Consolidated View)</option>
+
+                    <option value="cohort-1">Middle Eastern (n=1209)</option>
+
+                    <option value="cohort-2">East Asian (n=1550)</option>
+
+                    <option value="cohort-3">Southeast Asian (n=1415)</option>
+
+                    <option value="cohort-4">Black (n=1556)</option>
+
+                    <option value="cohort-5">Latino_Hispanic (n=1623)</option>
+
+                    <option value="cohort-6">White (n=2085)</option>
+
+                    <option value="cohort-7">Indian (n=1516)</option>
+
+                </select>
+                <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: auto;">
+                    Filter individual cohorts to minimize vertical scrolling
+                </span>
+            </div>
+
+
+            <section id="cohort-1" class="cohort-evidence cohort-detail-item" aria-label="Evidence for Middle Eastern">
                 <h3>Middle Eastern <small>(n=1209)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=813, negatives=396.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Middle Eastern">
@@ -924,7 +969,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for East Asian">
+            <section id="cohort-2" class="cohort-evidence cohort-detail-item" aria-label="Evidence for East Asian">
                 <h3>East Asian <small>(n=1550)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=777, negatives=773.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for East Asian">
@@ -964,7 +1009,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for Southeast Asian">
+            <section id="cohort-3" class="cohort-evidence cohort-detail-item" aria-label="Evidence for Southeast Asian">
                 <h3>Southeast Asian <small>(n=1415)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=735, negatives=680.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Southeast Asian">
@@ -1004,7 +1049,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for Black">
+            <section id="cohort-4" class="cohort-evidence cohort-detail-item" aria-label="Evidence for Black">
                 <h3>Black <small>(n=1556)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=799, negatives=757.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Black">
@@ -1044,7 +1089,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for Latino_Hispanic">
+            <section id="cohort-5" class="cohort-evidence cohort-detail-item" aria-label="Evidence for Latino_Hispanic">
                 <h3>Latino_Hispanic <small>(n=1623)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=793, negatives=830.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Latino_Hispanic">
@@ -1084,7 +1129,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for White">
+            <section id="cohort-6" class="cohort-evidence cohort-detail-item" aria-label="Evidence for White">
                 <h3>White <small>(n=2085)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=1122, negatives=963.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for White">
@@ -1124,7 +1169,7 @@
                 <p class="evidence-note">Reported p drives the evidence badge. Adjustment: holm_bonferroni. Hypothesis families: selection_rate, conditional_odds. Raw p is shown before adjustment.</p>
             </section>
 
-            <section class="cohort-evidence" aria-label="Evidence for Indian">
+            <section id="cohort-7" class="cohort-evidence cohort-detail-item" aria-label="Evidence for Indian">
                 <h3>Indian <small>(n=1516)</small></h3>
                 <p style="font-size:0.8rem">Conditional support: positives=753, negatives=763.</p>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Metric evidence for Indian">
@@ -1186,8 +1231,9 @@
             <p class="technical-note">28 statistically flagged metric/cohort comparisons triggered this single global surrogate analysis. The metric tables show their tests; these are not separate causal explanations.</p>
 
 
-            <div style="margin: 1.5rem 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
+            <div class="explainability-flex-container">
+                <div>
+                    <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
 
 
 
@@ -1195,194 +1241,197 @@
 
 
 
-                <svg class="inline-chart" width="450" height="230"
-                     viewBox="0 0 450 230"
-                     role="img" aria-label="Feature attribution bars">
+                    <svg class="inline-chart" width="450" height="230"
+                         viewBox="0 0 450 230"
+                         role="img" aria-label="Feature attribution bars">
 
 
 
 
-                        <text x="132" y="17"
-                              font-size="11" fill="#475569" text-anchor="end">gender_Female</text>
-                        <rect x="140" y="5" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="5" width="240.0"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="388.0" y="17"
-                              font-size="11" font-weight="600" fill="#1e293b">1.018</text>
+                            <text x="132" y="17"
+                                  font-size="11" fill="#475569" text-anchor="end">gender_Female</text>
+                            <rect x="140" y="5" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="5" width="240.0"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="388.0" y="17"
+                                  font-size="11" font-weight="600" fill="#1e293b">1.018</text>
 
 
 
 
-                        <text x="132" y="39"
-                              font-size="11" fill="#475569" text-anchor="end">gender_Male</text>
-                        <rect x="140" y="27" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="27" width="223.94703183294823"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="371.94703183294826" y="39"
-                              font-size="11" font-weight="600" fill="#1e293b">0.950</text>
+                            <text x="132" y="39"
+                                  font-size="11" fill="#475569" text-anchor="end">gender_Male</text>
+                            <rect x="140" y="27" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="27" width="223.94703183294823"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="371.94703183294826" y="39"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.950</text>
 
 
 
 
-                        <text x="132" y="61"
-                              font-size="11" fill="#475569" text-anchor="end">age_3-9</text>
-                        <rect x="140" y="49" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="49" width="62.68728140323449"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="210.6872814032345" y="61"
-                              font-size="11" font-weight="600" fill="#1e293b">0.266</text>
+                            <text x="132" y="61"
+                                  font-size="11" fill="#475569" text-anchor="end">age_3-9</text>
+                            <rect x="140" y="49" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="49" width="62.68728140323449"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="210.6872814032345" y="61"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.266</text>
 
 
 
 
-                        <text x="132" y="83"
-                              font-size="11" fill="#475569" text-anchor="end">race_Black</text>
-                        <rect x="140" y="71" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="71" width="49.04876917884919"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="197.0487691788492" y="83"
-                              font-size="11" font-weight="600" fill="#1e293b">0.208</text>
+                            <text x="132" y="83"
+                                  font-size="11" fill="#475569" text-anchor="end">race_Black</text>
+                            <rect x="140" y="71" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="71" width="49.04876917884919"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="197.0487691788492" y="83"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.208</text>
 
 
 
 
-                        <text x="132" y="105"
-                              font-size="11" fill="#475569" text-anchor="end">race_East Asian</text>
-                        <rect x="140" y="93" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="93" width="44.462608907677065"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="192.46260890767707" y="105"
-                              font-size="11" font-weight="600" fill="#1e293b">0.189</text>
+                            <text x="132" y="105"
+                                  font-size="11" fill="#475569" text-anchor="end">race_East Asian</text>
+                            <rect x="140" y="93" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="93" width="44.462608907677065"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="192.46260890767707" y="105"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.189</text>
 
 
 
 
-                        <text x="132" y="127"
-                              font-size="11" fill="#475569" text-anchor="end">age_10-19</text>
-                        <rect x="140" y="115" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="115" width="35.00048035349302"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="183.000480353493" y="127"
-                              font-size="11" font-weight="600" fill="#1e293b">0.148</text>
+                            <text x="132" y="127"
+                                  font-size="11" fill="#475569" text-anchor="end">age_10-19</text>
+                            <rect x="140" y="115" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="115" width="35.00048035349302"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="183.000480353493" y="127"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.148</text>
 
 
 
 
-                        <text x="132" y="149"
-                              font-size="11" fill="#475569" text-anchor="end">race_Southeast Asian</text>
-                        <rect x="140" y="137" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="137" width="34.86446626623381"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="182.86446626623382" y="149"
-                              font-size="11" font-weight="600" fill="#1e293b">0.148</text>
+                            <text x="132" y="149"
+                                  font-size="11" fill="#475569" text-anchor="end">race_Southeast Asian</text>
+                            <rect x="140" y="137" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="137" width="34.86446626623381"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="182.86446626623382" y="149"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.148</text>
 
 
 
 
-                        <text x="132" y="171"
-                              font-size="11" fill="#475569" text-anchor="end">age_40-49</text>
-                        <rect x="140" y="159" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="159" width="23.924758261482857"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="171.92475826148285" y="171"
-                              font-size="11" font-weight="600" fill="#1e293b">0.101</text>
+                            <text x="132" y="171"
+                                  font-size="11" fill="#475569" text-anchor="end">age_40-49</text>
+                            <rect x="140" y="159" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="159" width="23.924758261482857"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="171.92475826148285" y="171"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.101</text>
 
 
 
 
-                        <text x="132" y="193"
-                              font-size="11" fill="#475569" text-anchor="end">age_50-59</text>
-                        <rect x="140" y="181" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="181" width="21.164843714653788"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="169.16484371465378" y="193"
-                              font-size="11" font-weight="600" fill="#1e293b">0.090</text>
+                            <text x="132" y="193"
+                                  font-size="11" fill="#475569" text-anchor="end">age_50-59</text>
+                            <rect x="140" y="181" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="181" width="21.164843714653788"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="169.16484371465378" y="193"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.090</text>
 
 
 
 
-                        <text x="132" y="215"
-                              font-size="11" fill="#475569" text-anchor="end">race_Middle Eastern</text>
-                        <rect x="140" y="203" width="240"
-                              height="16" fill="#f1f5f9" rx="3"/>
-                        <rect x="140" y="203" width="16.78016951509654"
-                              height="16" fill="#0f766e" rx="3"/>
-                        <text x="164.78016951509653" y="215"
-                              font-size="11" font-weight="600" fill="#1e293b">0.071</text>
+                            <text x="132" y="215"
+                                  font-size="11" fill="#475569" text-anchor="end">race_Middle Eastern</text>
+                            <rect x="140" y="203" width="240"
+                                  height="16" fill="#f1f5f9" rx="3"/>
+                            <rect x="140" y="203" width="16.78016951509654"
+                                  height="16" fill="#0f766e" rx="3"/>
+                            <text x="164.78016951509653" y="215"
+                                  font-size="11" font-weight="600" fill="#1e293b">0.071</text>
 
-                </svg>
+                    </svg>
+                </div>
+                <div>
+                    <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Numerical attribution table</h4>
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Demographic Feature</th>
+                                <th scope="col">Mean absolute contribution to surrogate log-odds</th>
+                            </tr>
+                        </thead>
+                        <tbody>
 
-                <div class="table-wrapper" tabindex="0" role="region" aria-label="Demographic surrogate association values">
-                <table style="margin-top: 1.5rem;">
-                    <thead>
-                        <tr>
-                            <th scope="col">Demographic Feature</th>
-                            <th scope="col">Mean absolute contribution to surrogate log-odds</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            <tr>
+                                <th scope="row"><code>gender_Female</code></th>
+                                <td>1.0178</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>gender_Female</code></th>
-                            <td>1.0178</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>gender_Male</code></th>
+                                <td>0.9497</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>gender_Male</code></th>
-                            <td>0.9497</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>age_3-9</code></th>
+                                <td>0.2658</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>age_3-9</code></th>
-                            <td>0.2658</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>race_Black</code></th>
+                                <td>0.2080</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>race_Black</code></th>
-                            <td>0.2080</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>race_East Asian</code></th>
+                                <td>0.1886</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>race_East Asian</code></th>
-                            <td>0.1886</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>age_10-19</code></th>
+                                <td>0.1484</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>age_10-19</code></th>
-                            <td>0.1484</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>race_Southeast Asian</code></th>
+                                <td>0.1479</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>race_Southeast Asian</code></th>
-                            <td>0.1479</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>age_40-49</code></th>
+                                <td>0.1015</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>age_40-49</code></th>
-                            <td>0.1015</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>age_50-59</code></th>
+                                <td>0.0898</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>age_50-59</code></th>
-                            <td>0.0898</td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><code>race_Middle Eastern</code></th>
+                                <td>0.0712</td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><code>race_Middle Eastern</code></th>
-                            <td>0.0712</td>
-                        </tr>
-
-                    </tbody>
-                </table>
+                        </tbody>
+                    </table>
+                    </div>
                 </div>
             </div>
 
@@ -1411,11 +1460,11 @@
         <section class="section-card section-closure" aria-labelledby="closure-title">
             <h2 id="closure-title">Review actions and closure criteria</h2>
             <p>The diagnostic flag opens a review. Closing the software issue does not close scientific or human acceptance.</p>
-            <ol class="closure-list">
-                <li><strong>Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
-                <li><strong>Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
-                <li><strong>Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
-                <li><strong>Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
+            <ol class="closure-grid">
+                <li class="closure-card"><strong>1. Verify the finding.</strong> A second reviewer reproduces one global and one cohort result from the retained records, checking counts, intervals and adjusted tests. Close when the arithmetic and interpretation are independently agreed.</li>
+                <li class="closure-card"><strong>2. Resolve model identity.</strong> The run owner supplies the exact checkpoint, preprocessing, label mapping and prediction export. Until then, conclusions describe retained predictions and must not be promoted into a verified architecture comparison.</li>
+                <li class="closure-card"><strong>3. Check intended use and coverage.</strong> Both reviewers document which errors matter for the actual use case and which populations were evaluated. Cohorts suppressed here do not describe support for unreported age/gender intersections. One benchmark does not establish deployment performance.</li>
+                <li class="closure-card"><strong>4. Accept the report.</strong> The report author and peer reviewer check the HTML and PDF, reconcile the evidence hashes, and record their sign-off before delivery. Missing evidence remains an open limitation.</li>
             </ol>
             <p class="reader-key"><strong>Evidence status:</strong> Run scope not supplied. Model identity: not supplied; inspect the run manifest.</p>
             <p class="technical-note">Reproduction package: exact metric evidence is embedded in this standalone HTML. For the retained reference, use <code>make audit</code> (Windows: <code>make.bat audit</code>); the source snapshot and numerical manifest are under <code>docs/research/</code>. The paired report manifest and PDF provenance sidecar record the rendered file hashes. A general audit requires its own input records and run manifest.</p>
@@ -1425,5 +1474,17 @@
         </footer>
     </div>
 <script id="bias-aperture-evidence" type="application/json">{"context": {"attributions": [{"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "White"}], "backend": "dual", "backend_status": "Both backend executions completed; 0 point-estimate discrepancies detected.", "cohort_counts": {"Black": {"fn": 115, "fp": 185, "n": 1556, "tn": 572, "tp": 684}, "East Asian": {"fn": 261, "fp": 37, "n": 1550, "tn": 736, "tp": 516}, "Indian": {"fn": 113, "fp": 98, "n": 1516, "tn": 665, "tp": 640}, "Latino_Hispanic": {"fn": 127, "fp": 46, "n": 1623, "tn": 784, "tp": 666}, "Middle Eastern": {"fn": 73, "fp": 34, "n": 1209, "tn": 362, "tp": 740}, "Southeast Asian": {"fn": 237, "fp": 47, "n": 1415, "tn": 633, "tp": 498}, "White": {"fn": 158, "fp": 75, "n": 2085, "tn": 888, "tp": 964}}, "dataset_limitations": ["FairFace demographic categories describe human annotations of perceived facial attributes, including binary gender (\u0027Male\u0027 / \u0027Female\u0027); they are not self-reported identities, ground-truth biological realities, or objective skin tone.", "Positive class designates predicted \u0027Male\u0027; this is a binary classifier convention, not a beneficial employment selection or welfare outcome. Group base-rate differences in annotations yield intrinsic demographic disparity even for a perfect classifier (DPD=0.1839).", "Model inferences evaluate specific released checkpoint weights and preprocessing pipelines; observed disparities do not isolate architecture as an isolated causal factor.", "Feature attributions derive from an additive logistic surrogate over categorical demographic features, identifying statistical associations in prediction space; they do not provide causal image-space explanations.", "Diagnostic thresholds and parity badges (PASS / WARN / FAIL) represent project audit policies and regulatory risk indicators under EU AI Act Art. 10 and NIST AI RMF; they do not constitute statutory compliance certifications or judicial findings."], "dataset_name": "FairFace Benchmark Dataset", "explanations": [{"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for ALL. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "ALL"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Black. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Black"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for East Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "East Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Indian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Indian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Latino_Hispanic. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Latino_Hispanic"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Middle Eastern. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Middle Eastern"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "demographic_parity_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for Southeast Asian. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "disparate_impact_ratio", "proxy_warning": false, "subgroup": "Southeast Asian"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equal_opportunity_difference", "proxy_warning": false, "subgroup": "White"}, {"base64_visualizations": [], "details": "Surrogate Shapley attribution computed across 10954 subjects for White. These demographic surrogate associations summarize prediction log-odds across the full audit; they do not explain images, causation, or the disparity itself.", "feature_attributions": {"age_10-19": 0.14843089411511196, "age_3-9": 0.26584575795397963, "age_40-49": 0.1014607006639384, "age_50-59": 0.0897563874736693, "gender_Female": 1.0177978767103315, "gender_Male": 0.9497200562298155, "race_Black": 0.20800722135619942, "race_East Asian": 0.1885581205801483, "race_Middle Eastern": 0.07116175376376954, "race_Southeast Asian": 0.1478540822433823}, "ita_category": null, "ita_value": null, "metric_name": "equalized_odds_difference", "proxy_warning": false, "subgroup": "White"}], "metrics": [{"adjusted_p_value": 2.4801317490590603e-65, "adjustment_method": "holm_bonferroni", "ci_lower": 0.24811590036619388, "ci_upper": 0.3213573932880901, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.2834243176178661, "p_value": 2.4801317490590603e-65, "raw_p_value": 1.5500823431619127e-66, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 7.59736689247142e-58, "adjustment_method": "holm_bonferroni", "ci_lower": 0.2086167756980244, "ci_upper": 0.2752770294227065, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.2461164379983568, "p_value": 7.59736689247142e-58, "raw_p_value": 5.064911261647613e-59, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 4.0519290093180906e-58, "adjustment_method": "holm_bonferroni", "ci_lower": 0.2053293722643551, "ci_upper": 0.2752770294227065, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.2461164379983568, "p_value": 4.0519290093180906e-58, "raw_p_value": 2.5324556308238066e-59, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 2.4801317490590603e-65, "adjustment_method": "holm_bonferroni", "ci_lower": 0.5116267617275102, "ci_upper": 0.5966239912266305, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.5572868217054263, "p_value": 2.4801317490590603e-65, "raw_p_value": 1.5500823431619127e-66, "subgroup": "ALL", "subgroup_sample_size": 10954}, {"adjusted_p_value": 4.741193265347668e-11, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0569014742258091, "ci_upper": 0.10059341275726433, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.08103213109460317, "p_value": 4.741193265347668e-11, "raw_p_value": 5.926491581684585e-12, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 0.003535737464890305, "adjustment_method": "holm_bonferroni", "ci_lower": 0.018136639266029566, "ci_upper": 0.06597565804656956, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.043224783742108586, "p_value": 0.003535737464890305, "raw_p_value": 0.0008839343662225762, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 1.270297144949694e-43, "adjustment_method": "holm_bonferroni", "ci_lower": 0.11857764813769038, "ci_upper": 0.1702472039015342, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.1432621376515815, "p_value": 1.270297144949694e-43, "raw_p_value": 9.073551035354958e-45, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 4.741193265347668e-11, "adjustment_method": "holm_bonferroni", "ci_lower": 0.8257762925475995, "ci_upper": 0.8938974767457204, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.8549067940354401, "p_value": 4.741193265347668e-11, "raw_p_value": 5.926491581684585e-12, "subgroup": "Black", "subgroup_sample_size": 1556}, {"adjusted_p_value": 1.601948091970807e-23, "adjustment_method": "holm_bonferroni", "ci_lower": 0.09989926062993552, "ci_upper": 0.14428649521209908, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.12067696584544169, "p_value": 1.601948091970807e-23, "raw_p_value": 1.3349567433090058e-24, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 7.207851807643188e-29, "adjustment_method": "holm_bonferroni", "ci_lower": 0.11772175265256384, "ci_upper": 0.17611158745289726, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.14875263977473918, "p_value": 7.207851807643188e-29, "raw_p_value": 5.54450139049476e-30, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 1.3306803337187423e-28, "adjustment_method": "holm_bonferroni", "ci_lower": 0.11772175265256384, "ci_upper": 0.17611158745289726, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.14875263977473918, "p_value": 1.3306803337187423e-28, "raw_p_value": 1.108900278098952e-29, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 1.601948091970807e-23, "adjustment_method": "holm_bonferroni", "ci_lower": 0.6993378121911844, "ci_upper": 0.7913700590328757, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.7472475174242891, "p_value": 1.601948091970807e-23, "raw_p_value": 1.3349567433090058e-24, "subgroup": "East Asian", "subgroup_sample_size": 1550}, {"adjusted_p_value": 0.8968725732216878, "adjustment_method": "holm_bonferroni", "ci_lower": 0.000222687576156815, "ci_upper": 0.027768822911772163, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.009356228468968053, "p_value": 0.8968725732216878, "raw_p_value": 0.4484362866108439, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.018019415741165314, "adjustment_method": "holm_bonferroni", "ci_lower": 0.014017105028105468, "ci_upper": 0.06169766562196416, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.037088295070179744, "p_value": 0.018019415741165314, "raw_p_value": 0.006006471913721771, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.024025887654887085, "adjustment_method": "holm_bonferroni", "ci_lower": 0.01714809328778083, "ci_upper": 0.05607379936269077, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.037088295070179744, "p_value": 0.024025887654887085, "raw_p_value": 0.012012943827443542, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.8968725732216878, "adjustment_method": "holm_bonferroni", "ci_lower": 0.9455111297482186, "ci_upper": 0.9995301579805325, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9807804304079193, "p_value": 0.8968725732216878, "raw_p_value": 0.4484362866108439, "subgroup": "Indian", "subgroup_sample_size": 1516}, {"adjusted_p_value": 0.004676168957002923, "adjustment_method": "holm_bonferroni", "ci_lower": 0.01475661140637736, "ci_upper": 0.06020728058897421, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.03875738243757493, "p_value": 0.004676168957002923, "raw_p_value": 0.0007793614928338205, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 0.04040669684074049, "adjustment_method": "holm_bonferroni", "ci_lower": 0.004403826060852501, "ci_upper": 0.05034259120541459, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.02700337204684644, "p_value": 0.04040669684074049, "raw_p_value": 0.04040669684074049, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 3.565526100498466e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.030280162331665472, "ci_upper": 0.05874420004992632, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.045701908758630026, "p_value": 3.565526100498466e-05, "raw_p_value": 5.093608714997808e-06, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 0.004676168957002923, "adjustment_method": "holm_bonferroni", "ci_lower": 0.8738358995894758, "ci_upper": 0.9685737959067616, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9188244039730027, "p_value": 0.004676168957002923, "raw_p_value": 0.0007793614928338205, "subgroup": "Latino_Hispanic", "subgroup_sample_size": 1623}, {"adjusted_p_value": 6.263835125531003e-32, "adjustment_method": "holm_bonferroni", "ci_lower": 0.13622251518736497, "ci_upper": 0.18746968372376324, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.1627473517724244, "p_value": 6.263835125531003e-32, "raw_p_value": 4.474167946807859e-33, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 2.1402545423266916e-13, "adjustment_method": "holm_bonferroni", "ci_lower": 0.07687757329584921, "ci_upper": 0.11550597022283517, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.09736379822361763, "p_value": 2.1402545423266916e-13, "raw_p_value": 2.378060602585213e-14, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 3.8048969641363406e-13, "adjustment_method": "holm_bonferroni", "ci_lower": 0.07687757329584921, "ci_upper": 0.11550597022283517, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.09736379822361763, "p_value": 3.8048969641363406e-13, "raw_p_value": 4.756121205170426e-14, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 6.263835125531003e-32, "adjustment_method": "holm_bonferroni", "ci_lower": 0.7169280235408607, "ci_upper": 0.777902790411828, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.745786113316717, "p_value": 6.263835125531003e-32, "raw_p_value": 4.474167946807859e-33, "subgroup": "Middle Eastern", "subgroup_sample_size": 1209}, {"adjusted_p_value": 1.1742089320841736e-12, "adjustment_method": "holm_bonferroni", "ci_lower": 0.06863380498239026, "ci_upper": 0.11562198219318809, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.09229214879312203, "p_value": 1.1742089320841736e-12, "raw_p_value": 1.1742089320841736e-13, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 1.458676369385777e-22, "adjustment_method": "holm_bonferroni", "ci_lower": 0.10352282365392876, "ci_upper": 0.16517718569532042, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.13529428345924, "p_value": 1.458676369385777e-22, "raw_p_value": 1.3260694267143428e-23, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 2.6521388534286854e-22, "adjustment_method": "holm_bonferroni", "ci_lower": 0.10352282365392876, "ci_upper": 0.16517718569532042, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.13529428345924, "p_value": 2.6521388534286854e-22, "raw_p_value": 2.6521388534286855e-23, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 1.1742089320841736e-12, "adjustment_method": "holm_bonferroni", "ci_lower": 0.7582144950998558, "ci_upper": 0.85549097914055, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.8066982413231628, "p_value": 1.1742089320841736e-12, "raw_p_value": 1.1742089320841736e-13, "subgroup": "Southeast Asian", "subgroup_sample_size": 1415}, {"adjusted_p_value": 0.14434588605275578, "adjustment_method": "holm_bonferroni", "ci_lower": 0.0019671282187805773, "ci_upper": 0.0392954372177628, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "demographic_parity_difference", "metric_value": 0.020870183531830733, "p_value": 0.14434588605275578, "raw_p_value": 0.036086471513188945, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 6.834956225504585e-05, "adjustment_method": "holm_bonferroni", "ci_lower": 0.028121781801337613, "ci_upper": 0.06446190697087965, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equal_opportunity_difference", "metric_value": 0.04633473178322056, "p_value": 6.834956225504585e-05, "raw_p_value": 1.1391593709174307e-05, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 0.00011391593709174307, "adjustment_method": "holm_bonferroni", "ci_lower": 0.028435652954855246, "ci_upper": 0.06446190697087965, "hypothesis_family": "conditional_odds", "insufficient_sample": false, "metric_name": "equalized_odds_difference", "metric_value": 0.04633473178322056, "p_value": 0.00011391593709174307, "raw_p_value": 2.2783187418348614e-05, "subgroup": "White", "subgroup_sample_size": 2085}, {"adjusted_p_value": 0.14434588605275578, "adjustment_method": "holm_bonferroni", "ci_lower": 0.924155072515892, "ci_upper": 0.9959902657731049, "hypothesis_family": "selection_rate", "insufficient_sample": false, "metric_name": "disparate_impact_ratio", "metric_value": 0.9581190253475774, "p_value": 0.14434588605275578, "raw_p_value": 0.036086471513188945, "subgroup": "White", "subgroup_sample_size": 2085}], "model_description": "Contrastive vision-language foundation model (92.9M parameters, google/siglip-base-patch16-224) fine-tuned for perceived gender classification (prithivMLmods/Realistic-Gender-Classification). Regenerated on NVIDIA L4 GPU.", "model_name": "SigLIP (Realistic Gender Classification)", "protected_axis": "race", "provenance": {"architecture": "Sigmoid Contrastive Vision-Language (google/siglip-base-patch16-224)", "bootstrap_resamples": 1000, "bootstrap_seed": 42, "checkpoint_commit": "b24f5a639be582a2082b20fb9759c53326eb2da7", "evaluation_cohort": "FairFace validation cohort (N=10,954)", "execution_platform": "Windows-11-10.0.26300-SP0", "hf_repository": "prithivMLmods/Realistic-Gender-Classification", "input_records_sha256": "4bb87c08a39825baeefd676da21453f501f6a980b80bbc6fb05fd0392c5ffc11", "model_id": "siglip", "model_name": "SigLIP (Realistic Gender Classification)", "negative_label": "Female", "parameters": "92.9 Million", "positive_label": "Male", "protected_axis": "race", "significance_alpha": 0.05, "task_name": "binary perceived gender classification"}, "regulatory_map": {"demographic_parity_difference": "EU AI Act Art. 10(2)(f) / NIST Measure 2.11", "disparate_impact_ratio": "EEOC 4/5ths Rule / EU AI Act Annex IV \u00a72(g)", "equal_opportunity_difference": "EU AI Act Art. 10(3) / NIST Measure 2.11", "equalized_odds_difference": "EU AI Act Art. 10(2)(g) / NIST Measure 2.11"}, "subgroup_support": {"Black": {"negative_n": 757, "positive_n": 799}, "East Asian": {"negative_n": 773, "positive_n": 777}, "Indian": {"negative_n": 763, "positive_n": 753}, "Latino_Hispanic": {"negative_n": 830, "positive_n": 793}, "Middle Eastern": {"negative_n": 396, "positive_n": 813}, "Southeast Asian": {"negative_n": 680, "positive_n": 735}, "White": {"negative_n": 963, "positive_n": 1122}}, "timestamp": "2026-11-03 06:29:03 UTC", "total_subjects": 10954, "visual_explainability_paths": []}, "version": 1}</script>
+<script>
+function filterCohortDetail(val) {
+    var items = document.querySelectorAll('.cohort-detail-item');
+    items.forEach(function(el) {
+        if (val === 'all' || el.id === val) {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    });
+}
+</script>
 </body>
 </html>

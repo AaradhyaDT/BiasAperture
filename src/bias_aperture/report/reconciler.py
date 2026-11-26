@@ -71,7 +71,13 @@ class ReportReconciler:
 
         for html_path in html_files:
             if html_path.name.startswith(
-                ("test_", "tmp_", "audit_report_custom", "audit_report_fairface")
+                (
+                    "test_",
+                    "tmp_",
+                    "audit_report_custom",
+                    "audit_report_fairface",
+                    "demo_",
+                )
             ):
                 continue
             name = html_path.name
@@ -264,7 +270,13 @@ class ReportReconciler:
         html_files = sorted(target_dir.glob("*.html"))
         for html_path in html_files:
             if html_path.name.startswith(
-                ("test_", "tmp_", "audit_report_custom", "audit_report_fairface")
+                (
+                    "test_",
+                    "tmp_",
+                    "audit_report_custom",
+                    "audit_report_fairface",
+                    "demo_",
+                )
             ):
                 continue
             name = html_path.name
