@@ -915,3 +915,125 @@ def test_phase2_custom_column_mapping_and_cli_parity() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_dataset_scanner_detects_valid_fairface(tmp_path: Path) -> None:
+    """Verify scan_local_fairface detects valid local FairFace labels and images."""
+    from bias_aperture.ui.dataset_scanner import scan_local_fairface
+
+    ff_root = tmp_path / "data" / "fairface-img-margin025-trainval"
+    (ff_root / "data").mkdir(parents=True)
+    (ff_root / "val").mkdir(parents=True)
+    (ff_root / "data" / "fairface_label_val.csv").write_text(
+        "file,age,gender,race,service_test\n"
+        "val/1.jpg,20-29,Male,White,True\n"
+        "val/2.jpg,30-39,Female,Black,True\n"
+        "val/3.jpg,40-49,Male,Indian,True\n",
+        encoding="utf-8",
+    )
+    for idx in (1, 2, 3):
+        (ff_root / "val" / f"{idx}.jpg").write_bytes(b"\xff\xd8\xff")
+
+    result = scan_local_fairface(repo_root=tmp_path)
+    assert result["available"] is True
+    assert result["label_count"] == 3
+    assert result["image_count"] == 3
+    assert result["dataset_root"] == "data/fairface-img-margin025-trainval"
+    assert result["device"] in {"cpu", "cuda"}
+    assert "FAIRFACE_IMAGES_SETUP.md" in result["setup_guide"]
+
+
+def test_dataset_scanner_reports_missing_fairface(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify scan_local_fairface reports clear guidance when FairFace is absent."""
+    from bias_aperture.ui.dataset_scanner import scan_local_fairface
+
+    monkeypatch.delenv("BIAS_APERTURE_FAIRFACE_ROOT", raising=False)
+    result = scan_local_fairface(repo_root=tmp_path)
+    assert result["available"] is False
+    assert result["label_count"] == 0
+    assert result["image_count"] == 0
+    assert "FAIRFACE_IMAGES_SETUP.md" in result["setup_guide"]
+    assert result["reason"]
+
+
+def test_server_dataset_status_endpoint_and_origin_guard() -> None:
+    """Verify GET /api/dataset-status returns scanner JSON and enforces same-origin."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    mock_status = {
+        "available": True,
+        "dataset_root": "data/fairface-img-margin025-trainval",
+        "labels_csv": (
+            "data/fairface-img-margin025-trainval/data/fairface_label_val.csv"
+        ),
+        "images_dir": "data/fairface-img-margin025-trainval/val",
+        "label_count": 10954,
+        "image_count": 10954,
+        "device": "cpu",
+        "torch_available": True,
+        "transformers_available": True,
+        "hf_inference_ready": True,
+        "setup_guide": "scripts/FAIRFACE_IMAGES_SETUP.md",
+        "expected_paths": ["data/fairface-img-margin025-trainval"],
+        "status_message": (
+            "Local FairFace validation split detected (10,954 images, 10,954 labels)."
+        ),
+    }
+
+    try:
+        with patch(
+            "bias_aperture.ui.server.scan_local_fairface", return_value=mock_status
+        ):
+            with urllib.request.urlopen(
+                f"{base_url}/api/dataset-status", timeout=10
+            ) as resp:
+                assert resp.status == 200
+                data = json.loads(resp.read().decode("utf-8"))
+                for key in (
+                    "available",
+                    "label_count",
+                    "image_count",
+                    "device",
+                    "setup_guide",
+                ):
+                    assert key in data
+                assert data["available"] is True
+                assert data["image_count"] == 10954
+
+        req_cross = urllib.request.Request(
+            f"{base_url}/api/dataset-status",
+            headers={"Origin": "https://evil.example"},
+            method="GET",
+        )
+        with pytest.raises(urllib.error.HTTPError) as rejected:
+            urllib.request.urlopen(req_cross, timeout=10)
+        assert rejected.value.code == 403
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_dual_input_mode_ui_contract() -> None:
+    """Verify two-option input mode selector and FairFace setup guidance in HTML."""
+    html = build_standalone_studio_html()
+    for token in (
+        'id="input-mode-tabs"',
+        'id="mode-tab-csv"',
+        'id="mode-tab-model"',
+        'id="panel-predictions-csv"',
+        'id="panel-direct-model"',
+        'id="fairface-status-card"',
+        'id="rescan-fairface-btn"',
+        'id="switch-to-csv-btn"',
+        'id="direct-model-select"',
+        'id="direct-sample-size"',
+        "scripts/FAIRFACE_IMAGES_SETUP.md",
+        "R-021",
+    ):
+        assert token in html
+    assert "Users\\" not in html and "Users/" not in html
