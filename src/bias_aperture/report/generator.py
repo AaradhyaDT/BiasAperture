@@ -200,13 +200,17 @@ class HTMLReportGenerator:
         cohort_chart = build_cohort_chart(context.cohort_counts)
         headline_evidence = [metric_evidence(metric) for metric in summary_metrics]
 
-        gradcam_explanation = next(
-            (e for e in resolved_attributions if e.metric_name == "gradcam"),
+        visual_explanation = next(
+            (
+                e
+                for e in resolved_attributions
+                if e.metric_name in ("gradcam", "gmar", "contrastive", "eigencam")
+            ),
             None,
         )
         gradcam_unavailable_reason = (
-            gradcam_explanation.details
-            if gradcam_explanation and not context.visual_explainability_paths
+            visual_explanation.details
+            if visual_explanation and not context.visual_explainability_paths
             else None
         )
 
