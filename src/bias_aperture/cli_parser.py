@@ -139,13 +139,16 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
             "disparities (default: True)."
         ),
     )
-    # Optional Grad-CAM visual explainability configuration
+    # Optional visual explainability (Grad-CAM, GMAR, Contrastive, Eigen-CAM)
     parser.add_argument(
         "--explainability",
         type=str,
         default="shap",
-        choices=["shap", "gradcam"],
-        help="Explainability mode: shap (default) or gradcam.",
+        choices=["shap", "gradcam", "gmar", "contrastive", "eigencam", "auto"],
+        help=(
+            "Explainability mode: shap (default), gradcam (CNNs), gmar (ViTs), "
+            "contrastive (SigLIP/CLIP), eigencam (Edge CNNs), or auto."
+        ),
     )
     parser.add_argument(
         "--gradcam",
