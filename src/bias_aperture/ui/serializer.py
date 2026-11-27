@@ -482,12 +482,19 @@ def serialize_report_context_for_ui(
         ],
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
         "visual_explainability": {
-            "paths": list(context.visual_explainability_paths or []),
+            "paths": list(
+                context.visual_explainability_paths
+                or getattr(context, "visual_explainability", None)
+                or []
+            ),
             "metadata": list(
                 getattr(context, "visual_explainability_metadata", []) or []
             ),
             "unavailable_reason": gradcam_unavailable_reason,
-            "has_visuals": bool(context.visual_explainability_paths),
+            "has_visuals": bool(
+                context.visual_explainability_paths
+                or getattr(context, "visual_explainability", None)
+            ),
         },
         "cli_command": cli_command,
     }

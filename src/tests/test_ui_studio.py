@@ -11,6 +11,7 @@ Verifies:
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -344,6 +345,29 @@ def test_server_live_endpoints_ephemeral(tmp_path: Path) -> None:
             assert "headers" in data
             assert len(data["headers"]) == 6
             assert data["row_count"] == 2
+            assert data["detected_axes"] == {
+                "race": "race",
+                "gender": "gender",
+                "age": "age",
+                "true_label": "true_label",
+                "predicted_label": "predicted_label",
+            }
+
+        # 5b. image_id must never be misclassified as the age column (#130)
+        image_id_csv = (
+            "image_id,race,gender,age,true_label,predicted_label\n"
+            "val/1.jpg,East Asian,Male,3-9,Male,Male\n"
+        )
+        req_image_id = urllib.request.Request(
+            f"{base_url}/api/inspect-csv",
+            data=json.dumps({"content": image_id_csv}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_image_id, timeout=10) as response:
+            assert response.status == 200
+            id_data = json.loads(response.read().decode("utf-8"))
+            assert id_data["detected_axes"]["age"] == "age"
 
         # 6. POST /api/inspect-csv with hermetic file path
         sample_file = tmp_path / "predictions_sample.csv"
@@ -1042,3 +1066,170 @@ def test_standalone_studio_v2_html_compilation() -> None:
         r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
     )
     assert not re.findall(r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I)
+
+
+def test_minimal_default_ui_and_gradcam_hook() -> None:
+    """Verify progressive disclosure decluttering and Grad-CAM hook (#132)."""
+    html = build_standalone_studio_html()
+
+    # Bulky orientation guide strip is removed from default view
+    assert 'class="guide-strip"' not in html
+
+    # Sidebar technical controls and explainability studio collapse via <details>
+    assert '<details class="tech-drawer" id="sidebar-tech-options">' in html
+    assert '<details class="tech-details" id="technical-details-drawer">' in html
+    sidebar_idx = html.index('id="sidebar-tech-options"')
+    for elem_id in ("param-backend", "param-resamples", "cli-command-box"):
+        assert sidebar_idx < html.index(f'id="{elem_id}"')
+
+    # Cohort table does not auto-open the 2x2 drilldown on initial load
+    assert "showDrilldown(cohorts[0])" not in html
+    assert 'id="drilldown-close-btn"' in html
+
+    # Conditional Grad-CAM tab exists, hidden by default when no heatmaps exist
+    assert 'id="tab-btn-gradcam" style="display:none;"' in html
+    assert 'id="gradcam-gallery"' in html
+    assert "renderGradCamGallery()" in html
+
+    # Serializer emits visual_explainability and forwards attached items
+    empty_ctx = ReportContext(metrics=[])
+    empty_vex = serialize_report_context_for_ui(empty_ctx)["visual_explainability"]
+    assert empty_vex["paths"] == []
+    assert empty_vex["has_visuals"] is False
+
+    @dataclasses.dataclass(frozen=True)
+    class _GradCamReportContext(ReportContext):
+        visual_explainability: tuple[dict[str, str], ...] = ()
+
+    sample_item = {"subgroup": "White", "data_uri": "data:image/png;base64,AAAA"}
+    gradcam_ctx = _GradCamReportContext(
+        metrics=[],
+        visual_explainability=(sample_item,),
+    )
+    populated_vex = serialize_report_context_for_ui(gradcam_ctx)[
+        "visual_explainability"
+    ]
+    assert populated_vex["paths"] == [sample_item]
+    assert populated_vex["has_visuals"] is True
+
+
+def test_dataset_scanner_detects_valid_fairface(tmp_path: Path) -> None:
+    """Verify scan_local_fairface detects valid local FairFace labels and images."""
+    from bias_aperture.ui.dataset_scanner import scan_local_fairface
+
+    ff_root = tmp_path / "data" / "fairface-img-margin025-trainval"
+    (ff_root / "data").mkdir(parents=True)
+    (ff_root / "val").mkdir(parents=True)
+    (ff_root / "data" / "fairface_label_val.csv").write_text(
+        "file,age,gender,race,service_test\n"
+        "val/1.jpg,20-29,Male,White,True\n"
+        "val/2.jpg,30-39,Female,Black,True\n"
+        "val/3.jpg,40-49,Male,Indian,True\n",
+        encoding="utf-8",
+    )
+    for idx in (1, 2, 3):
+        (ff_root / "val" / f"{idx}.jpg").write_bytes(b"\xff\xd8\xff")
+
+    result = scan_local_fairface(repo_root=tmp_path)
+    assert result["available"] is True
+    assert result["label_count"] == 3
+    assert result["image_count"] == 3
+    assert result["dataset_root"] == "data/fairface-img-margin025-trainval"
+    assert result["device"] in {"cpu", "cuda"}
+    assert "FAIRFACE_IMAGES_SETUP.md" in result["setup_guide"]
+
+
+def test_dataset_scanner_reports_missing_fairface(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify scan_local_fairface reports clear guidance when FairFace is absent."""
+    from bias_aperture.ui.dataset_scanner import scan_local_fairface
+
+    monkeypatch.delenv("BIAS_APERTURE_FAIRFACE_ROOT", raising=False)
+    result = scan_local_fairface(repo_root=tmp_path)
+    assert result["available"] is False
+    assert result["label_count"] == 0
+    assert result["image_count"] == 0
+    assert "FAIRFACE_IMAGES_SETUP.md" in result["setup_guide"]
+    assert result["reason"]
+
+
+def test_server_dataset_status_endpoint_and_origin_guard() -> None:
+    """Verify GET /api/dataset-status returns scanner JSON and enforces same-origin."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+
+    mock_status = {
+        "available": True,
+        "dataset_root": "data/fairface-img-margin025-trainval",
+        "labels_csv": (
+            "data/fairface-img-margin025-trainval/data/fairface_label_val.csv"
+        ),
+        "images_dir": "data/fairface-img-margin025-trainval/val",
+        "label_count": 10954,
+        "image_count": 10954,
+        "device": "cpu",
+        "torch_available": True,
+        "transformers_available": True,
+        "hf_inference_ready": True,
+        "setup_guide": "scripts/FAIRFACE_IMAGES_SETUP.md",
+        "expected_paths": ["data/fairface-img-margin025-trainval"],
+        "status_message": (
+            "Local FairFace validation split detected (10,954 images, 10,954 labels)."
+        ),
+    }
+
+    try:
+        with patch(
+            "bias_aperture.ui.server.scan_local_fairface", return_value=mock_status
+        ):
+            with urllib.request.urlopen(
+                f"{base_url}/api/dataset-status", timeout=10
+            ) as resp:
+                assert resp.status == 200
+                data = json.loads(resp.read().decode("utf-8"))
+                for key in (
+                    "available",
+                    "label_count",
+                    "image_count",
+                    "device",
+                    "setup_guide",
+                ):
+                    assert key in data
+                assert data["available"] is True
+                assert data["image_count"] == 10954
+
+        req_cross = urllib.request.Request(
+            f"{base_url}/api/dataset-status",
+            headers={"Origin": "https://evil.example"},
+            method="GET",
+        )
+        with pytest.raises(urllib.error.HTTPError) as rejected:
+            urllib.request.urlopen(req_cross, timeout=10)
+        assert rejected.value.code == 403
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_dual_input_mode_ui_contract() -> None:
+    """Verify two-option input mode selector and FairFace setup guidance in HTML."""
+    html = build_standalone_studio_html()
+    for token in (
+        'id="input-mode-tabs"',
+        'id="mode-tab-csv"',
+        'id="mode-tab-model"',
+        'id="panel-predictions-csv"',
+        'id="panel-direct-model"',
+        'id="fairface-status-card"',
+        'id="rescan-fairface-btn"',
+        'id="switch-to-csv-btn"',
+        'id="direct-model-select"',
+        'id="direct-sample-size"',
+        "scripts/FAIRFACE_IMAGES_SETUP.md",
+        "R-021",
+    ):
+        assert token in html
+    assert "Users\\" not in html and "Users/" not in html
