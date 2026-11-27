@@ -443,6 +443,11 @@ def serialize_report_context_for_ui(
             for explanation in (context.explanations or context.attributions)
             if explanation.ita_value is not None
         ],
+        "visual_explainability": list(
+            getattr(context, "visual_explainability", None)
+            or getattr(context, "visual_explainability_paths", None)
+            or []
+        ),
         "fitzpatrick_reference": FITZPATRICK_ITA_REFERENCE,
         "cli_command": cli_command,
     }

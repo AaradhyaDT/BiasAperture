@@ -350,6 +350,26 @@
 
         }
 
+        .btn-subtle {
+
+            background: transparent;
+
+            border-color: transparent;
+
+            color: var(--text-secondary);
+
+        }
+
+        .btn-subtle:hover {
+
+            background: var(--surface-subtle);
+
+            border-color: var(--border);
+
+            color: var(--text-primary);
+
+        }
+
 
 
         /* ── Model Preset Navigation Pills ── */
@@ -448,7 +468,7 @@
 
             display: grid;
 
-            grid-template-columns: 310px 1fr;
+            grid-template-columns: 256px 1fr;
 
             min-height: calc(100vh - 96px);
 
@@ -784,91 +804,231 @@
 
 
 
-        /* ── Guided Orientation Strip ── */
+        /* ── Progressive Disclosure Drawers ── */
 
-        .guide-strip {
+        .tech-drawer {
 
-            background: var(--surface);
+            border-top: 1px solid var(--border);
 
-            border: 1px solid var(--border);
-
-            border-radius: 8px;
-
-            padding: 14px 18px;
-
-            display: grid;
-
-            grid-template-columns: repeat(3, 1fr);
-
-            gap: 16px;
+            padding-top: 12px;
 
         }
 
+        .tech-drawer > summary {
 
+            cursor: pointer;
 
-        .guide-step {
+            font-size: 0.78rem;
 
-            display: flex;
+            font-weight: 600;
 
-            gap: 10px;
+            color: var(--text-secondary);
 
-            align-items: flex-start;
-
-        }
-
-
-
-        .step-num {
-
-            background: var(--surface-subtle);
-
-            color: var(--brand-navy);
-
-            font-weight: 700;
-
-            font-size: 0.80rem;
-
-            width: 22px;
-
-            height: 22px;
-
-            border-radius: 50%;
+            list-style: none;
 
             display: flex;
 
             align-items: center;
 
-            justify-content: center;
+            justify-content: space-between;
 
-            flex-shrink: 0;
-
-            border: 1px solid var(--border);
+            user-select: none;
 
         }
 
+        .tech-drawer > summary::-webkit-details-marker {
 
-
-        .step-body h4 {
-
-            font-size: 0.82rem;
-
-            font-weight: 600;
-
-            color: var(--text-primary);
-
-            margin-bottom: 2px;
+            display: none;
 
         }
 
+        .tech-drawer > summary::after {
 
+            content: "+";
 
-        .step-body p {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-            font-size: 0.75rem;
+            font-size: 0.9rem;
 
             color: var(--text-muted);
 
-            line-height: 1.4;
+        }
+
+        .tech-drawer[open] > summary::after {
+
+            content: "−";
+
+        }
+
+        .tech-drawer-body {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 12px;
+
+            margin-top: 12px;
+
+        }
+
+        .tech-details > summary {
+
+            cursor: pointer;
+
+            font-size: 0.95rem;
+
+            font-weight: 700;
+
+            color: var(--text-primary);
+
+            list-style: none;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            user-select: none;
+
+        }
+
+        .tech-details > summary::-webkit-details-marker {
+
+            display: none;
+
+        }
+
+        .tech-details > summary::after {
+
+            content: "Show details";
+
+            font-size: 0.78rem;
+
+            font-weight: 600;
+
+            color: var(--brand-navy);
+
+        }
+
+        .tech-details[open] > summary::after {
+
+            content: "Hide details";
+
+        }
+
+        .tech-details-body {
+
+            margin-top: 14px;
+
+        }
+
+        .drilldown-header {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 12px;
+
+        }
+
+        .drilldown-close {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 5px;
+
+            color: var(--text-secondary);
+
+            font-size: 0.75rem;
+
+            font-weight: 600;
+
+            padding: 3px 9px;
+
+            cursor: pointer;
+
+        }
+
+        .drilldown-close:hover {
+
+            background: var(--surface-subtle);
+
+            color: var(--text-primary);
+
+        }
+
+        .gradcam-grid {
+
+            display: grid;
+
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+
+            gap: 12px;
+
+            margin-top: 10px;
+
+        }
+
+        .gradcam-card {
+
+            background: var(--surface);
+
+            border: 1px solid var(--border);
+
+            border-radius: 6px;
+
+            padding: 8px;
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 6px;
+
+        }
+
+        .gradcam-card img {
+
+            width: 100%;
+
+            height: auto;
+
+            border-radius: 4px;
+
+            display: block;
+
+            background: var(--surface-subtle);
+
+        }
+
+        .gradcam-caption {
+
+            font-size: 0.75rem;
+
+            color: var(--text-secondary);
+
+            line-height: 1.35;
+
+        }
+
+        .footer-scope {
+
+            font-size: 0.76rem;
+
+            color: var(--text-muted);
+
+            line-height: 1.5;
+
+            padding: 8px 4px 16px 4px;
+
+            border-top: 1px solid var(--border);
 
         }
 
@@ -980,7 +1140,7 @@
 
             display: grid;
 
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 
             gap: 14px;
 
@@ -1571,15 +1731,16 @@
         .section-nav a { color: var(--brand-navy); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
         .section-nav a:focus-visible { outline: 3px solid var(--brand-navy); outline-offset: 3px; }
         .content-canvas section[id] { scroll-margin-top: 100px; }
-        .scope-notice, .step-body p, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
+        .scope-notice, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
         .cohort-table { font-size: 0.9rem; }
+        .tab-bar { flex-wrap: wrap; }
         @media screen and (max-width: 760px) {
             .header-bar { position: static; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
             .header-controls { flex-wrap: wrap; }
             .app-container { display: block; }
             .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
             .content-canvas { padding: 20px 16px; min-width: 0; }
-            .guide-strip, .gauge-grid { grid-template-columns: 1fr; }
+            .gauge-grid { grid-template-columns: 1fr; }
             .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .cohort-table { display: block; overflow-x: auto; }
             .worked-calc { overflow-wrap: anywhere; }
@@ -1589,7 +1750,7 @@
 
         @media print {
 
-            .header-bar, .sidebar, .preset-strip, .guide-strip, .section-nav, .btn {
+            .header-bar, .sidebar, .preset-strip, .section-nav, .btn, .drilldown-close {
 
                 display: none !important;
 
@@ -1669,25 +1830,11 @@
 
             <span class="brand-monogram">BiasAperture</span>
 
-            <span class="badge-mode" id="runtime-mode-badge">
-
-                {% if mode == "connected_server" %}
-
-                Connected Python Server
-
-                {% else %}
-
-                Standalone Browser Mode (Zero-Python)
-
-                {% endif %}
-
-            </span>
-
         </div>
 
         <div class="header-controls">
 
-            <button class="btn" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (p-values, bootstrap CIs)">
+            <button class="btn btn-subtle" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (p-values, bootstrap CIs)">
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
 
@@ -1729,17 +1876,17 @@
 
     <nav class="preset-strip" id="preset-strip">
 
-        <span class="preset-label">Canonical Benchmarks:</span>
+        <span class="preset-label">Model:</span>
 
-        <button class="preset-pill active" data-preset="resnet34">ResNet-34 (21.3M)</button>
+        <button class="preset-pill active" data-preset="resnet34">ResNet-34</button>
 
-        <button class="preset-pill" data-preset="resnet50">ResNet-50 (25.6M)</button>
+        <button class="preset-pill" data-preset="resnet50">ResNet-50</button>
 
-        <button class="preset-pill" data-preset="vitb16_gc1">ViT-B/16 gc-1 (85.8M)</button>
+        <button class="preset-pill" data-preset="vitb16_gc1">ViT-B/16 gc-1</button>
 
-        <button class="preset-pill" data-preset="vitb16_gc2">ViT-B/16 gc-2 (85.8M)</button>
+        <button class="preset-pill" data-preset="vitb16_gc2">ViT-B/16 gc-2</button>
 
-        <button class="preset-pill" data-preset="siglip">SigLIP (92.9M)</button>
+        <button class="preset-pill" data-preset="siglip">SigLIP</button>
 
         <button class="preset-pill" data-preset="custom" id="custom-pill" style="display:none;">Active Custom Run</button>
 
@@ -1753,13 +1900,13 @@
 
 
 
-        <!-- Left Sidebar: CLI Controller -->
+        <!-- Left Sidebar: Minimal Audit Controls -->
 
         <aside class="sidebar">
 
             <div class="sidebar-section">
 
-                <span class="sidebar-heading">Data Source</span>
+                <span class="sidebar-heading">Upload Predictions</span>
 
                 <div class="input-mode-tabs" id="input-mode-tabs" role="tablist" aria-label="Audit input mode">
                     <button type="button" class="mode-tab-btn active" id="mode-tab-csv" data-input-mode="csv" role="tab" aria-selected="true">Predictions CSV</button>
@@ -1769,7 +1916,7 @@
                 <div id="panel-predictions-csv">
                     <div class="dropzone" id="file-dropzone">
 
-                        <p class="dropzone-text" id="dropzone-prompt">Drop custom predictions CSV/JSON here, or browse files</p>
+                        <p class="dropzone-text" id="dropzone-prompt">Drop predictions CSV/JSON, or browse</p>
 
                         <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
 
@@ -1831,18 +1978,9 @@
 
             <div class="sidebar-section">
 
-                <span class="sidebar-heading">Audit Parameters</span>
-
                 <div class="form-group">
 
-                    <label class="form-label" for="param-dataset">Uploaded dataset</label>
-                    <select class="form-select" id="param-dataset">
-                        <option value="custom" selected>Custom (canonical labels)</option>
-                        <option value="fairface">FairFace</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="param-protected-attr">Protected Axis (-a)</label>
+                    <label class="form-label" for="param-protected-attr">Demographic Group</label>
 
                     <select class="form-select" id="param-protected-attr">
 
@@ -1852,79 +1990,15 @@
 
                         <option value="age">Age (9 brackets)</option>
 
-                        <option value="race_gender">Intersectional (Race × Gender)</option>
+                        <option value="race_gender">Race × Gender</option>
 
                     </select>
 
                 </div>
 
+                <button class="btn btn-primary" id="run-audit-btn" style="justify-content: center; margin-top: 4px;">
 
-
-                <div class="form-group">
-
-                    <label class="form-label" for="param-backend">Fairness Backend</label>
-
-                    <select class="form-select" id="param-backend">
-
-                        <option value="dual" selected>Dual Consensus (Fairlearn + AIF360)</option>
-
-                        <option value="fairlearn">Fairlearn Only</option>
-
-                        <option value="aif360">AIF360 Only</option>
-
-                    </select>
-
-                </div>
-
-
-
-                <div class="form-group">
-
-                    <label class="form-label" for="param-resamples">Bootstrap Resamples (BCa)</label>
-
-                    <input type="number" class="form-control" id="param-resamples" value="1000" min="1000" step="500">
-
-                </div>
-
-                <details style="margin: 6px 0 8px 0; font-size: 0.78rem;">
-                    <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="col-true-label">True Col</label>
-                            <input type="text" class="form-control" id="col-true-label" placeholder="auto">
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="col-predicted-label">Pred Col</label>
-                            <input type="text" class="form-control" id="col-predicted-label" placeholder="auto">
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="col-race">Race Col</label>
-                            <input type="text" class="form-control" id="col-race" placeholder="race">
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="col-gender">Gender Col</label>
-                            <input type="text" class="form-control" id="col-gender" placeholder="gender">
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="col-age">Age Col</label>
-                            <input type="text" class="form-control" id="col-age" placeholder="age">
-                        </div>
-                        <div class="form-group" style="margin: 0;">
-                            <label class="form-label" for="param-params-m">Params (M)</label>
-                            <input type="number" class="form-control" id="param-params-m" placeholder="0.0" min="0" step="0.1">
-                        </div>
-                    </div>
-                    <div class="form-group" style="margin: 6px 0 0 0;">
-                        <label class="form-label" for="param-model-name">Model Label</label>
-                        <input type="text" class="form-control" id="param-model-name" placeholder="Auto / filename">
-                    </div>
-                </details>
-
-
-
-                <button class="btn btn-primary" id="run-audit-btn" style="justify-content: center; margin-top: 6px;">
-
-                    Run Audit Pipeline
+                    Run Audit
 
                 </button>
 
@@ -1932,13 +2006,145 @@
 
 
 
-            <div class="sidebar-section">
+            <details class="tech-drawer" id="sidebar-tech-options">
 
-                <span class="sidebar-heading">CLI Equivalent Command</span>
+                <summary>Technical Options</summary>
 
-                <div class="cli-box" id="cli-command-box">bias-aperture audit -i data/processed/fairface_predictions_val.csv -a race --backend dual --bca-resamples 1000</div>
+                <div class="tech-drawer-body">
 
-            </div>
+                    <div class="form-group">
+
+                        <span class="badge-mode" id="runtime-mode-badge">
+
+                            {% if mode == "connected_server" %}
+
+                            Connected Python Server
+
+                            {% else %}
+
+                            Standalone Browser Mode (Zero-Python)
+
+                            {% endif %}
+
+                        </span>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label class="form-label" for="param-dataset">Uploaded dataset</label>
+
+                        <select class="form-select" id="param-dataset">
+
+                            <option value="custom" selected>Custom (canonical labels)</option>
+
+                            <option value="fairface">FairFace</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label class="form-label" for="param-backend">Fairness Backend</label>
+
+                        <select class="form-select" id="param-backend">
+
+                            <option value="dual" selected>Dual Consensus (Fairlearn + AIF360)</option>
+
+                            <option value="fairlearn">Fairlearn Only</option>
+
+                            <option value="aif360">AIF360 Only</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label class="form-label" for="param-resamples">Bootstrap Resamples (BCa)</label>
+
+                        <input type="number" class="form-control" id="param-resamples" value="1000" min="1000" step="500">
+
+                    </div>
+
+                    <details style="margin: 2px 0; font-size: 0.78rem;">
+
+                        <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="col-true-label">True Col</label>
+
+                                <input type="text" class="form-control" id="col-true-label" placeholder="auto">
+
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="col-predicted-label">Pred Col</label>
+
+                                <input type="text" class="form-control" id="col-predicted-label" placeholder="auto">
+
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="col-race">Race Col</label>
+
+                                <input type="text" class="form-control" id="col-race" placeholder="race">
+
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="col-gender">Gender Col</label>
+
+                                <input type="text" class="form-control" id="col-gender" placeholder="gender">
+
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="col-age">Age Col</label>
+
+                                <input type="text" class="form-control" id="col-age" placeholder="age">
+
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+
+                                <label class="form-label" for="param-params-m">Params (M)</label>
+
+                                <input type="number" class="form-control" id="param-params-m" placeholder="0.0" min="0" step="0.1">
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-group" style="margin: 6px 0 0 0;">
+
+                            <label class="form-label" for="param-model-name">Model Label</label>
+
+                            <input type="text" class="form-control" id="param-model-name" placeholder="Auto / filename">
+
+                        </div>
+
+                    </details>
+
+                    <div class="sidebar-section">
+
+                        <span class="sidebar-heading">CLI Equivalent Command</span>
+
+                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i data/processed/fairface_predictions_val.csv -a race --backend dual --bca-resamples 1000</div>
+
+                    </div>
+
+                </div>
+
+            </details>
 
         </aside>
 
@@ -1949,69 +2155,24 @@
         <main class="content-canvas">
 
             <nav class="section-nav" aria-label="Audit sections">
+
                 <a href="#overview">Overview</a>
-                <a href="#metrics">Fairness metrics</a>
-                <a href="#groups">Demographic groups</a>
-                <a href="#compare">Compare models</a>
-                <a href="#explanations">How it works</a>
+
+                <a href="#metrics">Metrics</a>
+
+                <a href="#groups">Groups</a>
+
+                <a href="#compare">Compare</a>
+
+                <a href="#explanations">Details</a>
+
             </nav>
 
 
 
-            <!-- 3-Step Orientation Strip -->
-
-            <section class="guide-strip">
-
-                <div class="guide-step">
-
-                    <div class="step-num">1</div>
-
-                    <div class="step-body">
-
-                        <h4>Select or Upload</h4>
-
-                        <p>Switch between 5 canonical models above or drop any predictions CSV in the sidebar.</p>
-
-                    </div>
-
-                </div>
-
-                <div class="guide-step">
-
-                    <div class="step-num">2</div>
-
-                    <div class="step-body">
-
-                        <h4>Read Safe Zones</h4>
-
-                        <p>Bullet gauges illustrate if disparities fall within internal diagnostic tolerances (DPD/EOD/EOP ≤ 0.10, DIR ≥ 0.80).</p>
-
-                    </div>
-
-                </div>
-
-                <div class="guide-step">
-
-                    <div class="step-num">3</div>
-
-                    <div class="step-body">
-
-                        <h4>Inspect & Export</h4>
-
-                        <p>Click any cohort row below for exact confusion counts, or export an archival dossier.</p>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-
-            <!-- Module 1: Verdict & 4-Stat Strip -->
+            <!-- Module 1: Verdict & Summary Stats -->
 
             <section class="verdict-banner" id="overview">
-                <p id="overview-summary" style="font-size: 1rem; line-height: 1.6; margin-bottom: 16px;"></p>
 
                 <div class="verdict-header">
 
@@ -2019,7 +2180,7 @@
 
                         <h1 id="model-display-name">FairFace ResNet-34 Multi-Task Classifier</h1>
 
-                        <p id="model-display-meta">Architecture: ResNet-34 (21.3M parameters) | Dataset: FairFace Benchmark (N = 10,954)</p>
+                        <p id="model-display-meta">ResNet-34 · FairFace Benchmark (N = 10,954)</p>
 
                     </div>
 
@@ -2027,7 +2188,7 @@
 
                 </div>
 
-
+                <p id="overview-summary" style="font-size: 0.95rem; line-height: 1.55; color: var(--text-secondary);"></p>
 
                 <div class="stat-strip">
 
@@ -2061,7 +2222,7 @@
 
                     </div>
 
-                    <div class="stat-card">
+                    <div class="stat-card" id="stat-guard-card" style="display: none;">
 
                         <span class="stat-label">Sample Guard (n &lt; 30)</span>
 
@@ -2070,14 +2231,6 @@
                         <span class="stat-sub" id="stat-guard-sub">All cohorts powered</span>
 
                     </div>
-
-                </div>
-
-
-
-                <div class="scope-notice" id="diagnostic-scope-text">
-
-                    <strong>Diagnostic Scope & Non-Intervention Guarantee:</strong> This audit studio provides empirical demographic bias diagnostics (Pearson chi-squared test, alpha=0.05, 95% bootstrap confidence intervals) across model predictions without retraining or modifying weights. Reports support compliance review under EU AI Act Article 10 and NIST AI RMF Measure 2.11.
 
                 </div>
 
@@ -2093,7 +2246,7 @@
 
                     <h2>Fairness metrics</h2>
 
-                    <span>Shaded green zones represent project safe tolerances</span>
+                    <span>Shaded green zones mark passing tolerances</span>
 
                 </div>
 
@@ -2115,7 +2268,7 @@
 
                     <h2>Demographic groups</h2>
 
-                    <span>Click any cohort row to inspect exact 2×2 confusion matrix counts</span>
+                    <span>Select any row to inspect 2×2 counts</span>
 
                 </div>
 
@@ -2125,15 +2278,15 @@
 
                         <tr>
 
-                            <th>Demographic Cohort</th>
+                            <th>Group</th>
 
-                            <th>Sample Size (n)</th>
+                            <th>Samples</th>
 
                             <th>Positive Rate</th>
 
-                            <th>False Alarms (FPR)</th>
+                            <th>False Alarms</th>
 
-                            <th>Missed Positives (FNR)</th>
+                            <th>Missed Rate</th>
 
                             <th>Status</th>
 
@@ -2151,11 +2304,17 @@
 
 
 
-                <!-- 2x2 Drilldown Drawer -->
+                <!-- 2x2 Drilldown Drawer (Closed by default; opens on row click) -->
 
                 <div class="drilldown-panel" id="drilldown-drawer">
 
-                    <h3 id="drilldown-title" style="font-size: 0.90rem; font-weight: 700; color: var(--text-primary);">Cohort Breakdown</h3>
+                    <div class="drilldown-header">
+
+                        <h3 id="drilldown-title" style="font-size: 0.90rem; font-weight: 700; color: var(--text-primary);">Cohort Breakdown</h3>
+
+                        <button type="button" class="drilldown-close" id="drilldown-close-btn" aria-label="Close cohort breakdown">Close</button>
+
+                    </div>
 
                     <div class="matrix-grid">
 
@@ -2208,9 +2367,8 @@
                 <div class="section-heading">
 
                     <h2>Compare models</h2>
-                    <span>Further right means more similar selection rates; lower means more similar error rates.</span>
 
-                    <span>Target Compliance Quadrant: DIR ≥ 0.80 and EOD ≤ 0.10</span>
+                    <span>Further right = closer selection rates · Lower = closer error rates (Target: DIR ≥ 0.80, EOD ≤ 0.10)</span>
 
                 </div>
 
@@ -2220,62 +2378,83 @@
 
                 </div>
 
-                <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px;">
+            </section>
 
-                    <strong>Kleinberg–Chouldechova Trade-Off:</strong> When base rates differ across groups, models cannot simultaneously equalize selection parity (DIR) and false positive / false negative parity (EOD) unless predictions are perfectly accurate.
 
-                </p>
+
+            <!-- Module 5: Collapsed Technical Breakdown & Conditional Visual Heatmaps -->
+
+            <section class="explain-studio" id="explanations" aria-label="Technical breakdown">
+
+                <details class="tech-details" id="technical-details-drawer">
+
+                    <summary>Technical Breakdown &amp; Calculations</summary>
+
+                    <div class="tech-details-body">
+
+                        <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px;">
+
+                            <strong>Kleinberg–Chouldechova Trade-Off:</strong> When base rates differ across groups, models cannot simultaneously equalize selection parity (DIR) and error parity (EOD) unless predictions are perfectly accurate.
+
+                        </p>
+
+                        <div class="tab-bar">
+
+                            <button class="tab-btn active" data-tab="tab-worked">Worked Arithmetic Walkthrough</button>
+
+                            <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
+
+                            <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
+
+                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps (Grad-CAM)</button>
+
+                        </div>
+
+                        <div class="tab-content active" id="tab-worked">
+
+                            <div class="worked-box" id="worked-example-content">
+
+                                <!-- Populated by JS -->
+
+                            </div>
+
+                        </div>
+
+                        <div class="tab-content" id="tab-surrogate">
+
+                            <div class="worked-box" id="surrogate-content">
+
+                                <!-- Populated by JS -->
+
+                            </div>
+
+                        </div>
+
+                        <div class="tab-content" id="tab-ita">
+
+                            <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
+
+                        </div>
+
+                        <div class="tab-content" id="tab-gradcam">
+
+                            <div class="worked-box" id="gradcam-gallery" aria-live="polite"></div>
+
+                        </div>
+
+                    </div>
+
+                </details>
 
             </section>
 
 
 
-            <!-- Module 5: 3-Tab Explainability Studio -->
+            <footer class="footer-scope" id="diagnostic-scope-text">
 
-            <section class="explain-studio" id="explanations" aria-label="How it works">
-                <h2>How it works</h2>
+                Diagnostic Scope: Empirical demographic bias diagnostics (Pearson chi-squared test, alpha=0.05, 95% bootstrap confidence intervals) across model predictions without retraining or modifying weights. Supports review under EU AI Act Article 10 and NIST AI RMF Measure 2.11.
 
-                <div class="tab-bar">
-
-                    <button class="tab-btn active" data-tab="tab-worked">Worked Arithmetic Walkthrough</button>
-
-                    <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
-
-                    <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
-
-                </div>
-
-
-
-                <div class="tab-content active" id="tab-worked">
-
-                    <div class="worked-box" id="worked-example-content">
-
-                        <!-- Populated by JS -->
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="tab-content" id="tab-surrogate">
-
-                    <div class="worked-box" id="surrogate-content">
-
-                        <!-- Populated by JS -->
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="tab-content" id="tab-ita">
-                    <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
-                </div>
-
-            </section>
+            </footer>
 
 
 
@@ -2375,6 +2554,8 @@
 
             const statGuardSub = document.getElementById("stat-guard-sub");
 
+            const statGuardCard = document.getElementById("stat-guard-card");
+
             const gaugeContainer = document.getElementById("gauge-container");
 
             const cohortTbody = document.getElementById("cohort-tbody");
@@ -2382,6 +2563,8 @@
             const drilldownDrawer = document.getElementById("drilldown-drawer");
 
             const drilldownTitle = document.getElementById("drilldown-title");
+
+            const drilldownCloseBtn = document.getElementById("drilldown-close-btn");
 
             const drilldownTp = document.getElementById("drilldown-tp");
 
@@ -2398,6 +2581,10 @@
             const workedExampleContent = document.getElementById("worked-example-content");
 
             const surrogateContent = document.getElementById("surrogate-content");
+
+            const tabBtnGradcam = document.getElementById("tab-btn-gradcam");
+
+            const gradcamGallery = document.getElementById("gradcam-gallery");
 
             const cliCommandBox = document.getElementById("cli-command-box");
 
@@ -2552,13 +2739,9 @@
 
                 const arch = currentModelData.metadata ? currentModelData.metadata.architecture : "";
 
-                const params = currentModelData.metadata ? currentModelData.metadata.parameters : "";
-
                 const subjects = currentModelData.total_subjects ? currentModelData.total_subjects.toLocaleString() : "10,954";
 
-                const metaParam = params ? ` • ${params}` : "";
-
-                modelDisplayMeta.textContent = `Architecture: ${arch}${metaParam} | Dataset: ${currentModelData.dataset_name} (N = ${subjects})`;
+                modelDisplayMeta.textContent = `${arch ? arch + " · " : ""}${currentModelData.dataset_name} (N = ${subjects})`;
 
 
 
@@ -2645,6 +2828,10 @@
 
                 statGuardCount.textContent = String(suppressedCount);
 
+                if (statGuardCard) {
+                    statGuardCard.style.display = suppressedCount === 0 ? "none" : "";
+                }
+
                 if (statGuardSub) {
                     statGuardSub.textContent = suppressedCount === 0
                         ? "All cohorts powered (n ≥ 30)"
@@ -2672,6 +2859,8 @@
                 renderSurrogate();
 
                 renderSkinToneEvidence();
+
+                renderGradCamGallery();
 
             }
 
@@ -2815,6 +3004,8 @@
 
                 cohortTbody.innerHTML = "";
 
+                drilldownDrawer.classList.remove("active");
+
                 const cohorts = currentModelData.cohort_cards || [];
 
 
@@ -2887,11 +3078,21 @@
 
                     tr.addEventListener("click", () => {
 
+                        const alreadySelected = tr.classList.contains("selected") && drilldownDrawer.classList.contains("active");
+
                         document.querySelectorAll(".cohort-row").forEach(r => r.classList.remove("selected"));
 
-                        tr.classList.add("selected");
+                        if (alreadySelected) {
 
-                        showDrilldown(cohort);
+                            drilldownDrawer.classList.remove("active");
+
+                        } else {
+
+                            tr.classList.add("selected");
+
+                            showDrilldown(cohort);
+
+                        }
 
                     });
 
@@ -2901,18 +3102,13 @@
 
                 });
 
+            }
 
-
-                if (cohorts.length > 0) {
-
-                    showDrilldown(cohorts[0]);
-
-                    const firstRow = cohortTbody.querySelector(".cohort-row");
-
-                    if (firstRow) firstRow.classList.add("selected");
-
-                }
-
+            if (drilldownCloseBtn) {
+                drilldownCloseBtn.addEventListener("click", () => {
+                    drilldownDrawer.classList.remove("active");
+                    document.querySelectorAll(".cohort-row").forEach(r => r.classList.remove("selected"));
+                });
             }
 
 
@@ -3393,6 +3589,68 @@
                 });
             }
 
+            function renderGradCamGallery() {
+                if (!tabBtnGradcam || !gradcamGallery) return;
+                gradcamGallery.replaceChildren();
+                const items = Array.isArray(currentModelData.visual_explainability)
+                    ? currentModelData.visual_explainability
+                    : [];
+
+                if (!items.length) {
+                    tabBtnGradcam.style.display = "none";
+                    if (tabBtnGradcam.classList.contains("active")) {
+                        tabBtnGradcam.classList.remove("active");
+                        document.getElementById("tab-gradcam")?.classList.remove("active");
+                        const defaultTabBtn = document.querySelector('.tab-btn[data-tab="tab-worked"]');
+                        const defaultTabPane = document.getElementById("tab-worked");
+                        if (defaultTabBtn) defaultTabBtn.classList.add("active");
+                        if (defaultTabPane) defaultTabPane.classList.add("active");
+                    }
+                    return;
+                }
+
+                tabBtnGradcam.style.display = "inline-flex";
+                const intro = document.createElement("p");
+                intro.style.cssText = "color: var(--text-secondary); margin-bottom: 8px;";
+                intro.textContent = "Grad-CAM activation overlays for sampled images, showing image regions influencing model predictions.";
+                gradcamGallery.appendChild(intro);
+
+                const grid = document.createElement("div");
+                grid.className = "gradcam-grid";
+                items.forEach((item, index) => {
+                    const rawSrc = typeof item === "string"
+                        ? item
+                        : (item && (item.data_uri || item.image_data || item.src || item.path || item.image_path)) || "";
+                    const trimmed = String(rawSrc).trim();
+                    const isSafeLocalSrc = /^data:image\/(?:png|jpe?g|webp|svg\+xml);/i.test(trimmed) ||
+                        (trimmed.length > 0 && !/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !trimmed.startsWith("//"));
+                    if (!isSafeLocalSrc) return;
+
+                    const fig = document.createElement("figure");
+                    fig.className = "gradcam-card";
+                    const img = document.createElement("img");
+                    img.src = trimmed;
+                    img.alt = (item && item.label) || `Grad-CAM heatmap ${index + 1}`;
+                    fig.appendChild(img);
+
+                    const cap = document.createElement("figcaption");
+                    cap.className = "gradcam-caption";
+                    if (item && typeof item === "object") {
+                        const parts = [
+                            item.subgroup || item.label || `Sample ${index + 1}`,
+                            item.prediction != null ? `Pred: ${item.prediction}` : null,
+                            item.caption || null,
+                        ].filter(Boolean);
+                        cap.textContent = parts.join(" · ");
+                    } else {
+                        cap.textContent = `Sample ${index + 1}`;
+                    }
+                    fig.appendChild(cap);
+                    grid.appendChild(fig);
+                });
+                gradcamGallery.appendChild(grid);
+            }
+
             // Export HTML
 
             exportHtmlBtn.addEventListener("click", () => {
@@ -3821,7 +4079,7 @@
 
                     .then(data => {
 
-                        runAuditBtn.textContent = "Run Audit Pipeline";
+                        runAuditBtn.textContent = "Run Audit";
 
                         runAuditBtn.disabled = false;
 
@@ -3866,7 +4124,7 @@
 
                     .catch(err => {
 
-                        runAuditBtn.textContent = "Run Audit Pipeline";
+                        runAuditBtn.textContent = "Run Audit";
 
                         runAuditBtn.disabled = false;
 
@@ -3880,7 +4138,7 @@
 
                     setTimeout(() => {
 
-                        runAuditBtn.textContent = "Run Audit Pipeline";
+                        runAuditBtn.textContent = "Run Audit";
 
                         runAuditBtn.disabled = false;
 
