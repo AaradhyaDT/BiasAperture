@@ -614,6 +614,146 @@
 
         }
 
+        .input-mode-tabs {
+
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 4px;
+
+            padding: 3px;
+
+            background: var(--surface-subtle);
+
+            border: 1px solid var(--border);
+
+            border-radius: 6px;
+
+            margin-bottom: 6px;
+
+        }
+
+        .mode-tab-btn {
+
+            border: 1px solid transparent;
+
+            background: transparent;
+
+            color: var(--text-secondary);
+
+            font-size: 0.76rem;
+
+            font-weight: 600;
+
+            padding: 6px 8px;
+
+            border-radius: 4px;
+
+            cursor: pointer;
+
+            transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+
+        }
+
+        .mode-tab-btn.active {
+
+            background: var(--surface);
+
+            color: var(--brand-navy);
+
+            border-color: var(--border);
+
+            box-shadow: var(--shadow-sm);
+
+        }
+
+        .mode-helper-note {
+
+            font-size: 0.72rem;
+
+            color: var(--text-muted);
+
+            line-height: 1.45;
+
+            margin-top: 6px;
+
+        }
+
+        .dataset-status-card {
+
+            border: 1px solid var(--border);
+
+            border-radius: 6px;
+
+            padding: 10px;
+
+            font-size: 0.74rem;
+
+            line-height: 1.45;
+
+            background: var(--surface-subtle);
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 6px;
+
+        }
+
+        .dataset-status-card.status-found {
+
+            background: var(--pass-bg);
+
+            border-color: var(--pass-border);
+
+            color: var(--pass-fg);
+
+        }
+
+        .dataset-status-card.status-missing {
+
+            background: var(--warn-bg);
+
+            border-color: var(--warn-border);
+
+            color: var(--warn-fg);
+
+        }
+
+        .dataset-status-card.status-standalone {
+
+            background: var(--guard-bg);
+
+            border-color: var(--guard-border);
+
+            color: var(--guard-fg);
+
+        }
+
+        .dataset-status-header {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 8px;
+
+        }
+
+        .direct-model-panel {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 10px;
+
+        }
+
 
 
         .cli-box {
@@ -1768,12 +1908,68 @@
 
                 <span class="sidebar-heading">Upload Predictions</span>
 
-                <div class="dropzone" id="file-dropzone">
+                <div class="input-mode-tabs" id="input-mode-tabs" role="tablist" aria-label="Audit input mode">
+                    <button type="button" class="mode-tab-btn active" id="mode-tab-csv" data-input-mode="csv" role="tab" aria-selected="true">Predictions CSV</button>
+                    <button type="button" class="mode-tab-btn" id="mode-tab-model" data-input-mode="model" role="tab" aria-selected="false">Direct Model</button>
+                </div>
 
-                    <p class="dropzone-text" id="dropzone-prompt">Drop predictions CSV/JSON, or browse</p>
+                <div id="panel-predictions-csv">
+                    <div class="dropzone" id="file-dropzone">
 
-                    <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
+                        <p class="dropzone-text" id="dropzone-prompt">Drop predictions CSV/JSON, or browse</p>
 
+                        <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
+
+                    </div>
+                    <p class="mode-helper-note">Works without local FairFace images (browser or local server).</p>
+                </div>
+
+                <div class="direct-model-panel" id="panel-direct-model" style="display: none;">
+                    <div class="dataset-status-card status-standalone" id="fairface-status-card">
+                        <div class="dataset-status-header">
+                            <span class="badge badge-guard" id="fairface-status-badge">CHECKING</span>
+                            <button type="button" class="btn" id="rescan-fairface-btn" style="padding: 3px 8px; font-size: 0.72rem;">Rescan</button>
+                        </div>
+                        <p id="fairface-status-text">Scanning local data/ folders for FairFace validation images...</p>
+                    </div>
+
+                    <div id="direct-model-controls" style="display: none; flex-direction: column; gap: 8px;">
+                        <div class="form-group">
+                            <label class="form-label" for="direct-model-select">Hugging Face Gender Classifier</label>
+                            <select class="form-select" id="direct-model-select">
+                                <option value="crangana/trained-gender">ResNet-50 · crangana/trained-gender</option>
+                                <option value="rizvandwiki/gender-classification">ViT-B/16 gc-1 · rizvandwiki/gender-classification</option>
+                                <option value="rizvandwiki/gender-classification-2">ViT-B/16 gc-2 · rizvandwiki/gender-classification-2</option>
+                                <option value="prithivMLmods/Realistic-Gender-Classification">SigLIP · prithivMLmods/Realistic-Gender-Classification</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="direct-sample-size">Validation Sample Size</label>
+                            <select class="form-select" id="direct-sample-size">
+                                <option value="700" selected>Stratified 700 (100/race — Quick Demo)</option>
+                                <option value="350">Stratified 350 (50/race — Fast CPU)</option>
+                                <option value="10954">Full Validation Split (10,954)</option>
+                            </select>
+                        </div>
+
+                        <p class="mode-helper-note" id="direct-model-caveats">
+                            Compute: <strong id="direct-device-label">CPU</strong>. First Hugging Face checkpoint download requires internet access. Note: some checkpoints were fine-tuned on FairFace and may overlap validation data (R-021).
+                        </p>
+
+                        <div class="form-group">
+                            <span class="form-label">1-Step Inference + Audit Command</span>
+                            <div class="cli-box" id="direct-model-cli-cmd"></div>
+                            <button type="button" class="btn" id="copy-direct-cmd-btn" style="justify-content: center; margin-top: 4px;">Copy Command</button>
+                        </div>
+                    </div>
+
+                    <div id="direct-model-fallback" style="display: none; flex-direction: column; gap: 8px;">
+                        <p class="mode-helper-note" id="direct-fallback-note">
+                            Direct model inference requires the local FairFace validation images and labels (see <code>scripts/FAIRFACE_IMAGES_SETUP.md</code>). Use precomputed predictions when images are unavailable.
+                        </p>
+                        <button type="button" class="btn btn-primary" id="switch-to-csv-btn" style="justify-content: center;">Use Upload Predictions CSV Instead</button>
+                    </div>
                 </div>
 
             </div>
@@ -3637,11 +3833,11 @@
                     setIfEmpty("col-gender", axes.gender);
                     setIfEmpty("col-age", axes.age);
                 } else if (headers && headers.length) {
-                    setIfEmpty("col-true-label", headers.find(h => /^true_/i.test(h)));
-                    setIfEmpty("col-predicted-label", headers.find(h => /^pred/i.test(h)));
-                    setIfEmpty("col-race", headers.find(h => /race/i.test(h)));
-                    setIfEmpty("col-gender", headers.find(h => /gender/i.test(h)));
-                    setIfEmpty("col-age", headers.find(h => /age/i.test(h)));
+                    setIfEmpty("col-true-label", headers.find(h => /(?:^|[_\s-])true(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-predicted-label", headers.find(h => /(?:^|[_\s-])pred/i.test(h)));
+                    setIfEmpty("col-race", headers.find(h => /(?:^|[_\s-])race(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-gender", headers.find(h => /(?:^|[_\s-])gender(?:$|[_\s-])/i.test(h)));
+                    setIfEmpty("col-age", headers.find(h => /(?:^|[_\s-])age(?:$|[_\s-])/i.test(h)));
                 }
             }
 
@@ -3953,6 +4149,148 @@
 
 
             // Initial render
+
+            const modeTabCsv = document.getElementById("mode-tab-csv");
+            const modeTabModel = document.getElementById("mode-tab-model");
+            const panelPredictionsCsv = document.getElementById("panel-predictions-csv");
+            const panelDirectModel = document.getElementById("panel-direct-model");
+            const fairfaceStatusCard = document.getElementById("fairface-status-card");
+            const fairfaceStatusBadge = document.getElementById("fairface-status-badge");
+            const fairfaceStatusText = document.getElementById("fairface-status-text");
+            const rescanFairfaceBtn = document.getElementById("rescan-fairface-btn");
+            const directModelControls = document.getElementById("direct-model-controls");
+            const directModelFallback = document.getElementById("direct-model-fallback");
+            const directModelSelect = document.getElementById("direct-model-select");
+            const directSampleSize = document.getElementById("direct-sample-size");
+            const directDeviceLabel = document.getElementById("direct-device-label");
+            const directModelCliCmd = document.getElementById("direct-model-cli-cmd");
+            const copyDirectCmdBtn = document.getElementById("copy-direct-cmd-btn");
+            const switchToCsvBtn = document.getElementById("switch-to-csv-btn");
+
+            let fairfaceStatusState = null;
+
+            function switchInputMode(modeName) {
+                const isModel = modeName === "model";
+                if (modeTabCsv) {
+                    modeTabCsv.classList.toggle("active", !isModel);
+                    modeTabCsv.setAttribute("aria-selected", String(!isModel));
+                }
+                if (modeTabModel) {
+                    modeTabModel.classList.toggle("active", isModel);
+                    modeTabModel.setAttribute("aria-selected", String(isModel));
+                }
+                if (panelPredictionsCsv) panelPredictionsCsv.style.display = isModel ? "none" : "block";
+                if (panelDirectModel) panelDirectModel.style.display = isModel ? "flex" : "none";
+            }
+
+            function updateDirectModelCommand() {
+                if (!directModelCliCmd || !directModelSelect || !directSampleSize) return;
+                const modelId = directModelSelect.value;
+                const sampleSize = parseInt(directSampleSize.value, 10) || 700;
+                const dataRoot = (fairfaceStatusState && fairfaceStatusState.dataset_root) || "data/fairface-img-margin025-trainval";
+                const scriptMap = {
+                    "crangana/trained-gender": { script: "scripts/predict_resnet50.py", out: "data/processed/fairface_predictions_resnet50_val.csv" },
+                    "rizvandwiki/gender-classification": { script: "scripts/predict_vit.py", out: "data/processed/fairface_predictions_mobilenet_val.csv" },
+                    "rizvandwiki/gender-classification-2": { script: "scripts/predict_vit.py", out: "data/processed/fairface_predictions_vit_val.csv" },
+                    "prithivMLmods/Realistic-Gender-Classification": { script: "scripts/predict_siglip.py", out: "data/processed/fairface_predictions_siglip_val.csv" }
+                };
+                const cfg = scriptMap[modelId] || scriptMap["crangana/trained-gender"];
+                const maxFlag = sampleSize < 10954 ? ` --max-samples ${sampleSize}` : "";
+                const modelFlag = modelId === "rizvandwiki/gender-classification-2" ? ` --model-id ${modelId}` : "";
+                const predCmd = `uv run python ${cfg.script} --data-root ${dataRoot} --split val${modelFlag}${maxFlag} --output ${cfg.out}`;
+                const auditCmd = `bias-aperture audit -i ${cfg.out} -a race --backend dual --bca-resamples 1000`;
+                directModelCliCmd.textContent = `${predCmd} && ${auditCmd}`;
+            }
+
+            function applyFairFaceStatus(status) {
+                fairfaceStatusState = status || {};
+                if (!fairfaceStatusCard || !fairfaceStatusBadge || !fairfaceStatusText) return;
+
+                fairfaceStatusCard.classList.remove("status-found", "status-missing", "status-standalone");
+                if (status && status.available) {
+                    fairfaceStatusCard.classList.add("status-found");
+                    fairfaceStatusBadge.className = "badge badge-pass";
+                    fairfaceStatusBadge.textContent = "FOUND";
+                    const imgCount = Number(status.image_count || 0).toLocaleString();
+                    const lblCount = Number(status.label_count || 0).toLocaleString();
+                    const deviceStr = String(status.device || "cpu").toUpperCase();
+                    fairfaceStatusText.textContent = `Local FairFace detected (${imgCount} images, ${lblCount} labels) at ${status.dataset_root}.`;
+                    if (directDeviceLabel) directDeviceLabel.textContent = deviceStr;
+                    if (directModelControls) directModelControls.style.display = "flex";
+                    if (directModelFallback) directModelFallback.style.display = "none";
+                    updateDirectModelCommand();
+                } else {
+                    fairfaceStatusCard.classList.add("status-missing");
+                    fairfaceStatusBadge.className = "badge badge-warn";
+                    fairfaceStatusBadge.textContent = "NOT FOUND";
+                    fairfaceStatusText.textContent = (status && status.reason) || "FairFace validation images were not found in local data/ folders. See scripts/FAIRFACE_IMAGES_SETUP.md or use Upload Predictions CSV.";
+                    if (directModelControls) directModelControls.style.display = "none";
+                    if (directModelFallback) directModelFallback.style.display = "flex";
+                }
+            }
+
+            async function refreshFairFaceStatus() {
+                if ("standalone" !== "connected_server") {
+                    if (fairfaceStatusCard) {
+                        fairfaceStatusCard.classList.remove("status-found", "status-missing");
+                        fairfaceStatusCard.classList.add("status-standalone");
+                    }
+                    if (fairfaceStatusBadge) {
+                        fairfaceStatusBadge.className = "badge badge-guard";
+                        fairfaceStatusBadge.textContent = "STANDALONE";
+                    }
+                    if (fairfaceStatusText) {
+                        fairfaceStatusText.textContent = "Standalone Browser Mode cannot scan disk or run PyTorch models. Launch 'bias-aperture ui' locally with FairFace images (scripts/FAIRFACE_IMAGES_SETUP.md) or upload predictions CSV.";
+                    }
+                    if (rescanFairfaceBtn) rescanFairfaceBtn.style.display = "none";
+                    if (directModelControls) directModelControls.style.display = "none";
+                    if (directModelFallback) directModelFallback.style.display = "flex";
+                    return;
+                }
+
+                if (rescanFairfaceBtn) rescanFairfaceBtn.disabled = true;
+                try {
+                    const response = await fetch("/api/dataset-status");
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const status = await response.json();
+                    applyFairFaceStatus(status);
+                } catch (err) {
+                    applyFairFaceStatus({
+                        available: false,
+                        reason: `Could not verify local FairFace dataset (${err.message}). Use Upload Predictions CSV or check scripts/FAIRFACE_IMAGES_SETUP.md.`
+                    });
+                } finally {
+                    if (rescanFairfaceBtn) rescanFairfaceBtn.disabled = false;
+                }
+            }
+
+            if (modeTabCsv) modeTabCsv.addEventListener("click", () => switchInputMode("csv"));
+            if (modeTabModel) modeTabModel.addEventListener("click", () => switchInputMode("model"));
+            if (rescanFairfaceBtn) rescanFairfaceBtn.addEventListener("click", () => refreshFairFaceStatus());
+            if (directModelSelect) directModelSelect.addEventListener("change", updateDirectModelCommand);
+            if (directSampleSize) directSampleSize.addEventListener("change", updateDirectModelCommand);
+            if (switchToCsvBtn) {
+                switchToCsvBtn.addEventListener("click", () => {
+                    switchInputMode("csv");
+                    if (fileDropzone) fileDropzone.focus?.();
+                });
+            }
+            if (copyDirectCmdBtn && directModelCliCmd) {
+                copyDirectCmdBtn.addEventListener("click", async () => {
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(directModelCliCmd.textContent);
+                        }
+                        copyDirectCmdBtn.textContent = "Copied";
+                        setTimeout(() => { copyDirectCmdBtn.textContent = "Copy Command"; }, 1500);
+                    } catch (_) {
+                        copyDirectCmdBtn.textContent = "Copy manually from box";
+                        setTimeout(() => { copyDirectCmdBtn.textContent = "Copy Command"; }, 2000);
+                    }
+                });
+            }
+
+            refreshFairFaceStatus();
 
             renderModelData();
 

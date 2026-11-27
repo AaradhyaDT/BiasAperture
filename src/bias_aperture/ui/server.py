@@ -18,6 +18,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -33,6 +34,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from bias_aperture.pipeline import AuditPipeline
 from bias_aperture.report.pdf import find_blink_browser
+from bias_aperture.ui.dataset_scanner import scan_local_fairface
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
     serialize_report_context_for_ui,
@@ -220,6 +222,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             return
 
+        if path == "/api/dataset-status":
+            self._send_json(scan_local_fairface())
+
+            return
+
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
 
     def do_POST(self) -> None:
@@ -315,22 +322,28 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             headers = [h.strip().lstrip("\ufeff") for h in next(rows, [])]
             row_count = sum(1 for row in rows if row)
 
+            def _detect_col(exact: str, token_pattern: str) -> str | None:
+                lowered = {h.lower(): h for h in headers}
+                if exact in lowered:
+                    return lowered[exact]
+                rx = re.compile(token_pattern, re.IGNORECASE)
+                return next((h for h in headers if rx.search(h)), None)
+
             self._send_json(
                 {
                     "headers": headers,
                     "row_count": row_count,
                     "detected_axes": {
-                        "race": next((h for h in headers if "race" in h.lower()), None),
-                        "gender": next(
-                            (h for h in headers if "gender" in h.lower()), None
+                        "race": _detect_col("race", r"(?:^|[_\s-])race(?:$|[_\s-])"),
+                        "gender": _detect_col(
+                            "gender", r"(?:^|[_\s-])gender(?:$|[_\s-])"
                         ),
-                        "age": next((h for h in headers if "age" in h.lower()), None),
-                        "true_label": next(
-                            (h for h in headers if "true" in h.lower()), None
+                        "age": _detect_col("age", r"(?:^|[_\s-])age(?:$|[_\s-])"),
+                        "true_label": _detect_col(
+                            "true_label", r"(?:^|[_\s-])true(?:$|[_\s-])"
                         ),
-                        "predicted_label": next(
-                            (h for h in headers if "pred" in h.lower()),
-                            None,
+                        "predicted_label": _detect_col(
+                            "predicted_label", r"(?:^|[_\s-])pred"
                         ),
                     },
                 }
