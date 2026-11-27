@@ -37,7 +37,6 @@ from bias_aperture.schema import MetricResult
 from bias_aperture.ui import (
     build_standalone_cockpit_html,
     build_standalone_studio_html,
-    build_standalone_studio_v2_html,
 )
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
@@ -1050,22 +1049,6 @@ def test_phase2_custom_column_mapping_and_cli_parity(
     finally:
         server.shutdown()
         server.server_close()
-
-
-def test_standalone_studio_v2_html_compilation() -> None:
-    """Verify v2 studio compiles and adheres to offline contract."""
-    html_v2 = build_standalone_studio_v2_html()
-    assert "BiasAperture — Demographic Bias Audit Studio v2.0" in html_v2
-    assert "fonts.googleapis.com" not in html_v2
-    assert "cdn.jsdelivr.net" not in html_v2
-    assert "unpkg.com" not in html_v2
-    assert not re.findall(
-        r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
-    )
-    assert not re.findall(
-        r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
-    )
-    assert not re.findall(r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I)
 
 
 def test_minimal_default_ui_and_gradcam_hook() -> None:

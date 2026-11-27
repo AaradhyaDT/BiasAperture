@@ -76,21 +76,14 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "subcommand", None) in ("ui", "gui", "studio"):
         from bias_aperture.ui.server import (
             build_standalone_studio_html,
-            build_standalone_studio_v2_html,
             run_ui_server,
         )
 
-        studio_version = getattr(args, "studio_version", "v1")
-
         if getattr(args, "export_static", None) is not None:
             export_path = Path(args.export_static).resolve()
-            if studio_version == "v2":
-                build_standalone_studio_v2_html(export_path)
-            else:
-                build_standalone_studio_html(export_path)
+            build_standalone_studio_html(export_path)
             logger.info(
-                "Standalone zero-Python Audit Studio (%s) written to: %s",
-                studio_version,
+                "Standalone zero-Python Audit Studio written to: %s",
                 export_path,
             )
             return 0
