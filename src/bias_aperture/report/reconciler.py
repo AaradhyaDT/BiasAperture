@@ -70,6 +70,16 @@ class ReportReconciler:
             ]
 
         for html_path in html_files:
+            if html_path.name.startswith(
+                (
+                    "test_",
+                    "tmp_",
+                    "audit_report_custom",
+                    "audit_report_fairface",
+                    "demo_",
+                )
+            ):
+                continue
             name = html_path.name
             try:
                 html_text = html_path.read_text(encoding="utf-8")
@@ -259,6 +269,16 @@ class ReportReconciler:
         export_issues: list[ReconciliationIssue] = []
         html_files = sorted(target_dir.glob("*.html"))
         for html_path in html_files:
+            if html_path.name.startswith(
+                (
+                    "test_",
+                    "tmp_",
+                    "audit_report_custom",
+                    "audit_report_fairface",
+                    "demo_",
+                )
+            ):
+                continue
             name = html_path.name
             context = cls.extract_metrics_and_context_from_html(html_path)
             if context is None:

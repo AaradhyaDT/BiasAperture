@@ -47,6 +47,7 @@ dev = [
     "jinja2>=3.1.0",
     "shap>=0.49.1",
     "pyyaml>=6.0.0",
+    "torchcam>=0.4.0", 
 ]
 
 [project.scripts]

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -31,6 +33,7 @@ class AuditResult:
     divergence_count: int
     explained_count: int
     report_path: Path | None
+    gradcam_count: int = 0
 
 
 class AuditPipeline:
@@ -61,6 +64,11 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset: str = "fairface",
+        explainability: str = "shap",
+        gradcam_sample_size: int = 100,
+        gradcam_image_dir: Path | None = None,
+        gradcam_model_name: str | None = None,
+        model: Any = None,
     ) -> AuditResult:
         """Execute the full audit pipeline and return structured results."""
 
@@ -136,6 +144,7 @@ class AuditPipeline:
                 divergence_count=0,
                 explained_count=0,
                 report_path=None,
+                gradcam_count=0,
             )
 
         # 2. Fairness Engine
@@ -153,8 +162,33 @@ class AuditPipeline:
 
         # 3. Conditional Explainability
         explanations: list[ExplanationResult] = []
+        visual_explainability_paths: list[str] = []
         if explain:
-            explanations = self._run_explainability(metrics, records)
+            # Additive Logistic Surrogate (SHAP) is the core tabular explainer
+            explanations = list(self._run_explainability(metrics, records))
+
+            # Grad-CAM is an optional visual inspection method for CNN architectures
+            if explainability == "gradcam":
+                from bias_aperture.explainability.gradcam import GradCamExplainer
+
+                safe_model_name = (
+                    re.sub(r"[^\w\-.]", "_", model_name).strip("_") or "model"
+                )
+                gradcam_explainer = GradCamExplainer(
+                    model=model or getattr(self, "_model", None),
+                    sample_size=gradcam_sample_size,
+                    output_dir=Path("report/visual_explainability") / safe_model_name,
+                    image_dir=gradcam_image_dir,
+                    model_name=gradcam_model_name,
+                )
+                gradcam_explanations = gradcam_explainer.run(
+                    records=records,
+                    predictions=metrics,
+                )
+                explanations.extend(gradcam_explanations)
+                visual_explainability_paths = list(
+                    getattr(gradcam_explainer, "generated_paths", [])
+                )
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
         # 4. Report Generation
@@ -183,6 +217,7 @@ class AuditPipeline:
                 model_description=model_description,
                 report_format=report_format,
                 dataset_limitations=result.label_limitations,
+                visual_explainability_paths=visual_explainability_paths,
             )
 
         return AuditResult(
@@ -192,6 +227,7 @@ class AuditPipeline:
             divergence_count=len(divergences),
             explained_count=explained_count,
             report_path=saved_path,
+            gradcam_count=len(visual_explainability_paths),
         )
 
     @staticmethod
@@ -248,6 +284,7 @@ class AuditPipeline:
         model_description: str | None = None,
         report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
+        visual_explainability_paths: Sequence[str] = (),
     ) -> Path:
         """Compile and save compliance reports in HTML, PDF, or both formats."""
         logger.info("Compiling offline compliance report to: %s...", output_report)
@@ -262,6 +299,7 @@ class AuditPipeline:
             "backend": backend,
             "backend_status": backend_status,
             "dataset_limitations": dataset_limitations,
+            "visual_explainability_paths": visual_explainability_paths,
         }
         truth, predictions = encode_binary_labels(
             [record.true_label for record in records],

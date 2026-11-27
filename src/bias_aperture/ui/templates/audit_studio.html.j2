@@ -2068,6 +2068,21 @@
 
                     </div>
 
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);">
+                            <input type="checkbox" id="param-enable-gradcam" style="width: auto; margin: 0;">
+                            <span>Enable Grad-CAM Visual Heatmaps (CNN only)</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group" id="gradcam-dir-group" style="display: none;">
+
+                        <label class="form-label" for="param-image-dir">Image Directory (--gradcam-image-dir)</label>
+
+                        <input type="text" class="form-control" id="param-image-dir" placeholder="e.g. data/fairface-img-margin025-trainval/val">
+
+                    </div>
+
                     <details style="margin: 2px 0; font-size: 0.78rem;">
 
                         <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
@@ -2671,6 +2686,15 @@
                 });
 
             });
+
+            // Explainability toggle for Grad-CAM image directory input
+            const paramEnableGradcam = document.getElementById("param-enable-gradcam");
+            const gradcamDirGroup = document.getElementById("gradcam-dir-group");
+            if (paramEnableGradcam && gradcamDirGroup) {
+                paramEnableGradcam.addEventListener("change", () => {
+                    gradcamDirGroup.style.display = paramEnableGradcam.checked ? "block" : "none";
+                });
+            }
 
 
 
@@ -3592,11 +3616,18 @@
             function renderGradCamGallery() {
                 if (!tabBtnGradcam || !gradcamGallery) return;
                 gradcamGallery.replaceChildren();
-                const items = Array.isArray(currentModelData.visual_explainability)
-                    ? currentModelData.visual_explainability
+                const vex = currentModelData.visual_explainability;
+                const items = Array.isArray(vex)
+                    ? vex
+                    : (vex && Array.isArray(vex.paths) ? vex.paths : []);
+                const metaList = (vex && !Array.isArray(vex) && Array.isArray(vex.metadata))
+                    ? vex.metadata
                     : [];
+                const unavailableReason = (vex && !Array.isArray(vex) && vex.unavailable_reason)
+                    ? String(vex.unavailable_reason)
+                    : "";
 
-                if (!items.length) {
+                if (!items.length && !unavailableReason) {
                     tabBtnGradcam.style.display = "none";
                     if (tabBtnGradcam.classList.contains("active")) {
                         tabBtnGradcam.classList.remove("active");
@@ -3610,6 +3641,19 @@
                 }
 
                 tabBtnGradcam.style.display = "inline-flex";
+                if (!items.length && unavailableReason) {
+                    const notice = document.createElement("div");
+                    notice.className = "scope-notice";
+                    const title = document.createElement("strong");
+                    title.textContent = "Grad-CAM Visual Heatmaps Unavailable: ";
+                    notice.appendChild(title);
+                    const msg = document.createElement("span");
+                    msg.textContent = unavailableReason;
+                    notice.appendChild(msg);
+                    gradcamGallery.appendChild(notice);
+                    return;
+                }
+
                 const intro = document.createElement("p");
                 intro.style.cssText = "color: var(--text-secondary); margin-bottom: 8px;";
                 intro.textContent = "Grad-CAM activation overlays for sampled images, showing image regions influencing model predictions.";
@@ -3618,6 +3662,7 @@
                 const grid = document.createElement("div");
                 grid.className = "gradcam-grid";
                 items.forEach((item, index) => {
+                    const meta = metaList[index] || {};
                     const rawSrc = typeof item === "string"
                         ? item
                         : (item && (item.data_uri || item.image_data || item.src || item.path || item.image_path)) || "";
@@ -3630,21 +3675,18 @@
                     fig.className = "gradcam-card";
                     const img = document.createElement("img");
                     img.src = trimmed;
-                    img.alt = (item && item.label) || `Grad-CAM heatmap ${index + 1}`;
+                    img.alt = (item && item.label) || meta.race || `Grad-CAM heatmap ${index + 1}`;
                     fig.appendChild(img);
 
                     const cap = document.createElement("figcaption");
                     cap.className = "gradcam-caption";
-                    if (item && typeof item === "object") {
-                        const parts = [
-                            item.subgroup || item.label || `Sample ${index + 1}`,
-                            item.prediction != null ? `Pred: ${item.prediction}` : null,
-                            item.caption || null,
-                        ].filter(Boolean);
-                        cap.textContent = parts.join(" · ");
-                    } else {
-                        cap.textContent = `Sample ${index + 1}`;
-                    }
+                    const srcObj = (item && typeof item === "object") ? item : meta;
+                    const parts = [
+                        srcObj.subgroup || srcObj.race || srcObj.label || `Sample ${index + 1}`,
+                        (srcObj.prediction ?? srcObj.predicted_label) != null ? `Pred: ${srcObj.prediction ?? srcObj.predicted_label}` : null,
+                        srcObj.caption || null,
+                    ].filter(Boolean);
+                    cap.textContent = parts.join(" · ");
                     fig.appendChild(cap);
                     grid.appendChild(fig);
                 });
@@ -4024,9 +4066,14 @@
                     bca_resamples: parseInt(document.getElementById("param-resamples").value, 10),
 
                     model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
-                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface"
+                    dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface",
+                    explainability: document.getElementById("param-enable-gradcam")?.checked ? "gradcam" : "shap",
+                    gradcam_sample_size: 4
 
                 };
+                const enableGradcamVal = document.getElementById("param-enable-gradcam")?.checked || false;
+                const imgDirVal = (document.getElementById("param-image-dir")?.value || "").trim();
+                if (enableGradcamVal && imgDirVal) payload.gradcam_image_dir = imgDirVal;
                 if (customParamsM) payload.params_m = parseFloat(customParamsM);
                 [
                     ["true_label_col", "col-true-label"],
@@ -4170,6 +4217,13 @@
             const directModelCliCmd = document.getElementById("direct-model-cli-cmd");
             const copyDirectCmdBtn = document.getElementById("copy-direct-cmd-btn");
             const switchToCsvBtn = document.getElementById("switch-to-csv-btn");
+            const enableGradcamChk = document.getElementById("param-enable-gradcam");
+            const gradcamDirGroup = document.getElementById("gradcam-dir-group");
+            if (enableGradcamChk && gradcamDirGroup) {
+                enableGradcamChk.addEventListener("change", () => {
+                    gradcamDirGroup.style.display = enableGradcamChk.checked ? "flex" : "none";
+                });
+            }
 
             let fairfaceStatusState = null;
 

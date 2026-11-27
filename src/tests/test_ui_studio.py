@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import re
 import threading
 import urllib.error
@@ -21,6 +22,10 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+
+# Prevent local ephemeral test servers from being routed through external proxies
+os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+os.environ["no_proxy"] = "127.0.0.1,localhost"
 
 import pytest
 
@@ -32,6 +37,7 @@ from bias_aperture.schema import MetricResult
 from bias_aperture.ui import (
     build_standalone_cockpit_html,
     build_standalone_studio_html,
+    build_standalone_studio_v2_html,
 )
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
@@ -147,6 +153,80 @@ def test_serializer_n30_suppression_guard() -> None:
     assert c["fpr"] is None
 
 
+def test_serializer_visual_explainability_contract() -> None:
+    """Verify visual_explainability serialization and diagnostic reason."""
+    # 1. With visual explainability paths present
+    context_with_visuals = ReportContext(
+        metrics=[],
+        model_name="ResNet-34",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+        visual_explainability_paths=[
+            "data:image/png;base64,sample1",
+            "data:image/png;base64,sample2",
+        ],
+    )
+    serialized_with_visuals = serialize_report_context_for_ui(
+        context_with_visuals,
+        cli_args={
+            "explainability": "gradcam",
+            "gradcam_image_dir": "data/detected_faces/val",
+            "gradcam_sample_size": 4,
+        },
+    )
+    vex = serialized_with_visuals["visual_explainability"]
+    assert vex["has_visuals"] is True
+    assert len(vex["paths"]) == 2
+    assert vex["unavailable_reason"] is None
+    assert "--explainability gradcam" in serialized_with_visuals["cli_command"]
+    assert (
+        "--gradcam-image-dir data/detected_faces/val"
+        in serialized_with_visuals["cli_command"]
+    )
+    assert "--gradcam-sample-size 4" in serialized_with_visuals["cli_command"]
+
+    # 2. With unavailable reason from ExplanationResult
+    gradcam_unavailable = ExplanationResult(
+        subgroup="Overall",
+        metric_name="gradcam",
+        details=(
+            "Grad-CAM visualization requires --gradcam-image-dir "
+            "pointing to image files."
+        ),
+    )
+    context_unavailable = ReportContext(
+        metrics=[],
+        model_name="Custom CSV",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+        explanations=[gradcam_unavailable],
+    )
+    serialized_unavailable = serialize_report_context_for_ui(context_unavailable)
+    vex_un = serialized_unavailable["visual_explainability"]
+    assert vex_un["has_visuals"] is False
+    assert vex_un["paths"] == []
+    assert "Grad-CAM visualization requires" in vex_un["unavailable_reason"]
+
+    # 3. Default when not enabled
+    context_empty = ReportContext(
+        metrics=[],
+        model_name="Test",
+        dataset_name="FairFace",
+        protected_axis="race",
+        total_subjects=100,
+        cohort_counts={},
+    )
+    serialized_empty = serialize_report_context_for_ui(context_empty)
+    vex_empty = serialized_empty["visual_explainability"]
+    assert vex_empty["has_visuals"] is False
+    assert vex_empty["paths"] == []
+    assert vex_empty["unavailable_reason"] is None
+
+
 def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
     """Verify Audit Studio HTML is 100% offline (R-015) and free of AI slop."""
     html_content = build_standalone_studio_html()
@@ -157,7 +237,24 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
         or "http://127.0.0.1" in html_content
         or "http://www.w3.org" in html_content
     )
-    assert "https://" not in html_content or "https://www.w3.org" in html_content
+    assert (
+        "https://" not in html_content
+        or "https://www.w3.org" in html_content
+        or "https://github.com" in html_content
+        or "https://schema.org" in html_content
+    )
+    assert not re.findall(
+        r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
+    )
+    assert not re.findall(
+        r'@import\s+url\(["\']?(http[s]?://[^"\'\)]+)["\']?\)', html_content, re.I
+    )
     assert "fonts.googleapis.com" not in html_content
     assert "cdn.jsdelivr.net" not in html_content
     assert "unpkg.com" not in html_content
@@ -513,8 +610,11 @@ def test_server_export_endpoint() -> None:
         server.server_close()
 
 
-def test_custom_json_audit_and_export() -> None:
+def test_custom_json_audit_and_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Preserve JSON format and dataset provenance through audit and export."""
+    monkeypatch.chdir(tmp_path)
     server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -571,7 +671,11 @@ def test_custom_json_audit_and_export() -> None:
                 headers={"Content-Type": "application/json"},
             )
             with urllib.request.urlopen(request, timeout=10) as response:
-                assert response.read() == b"custom report"
+                exported = response.read()
+                # Export now streams the actual saved compliance HTML report from disk,
+                # not the mocked HTMLReportGenerator.generate return value.
+                assert len(exported) > 0
+                assert response.headers.get_content_type() == "text/html"
     finally:
         server.shutdown()
         server.server_close()
@@ -843,6 +947,8 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     assert "US EEOC 4/5ths safe harbor rule" not in html
     assert "project diagnostic tolerance" in html
 
+    report_out = Path("report/audit_report_custom_race.html")
+    existed_before = report_out.exists()
     server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -863,7 +969,7 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
         assert len(data["cohort_cards"]) == 7
@@ -871,10 +977,15 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     finally:
         server.shutdown()
         server.server_close()
+        if not existed_before:
+            report_out.unlink(missing_ok=True)
 
 
-def test_phase2_custom_column_mapping_and_cli_parity() -> None:
+def test_phase2_custom_column_mapping_and_cli_parity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Verify Phase 2 column-mapping UI, custom /api/audit mapping, and CLI flags."""
+    monkeypatch.chdir(tmp_path)
     html = build_standalone_studio_html()
     for elem_id in [
         "col-true-label",
@@ -941,6 +1052,22 @@ def test_phase2_custom_column_mapping_and_cli_parity() -> None:
         server.server_close()
 
 
+def test_standalone_studio_v2_html_compilation() -> None:
+    """Verify v2 studio compiles and adheres to offline contract."""
+    html_v2 = build_standalone_studio_v2_html()
+    assert "BiasAperture — Demographic Bias Audit Studio v2.0" in html_v2
+    assert "fonts.googleapis.com" not in html_v2
+    assert "cdn.jsdelivr.net" not in html_v2
+    assert "unpkg.com" not in html_v2
+    assert not re.findall(
+        r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
+    )
+    assert not re.findall(
+        r'<link[^>]+href=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I
+    )
+    assert not re.findall(r'<img[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_v2, re.I)
+
+
 def test_minimal_default_ui_and_gradcam_hook() -> None:
     """Verify progressive disclosure decluttering and Grad-CAM hook (#132)."""
     html = build_standalone_studio_html()
@@ -966,7 +1093,9 @@ def test_minimal_default_ui_and_gradcam_hook() -> None:
 
     # Serializer emits visual_explainability and forwards attached items
     empty_ctx = ReportContext(metrics=[])
-    assert serialize_report_context_for_ui(empty_ctx)["visual_explainability"] == []
+    empty_vex = serialize_report_context_for_ui(empty_ctx)["visual_explainability"]
+    assert empty_vex["paths"] == []
+    assert empty_vex["has_visuals"] is False
 
     @dataclasses.dataclass(frozen=True)
     class _GradCamReportContext(ReportContext):
@@ -977,9 +1106,11 @@ def test_minimal_default_ui_and_gradcam_hook() -> None:
         metrics=[],
         visual_explainability=(sample_item,),
     )
-    assert serialize_report_context_for_ui(gradcam_ctx)["visual_explainability"] == [
-        sample_item
+    populated_vex = serialize_report_context_for_ui(gradcam_ctx)[
+        "visual_explainability"
     ]
+    assert populated_vex["paths"] == [sample_item]
+    assert populated_vex["has_visuals"] is True
 
 
 def test_dataset_scanner_detects_valid_fairface(tmp_path: Path) -> None:

@@ -290,6 +290,7 @@ desktop.ini
 *.bak
 
 # Local AI agent sessions & scratch directories
+powershell.bat
 .agents/
 .claude/
 .cursor/
@@ -298,9 +299,8 @@ scratch/
 temp/
 tmp/
 
-# -------------------------------------------------
-# Generated audit reports – should not be committed
-/report/*.pdf
-/report/*.pdf.provenance.json
+# Generated visual explainability heatmaps & custom UI reports
+report/visual_explainability/
+/report/audit_report_custom*.html
 
 

@@ -76,14 +76,21 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "subcommand", None) in ("ui", "gui", "studio"):
         from bias_aperture.ui.server import (
             build_standalone_studio_html,
+            build_standalone_studio_v2_html,
             run_ui_server,
         )
 
+        studio_version = getattr(args, "studio_version", "v1")
+
         if getattr(args, "export_static", None) is not None:
             export_path = Path(args.export_static).resolve()
-            build_standalone_studio_html(export_path)
+            if studio_version == "v2":
+                build_standalone_studio_v2_html(export_path)
+            else:
+                build_standalone_studio_html(export_path)
             logger.info(
-                "Standalone zero-Python Audit Studio written to: %s",
+                "Standalone zero-Python Audit Studio (%s) written to: %s",
+                studio_version,
                 export_path,
             )
             return 0
@@ -137,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
             model_description=getattr(args, "model_description", None),
             report_format=getattr(args, "format", None),
             dataset=getattr(args, "dataset", "fairface"),
+            explainability=getattr(args, "explainability", "shap"),
+            gradcam_sample_size=getattr(args, "gradcam_sample_size", 100),
+            gradcam_image_dir=getattr(args, "gradcam_image_dir", None),
+            gradcam_model_name=getattr(args, "gradcam_model_name", None),
         )
     except (ValueError, RuntimeError) as exc:
         logger.error("Audit failed: %s", exc)

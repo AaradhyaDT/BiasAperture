@@ -49,6 +49,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
 STUDIO_TEMPLATE_NAME = "audit_studio.html.j2"
+STUDIO_V2_TEMPLATE_NAME = "audit_studio_v2.html.j2"
 
 
 if not (TEMPLATES_DIR / STUDIO_TEMPLATE_NAME).is_file():  # pragma: no cover
@@ -118,6 +119,53 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
 
         logger.info(
             "Compiled standalone zero-Python Audit Studio to %s (%d bytes)",
+            out,
+            len(clean_html),
+        )
+
+    return clean_html
+
+
+def build_standalone_studio_v2_html(output_path: Path | str | None = None) -> str:
+    """Render single-file standalone Audit Studio v2 HTML with editorial layout.
+
+    Parameters
+    ----------
+    output_path : Path | str | None
+        Optional destination file path (e.g. BiasAperture_Audit_Studio_v2.html).
+
+    Returns
+    -------
+    str
+        Rendered offline HTML text with zero external network dependencies (R-015).
+    """
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        autoescape=True,
+    )
+
+    template = env.get_template(STUDIO_V2_TEMPLATE_NAME)
+    canonical_data = load_canonical_presets()
+    default_id = canonical_data.get("default_preset", "resnet34")
+    initial_model = canonical_data.get("presets", {}).get(default_id, {})
+
+    rendered = template.render(
+        mode="standalone",
+        canonical_presets=canonical_data.get("presets", {}),
+        pareto_points=canonical_data.get("pareto_points", []),
+        default_preset=default_id,
+        initial_model=initial_model,
+        has_blink=bool(find_blink_browser()),
+    )
+
+    clean_html = "\n".join(line.rstrip() for line in rendered.splitlines()) + "\n"
+
+    if output_path is not None:
+        out = Path(output_path).resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(clean_html, encoding="utf-8")
+        logger.info(
+            "Compiled standalone zero-Python Audit Studio v2 to %s (%d bytes)",
             out,
             len(clean_html),
         )
@@ -449,6 +497,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             race_col = payload.get("race_col") or "race"
             gender_col = payload.get("gender_col") or "gender"
             age_col = payload.get("age_col") or "age"
+            explainability = payload.get("explainability", "shap")
+            gradcam_sample_size = int(payload.get("gradcam_sample_size", 100))
+            raw_img_dir = payload.get("gradcam_image_dir")
+            gradcam_image_dir = Path(raw_img_dir) if raw_img_dir else None
+            gradcam_model_name = payload.get("gradcam_model_name")
 
             result = pipeline.run(
                 predictions_file=target_path,
@@ -467,6 +520,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 }.get(dataset, dataset),
                 model_name=model_name,
                 explain=explain,
+                explainability=explainability,
+                gradcam_sample_size=gradcam_sample_size,
+                gradcam_image_dir=gradcam_image_dir,
+                gradcam_model_name=gradcam_model_name,
                 output_report=temp_rep_path,
             )
 

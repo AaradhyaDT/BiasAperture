@@ -67,7 +67,7 @@ def _strip_tags(text: str) -> str:
 def _convert_pdf(html_path: Path, pdf_path: Path) -> None:
     """Invoke the Blink PDF exporter via function call or subprocess."""
     try:
-        from scripts.export_report_pdf import convert_html_to_pdf
+        from bias_aperture.report.pdf import convert_html_to_pdf
 
         convert_html_to_pdf(html_path, pdf_path)
     except (ImportError, ModuleNotFoundError):

@@ -139,6 +139,49 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
             "disparities (default: True)."
         ),
     )
+    # Optional Grad-CAM visual explainability configuration
+    parser.add_argument(
+        "--explainability",
+        type=str,
+        default="shap",
+        choices=["shap", "gradcam"],
+        help="Explainability mode: shap (default) or gradcam.",
+    )
+    parser.add_argument(
+        "--gradcam",
+        dest="explainability",
+        action="store_const",
+        const="gradcam",
+        help="Enable optional Grad-CAM visual heatmaps alongside SHAP.",
+    )
+    parser.add_argument(
+        "--gradcam-sample-size",
+        type=int,
+        default=100,
+        help="Number of images to sample for Grad‑CAM visual explanations.",
+    )
+    parser.add_argument(
+        "--gradcam-image-dir",
+        type=Path,
+        default=None,
+        help=(
+            "Directory containing raw face images for Grad‑CAM heatmap generation "
+            "(e.g. data/raw/fairface/detected_faces/val). If omitted or images cannot "
+            "be retrieved, the report explicitly notes that Grad‑CAM results are not "
+            "available rather than displaying heatmaps on synthetic or dummy images."
+        ),
+    )
+    parser.add_argument(
+        "--gradcam-model-name",
+        type=str,
+        default=None,
+        help=(
+            "HuggingFace repo ID of the checkpoint to use for Grad‑CAM "
+            "(default: 'crangana/trained-gender', the FairFace ResNet-34 that "
+            "produced the canonical benchmark predictions). Override only when "
+            "auditing predictions from a different model."
+        ),
+    )
 
 
 def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
@@ -172,6 +215,16 @@ def _add_ui_arguments(parser: argparse.ArgumentParser) -> None:
         help=(
             "Compile and write the standalone zero-Python Audit Studio HTML file to "
             "the specified path and exit without starting the server."
+        ),
+    )
+    parser.add_argument(
+        "--studio-version",
+        type=str,
+        choices=["v1", "v2"],
+        default="v1",
+        help=(
+            "Choose the Audit Studio layout version: 'v1' (classic) or "
+            "'v2' (modern editorial layout). Default: v1."
         ),
     )
 
