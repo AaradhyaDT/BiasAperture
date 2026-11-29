@@ -1,0 +1,132 @@
+"""Tests for the OS-detecting web installer portal and remote bootstrappers."""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import tomllib
+
+from scripts.build_site import build_site
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SITE_DIR = REPO_ROOT / "site"
+
+
+def test_pyproject_declares_template_package_data() -> None:
+    """Wheel installs must package Jinja2/HTML templates for ui and report."""
+    data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    package_data = data.get("tool", {}).get("setuptools", {}).get("package-data", {})
+    assert "bias_aperture.ui" in package_data
+    assert "bias_aperture.report" in package_data
+    assert "templates/*.j2" in package_data["bias_aperture.ui"]
+    assert "templates/*.j2" in package_data["bias_aperture.report"]
+
+
+def test_build_site_produces_self_contained_bundle(tmp_path: Path) -> None:
+    """Site builder emits portal HTML, studio HTML, bootstrappers, and .nojekyll."""
+    out_dir = build_site(tmp_path / "site_out")
+    for name in ("index.html", "studio.html", "install.ps1", "install.sh", ".nojekyll"):
+        assert (out_dir / name).is_file(), f"Missing built portal file: {name}"
+    assert (out_dir / "studio.html").stat().st_size > 10_000
+
+
+def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:
+    """Verify OS tabs, Core/Direct toggle, studio links, zero CDN, and JS syntax."""
+    html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
+    for token in (
+        'id="os-tab-windows"',
+        'id="os-tab-macos"',
+        'id="os-tab-linux"',
+        'id="mode-core"',
+        'id="mode-direct"',
+        'id="install-command"',
+        'id="copy-install-cmd"',
+        'href="./studio.html"',
+        'href="./studio.html?demo=autoplay"',
+        "./install.ps1",
+        "./install.sh",
+    ):
+        assert token in html
+
+    lower = html.lower()
+    assert "fonts.googleapis.com" not in lower
+    assert "<script src=" not in lower
+    assert '<link rel="stylesheet" href="http' not in lower
+
+    scripts = [
+        body
+        for attrs, body in re.findall(
+            r"<script([^>]*)>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE
+        )
+        if "application/json" not in attrs.lower() and body.strip()
+    ]
+    assert len(scripts) == 1
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        js_file = tmp_path / "portal_inline.js"
+        js_file.write_text(scripts[0], encoding="utf-8")
+        proc = subprocess.run(
+            [node_bin, "--check", str(js_file)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"Portal inline JS failed:\n{proc.stderr}"
+
+
+def test_remote_bootstrappers_syntax_and_line_endings() -> None:
+    """Validate install.ps1 AST (on Windows) and install.sh LF + bash syntax."""
+    ps1_path = SITE_DIR / "install.ps1"
+    ps1_text = ps1_path.read_text(encoding="utf-8")
+    assert "uv tool install" in ps1_text
+    assert "bias-aperture --help" in ps1_text
+
+    pwsh_bin = shutil.which("powershell") or shutil.which("pwsh")
+    if pwsh_bin:
+        escaped_path = str(ps1_path).replace("'", "''")
+        parser_type = "[System.Management.Automation.Language.Parser]"
+        ps_check = (
+            "$errs = $null; "
+            f"[void]{parser_type}::ParseFile("
+            f"'{escaped_path}', [ref]$null, [ref]$errs); "
+            "if ($errs -and $errs.Count -gt 0) { "
+            "$errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+        )
+        proc = subprocess.run(
+            [pwsh_bin, "-NoProfile", "-Command", ps_check],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"install.ps1 AST parse failed:\n{proc.stderr}"
+
+    sh_path = SITE_DIR / "install.sh"
+    sh_bytes = sh_path.read_bytes()
+    assert b"\r\n" not in sh_bytes, "install.sh must use LF line endings"
+    sh_text = sh_bytes.decode("utf-8")
+    assert "uv tool install" in sh_text
+    assert "bias-aperture --help" in sh_text
+
+    bash_bin = shutil.which("bash")
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    if bash_bin and "system32\\bash.exe" in bash_bin.lower() and git_bash.is_file():
+        bash_bin = str(git_bash)
+
+    if bash_bin:
+        proc = subprocess.run(
+            [bash_bin, "-n", str(sh_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        combined = proc.stdout + proc.stderr
+        wsl_unavailable = (
+            "Windows Subsystem for Linux has no installed distributions" in combined
+            or "CreateProcessCommon:" in combined
+        )
+        if not wsl_unavailable:
+            assert proc.returncode == 0, f"install.sh bash -n failed:\n{combined}"

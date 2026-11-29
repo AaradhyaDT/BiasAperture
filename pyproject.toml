@@ -56,6 +56,10 @@ bias-aperture = "bias_aperture.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"bias_aperture.ui" = ["templates/*.j2", "templates/*.html"]
+"bias_aperture.report" = ["templates/*.j2", "templates/*.html"]
+
 [tool.pytest.ini_options]
 minversion = "7.0"
 testpaths = ["src/tests"]
