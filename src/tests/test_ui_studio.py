@@ -1216,3 +1216,40 @@ def test_dual_input_mode_ui_contract() -> None:
     ):
         assert token in html
     assert "Users\\" not in html and "Users/" not in html
+
+
+def test_guided_demo_tour_contract_and_print_isolation() -> None:
+    """Verify portfolio-style Guided Demo Tour markup, JS API, and print hiding."""
+    html = build_standalone_studio_html()
+    for token in (
+        'id="demo-tour-btn"',
+        'id="demo-tour-overlay"',
+        'id="demo-tour-tooltip"',
+        'id="tour-hole-rect"',
+        'id="tour-spotlight-frame"',
+        'id="tour-prev-btn"',
+        'id="tour-next-btn"',
+        'id="tour-autoplay-btn"',
+        'id="tour-restart-btn"',
+        "DEMO_TOUR_STEPS",
+        "window.BiasApertureDemoTour",
+        'urlParams.get("demo")',
+        "#demo-autoplay",
+    ):
+        assert token in html
+
+    # Print media must suppress tour overlays and the header tour trigger
+    assert ".tour-overlay, .tour-tooltip, #demo-tour-btn" in html
+    # Preserve R-015 zero-external-network-request contract
+    assert "https://fonts.googleapis.com" not in html
+    assert "http://fonts.googleapis.com" not in html
+
+
+def test_exported_static_studio_has_demo_tour_and_no_external_urls() -> None:
+    """Verify the checked-in standalone BiasAperture_Audit_Studio.html matches."""
+    static_path = Path("BiasAperture_Audit_Studio.html")
+    content = static_path.read_text(encoding="utf-8")
+    assert 'id="demo-tour-overlay"' in content
+    assert "window.BiasApertureDemoTour" in content
+    assert "<script src=" not in content.lower()
+    assert '<link rel="stylesheet" href="http' not in content.lower()
