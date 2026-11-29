@@ -34,6 +34,7 @@ class AuditResult:
     explained_count: int
     report_path: Path | None
     gradcam_count: int = 0
+    visual_explainability_paths: tuple[str, ...] = ()
 
 
 class AuditPipeline:
@@ -232,6 +233,7 @@ class AuditPipeline:
             explained_count=explained_count,
             report_path=saved_path,
             gradcam_count=len(visual_explainability_paths),
+            visual_explainability_paths=tuple(visual_explainability_paths),
         )
 
     @staticmethod

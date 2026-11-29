@@ -72,6 +72,48 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser(config_defaults=config_defaults)
     args = parser.parse_args(clean_argv)
 
+    # Route to direct-audit one-click pipeline if requested
+    if getattr(args, "subcommand", None) == "direct-audit":
+        if args.bca_resamples < 1000:
+            logger.error(
+                "--bca-resamples must be >= 1000 for statistical validity "
+                "(NFR-002), got %d",
+                args.bca_resamples,
+            )
+            return 1
+        from bias_aperture.direct_runner import DirectAuditRequest, run_direct_audit
+
+        def _cli_progress(stage: str, pct: int, message: str) -> None:
+            logger.info("[%s | %3d%%] %s", stage, pct, message)
+
+        req = DirectAuditRequest(
+            model_id=args.model_id,
+            model_name=args.model_name,
+            dataset_source=args.dataset_source,
+            dataset_url=args.dataset_url,
+            dataset_root=args.dataset_root,
+            sample_size=args.sample_size,
+            protected_attr=args.protected_attr,
+            backend=args.backend,
+            bca_resamples=args.bca_resamples,
+            visual_xai=args.explainability,
+            visual_xai_samples=args.visual_xai_samples,
+            force_rerun=args.force_rerun,
+            device=args.device,
+            output_report=args.output_report,
+            report_format=getattr(args, "format", None),
+        )
+        try:
+            outcome = run_direct_audit(req, progress_cb=_cli_progress)
+        except (ValueError, RuntimeError, FileNotFoundError) as exc:
+            logger.error("Direct audit failed: %s", exc)
+            return 1
+        if outcome.audit_result.records_ingested == 0:
+            return 1
+        logger.info("Predictions CSV: %s", outcome.predictions_csv)
+        logger.info("Report saved: %s", outcome.audit_result.report_path)
+        return 0
+
     # Route to GUI Audit Studio server or static export if ui/gui subcommand requested
     if getattr(args, "subcommand", None) in ("ui", "gui", "studio"):
         from bias_aperture.ui.server import (

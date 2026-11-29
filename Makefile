@@ -1,4 +1,4 @@
-.PHONY: help install test test-serial test-parallel lint format verify ci ci-disable ci-enable audit pdf reconcile check-reports ui ui-static sync clean
+.PHONY: help install install-direct test test-serial test-parallel lint format verify ci ci-disable ci-enable audit pdf reconcile check-reports ui ui-static sync clean
 
 # Cross-platform environment resolution
 ifeq ($(OS),Windows_NT)
@@ -37,7 +37,10 @@ help:
 	@echo "  make clean         Remove bytecode, pytest, and ruff cache artifacts"
 
 install:
-	uv sync --extra dev
+	uv sync --extra fairness
+
+install-direct:
+	uv sync --extra fairness --extra direct
 
 test:
 	uv run --extra dev pytest
