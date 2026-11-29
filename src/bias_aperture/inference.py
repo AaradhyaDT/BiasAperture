@@ -140,6 +140,39 @@ def _import_direct_ml() -> tuple[Any, Any, Any, Any]:
     return torch, Image, AutoImageProcessor, AutoModelForImageClassification
 
 
+class _TorchvisionFallbackProcessor:
+    """Standard 224x224 ImageNet fallback when HF lacks a preprocessor config."""
+
+    def __init__(self) -> None:
+        import torch
+        from torchvision import transforms
+
+        self._torch = torch
+        self._transform = transforms.Compose(
+            [
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(
+                    mean=[0.485, 0.456, 0.406],
+                    std=[0.229, 0.224, 0.225],
+                ),
+            ]
+        )
+
+    def __call__(
+        self,
+        *,
+        images: list[Any],
+        return_tensors: str = "pt",
+    ) -> dict[str, Any]:
+        if return_tensors != "pt":
+            raise ValueError(
+                f"Unsupported return_tensors={return_tensors!r}; expected 'pt'."
+            )
+        batch = self._torch.stack([self._transform(img) for img in images], dim=0)
+        return {"pixel_values": batch}
+
+
 class HuggingFaceGenderRunner:
     """In-process batched inference runner for Hugging Face gender classifiers."""
 
@@ -189,10 +222,27 @@ class HuggingFaceGenderRunner:
 
         processor = None
         if load_processor:
-            processor = AutoImageProcessor.from_pretrained(
-                self.model_id,
-                trust_remote_code=False,
-            )
+            try:
+                processor = AutoImageProcessor.from_pretrained(
+                    self.model_id,
+                    trust_remote_code=False,
+                )
+            except Exception:
+                try:
+                    from transformers import AutoFeatureExtractor
+
+                    processor = AutoFeatureExtractor.from_pretrained(
+                        self.model_id,
+                        trust_remote_code=False,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "No Hugging Face image processor for '%s' (%s); "
+                        "falling back to standard 224x224 ImageNet transforms.",
+                        self.model_id,
+                        exc,
+                    )
+                    processor = _TorchvisionFallbackProcessor()
         return model, processor, label_map, device
 
     @staticmethod

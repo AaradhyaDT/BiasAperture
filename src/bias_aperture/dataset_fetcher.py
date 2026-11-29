@@ -12,6 +12,7 @@ import shutil
 import socket
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,6 +39,7 @@ HF_FAIRFACE_DATASET = "HuggingFaceM4/FairFace"
 HF_FAIRFACE_CONFIG = "0.25"
 HF_FAIRFACE_SPLIT = "validation"
 DEFAULT_MAX_ARCHIVE_BYTES = 3 * 1024 * 1024 * 1024  # 3 GiB safety cap
+_RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 _DRIVE_FILE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"https?://drive\.google\.com/file/d/([A-Za-z0-9_-]+)"),
@@ -153,26 +155,77 @@ def _normalize_label(
     return text
 
 
-def _http_get_json(url: str, timeout: int = 30) -> dict[str, Any]:
+def _urlopen_with_retry(
+    req: urllib.request.Request,
+    *,
+    timeout: int = 30,
+    max_attempts: int = 4,
+    base_delay: float = 0.75,
+    cancel_event: threading.Event | None = None,
+) -> bytes:
+    """Read an HTTP response body with exponential backoff on transient failures."""
+    for attempt in range(1, max_attempts + 1):
+        _check_cancelled(cancel_event)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in _RETRYABLE_HTTP_STATUSES or attempt == max_attempts:
+                raise
+            retry_after_raw = exc.headers.get("Retry-After") if exc.headers else None
+            delay: float | None = None
+            if retry_after_raw is not None:
+                try:
+                    parsed_delay = float(retry_after_raw.strip())
+                    if parsed_delay >= 0:
+                        delay = min(15.0, parsed_delay)
+                except ValueError:
+                    delay = None
+            if delay is None:
+                delay = min(15.0, base_delay * (2 ** (attempt - 1)))
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == max_attempts:
+                raise
+            delay = min(15.0, base_delay * (2 ** (attempt - 1)))
+
+        if cancel_event is not None:
+            if cancel_event.wait(delay):
+                raise DirectAuditCancelledError("Operation cancelled by user.")
+        else:
+            time.sleep(delay)
+
+    raise RuntimeError("Unreachable retry loop exit.")
+
+
+def _http_get_json(
+    url: str,
+    timeout: int = 30,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> dict[str, Any]:
     req = urllib.request.Request(
         url,
         headers={
             "User-Agent": "BiasAperture/1.0 (+https://github.com/fuseai-fellowship)"
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    payload = _urlopen_with_retry(req, timeout=timeout, cancel_event=cancel_event)
+    return json.loads(payload.decode("utf-8"))
 
 
-def _http_download_bytes(url: str, timeout: int = 30) -> bytes:
+def _http_download_bytes(
+    url: str,
+    timeout: int = 30,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> bytes:
     req = urllib.request.Request(
         url,
         headers={
             "User-Agent": "BiasAperture/1.0 (+https://github.com/fuseai-fellowship)"
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    return _urlopen_with_retry(req, timeout=timeout, cancel_event=cancel_event)
 
 
 def _select_stratified_rows(
@@ -252,7 +305,7 @@ def fetch_fairface_from_hf(
         f"&config={HF_FAIRFACE_CONFIG}&split={HF_FAIRFACE_SPLIT}"
         f"&offset=0&length={page_size}"
     )
-    first_payload = _http_get_json(first_url)
+    first_payload = _http_get_json(first_url, cancel_event=cancel_event)
     feature_maps = _decode_feature_maps(first_payload.get("features", []))
     total_available = int(first_payload.get("num_rows_total") or 10954)
 
@@ -308,7 +361,7 @@ def fetch_fairface_from_hf(
             f"&config={HF_FAIRFACE_CONFIG}&split={HF_FAIRFACE_SPLIT}"
             f"&offset={offset}&length={page_size}"
         )
-        payload = _http_get_json(page_url)
+        payload = _http_get_json(page_url, cancel_event=cancel_event)
         if not payload.get("rows"):
             break
         _ingest_page(payload)
@@ -336,7 +389,9 @@ def fetch_fairface_from_hf(
         _check_cancelled(cancel_event)
         dest = images_dir / row["filename"]
         if not dest.is_file() or dest.stat().st_size == 0:
-            img_bytes = _http_download_bytes(row["image_url"])
+            img_bytes = _http_download_bytes(
+                row["image_url"], cancel_event=cancel_event
+            )
             tmp_dest = dest.with_suffix(".tmp")
             tmp_dest.write_bytes(img_bytes)
             os.replace(tmp_dest, dest)

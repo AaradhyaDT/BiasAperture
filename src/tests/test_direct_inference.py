@@ -14,7 +14,11 @@ import torch.nn as nn
 from PIL import Image
 
 from bias_aperture.dataset_fetcher import DirectAuditCancelledError
-from bias_aperture.inference import HuggingFaceGenderRunner, validate_gender_label_map
+from bias_aperture.inference import (
+    HuggingFaceGenderRunner,
+    _TorchvisionFallbackProcessor,
+    validate_gender_label_map,
+)
 from bias_aperture.schema import RACE_LABELS
 
 
@@ -119,3 +123,43 @@ def test_hf_runner_inference_cache_and_cancel(tmp_path: Path) -> None:
     cancel.set()
     with pytest.raises(DirectAuditCancelledError):
         runner.run(dataset_root, sample_size=14, force_rerun=True, cancel_event=cancel)
+
+
+def test_processor_fallback_when_hf_preprocessor_missing() -> None:
+    tiny_model = _TinyGenderNet()
+    runner = HuggingFaceGenderRunner("crangana/trained-gender", device="cpu")
+
+    class _FailModelLoader:
+        @staticmethod
+        def from_pretrained(*_args: object, **_kwargs: object) -> _TinyGenderNet:
+            return tiny_model
+
+    class _FailProcLoader:
+        @staticmethod
+        def from_pretrained(*_args: object, **_kwargs: object) -> None:
+            raise ValueError("Unrecognized image processor")
+
+    with (
+        patch(
+            "bias_aperture.inference._import_direct_ml",
+            return_value=(torch, Image, _FailProcLoader, _FailModelLoader),
+        ),
+        patch(
+            "transformers.AutoFeatureExtractor.from_pretrained",
+            side_effect=ValueError("Unrecognized image processor"),
+            create=True,
+        ),
+    ):
+        model, processor, label_map, device = runner._load_model_and_processor(
+            load_processor=True
+        )
+
+    assert model is tiny_model
+    assert device == "cpu"
+    assert label_map == {0: "Female", 1: "Male"}
+    assert isinstance(processor, _TorchvisionFallbackProcessor)
+
+    imgs = [Image.new("RGB", (64, 48), color=(10, 20, 30)) for _ in range(2)]
+    encoded = processor(images=imgs, return_tensors="pt")
+    assert set(encoded.keys()) == {"pixel_values"}
+    assert tuple(encoded["pixel_values"].shape) == (2, 3, 224, 224)

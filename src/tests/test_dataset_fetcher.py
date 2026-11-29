@@ -5,7 +5,10 @@ from __future__ import annotations
 import io
 import json
 import threading
+import urllib.error
+import urllib.request
 import zipfile
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,6 +17,7 @@ from PIL import Image
 
 from bias_aperture.dataset_fetcher import (
     DirectAuditCancelledError,
+    _urlopen_with_retry,
     fetch_dataset_from_public_url,
     fetch_fairface_from_hf,
     rewrite_google_drive_url,
@@ -220,3 +224,82 @@ def test_fetch_dataset_from_public_url_valid_zip(tmp_path: Path) -> None:
     assert res["available"] is True
     assert res["image_count"] == 1
     assert json.dumps(res)  # JSON-serializable
+
+
+def test_http_retry_recovers_on_429_and_503() -> None:
+    headers_429 = Message()
+    headers_429["Retry-After"] = "0.01"
+    err_429 = urllib.error.HTTPError(
+        "https://example.org/rows", 429, "Too Many Requests", headers_429, None
+    )
+    err_503 = urllib.error.HTTPError(
+        "https://example.org/rows", 503, "Service Unavailable", Message(), None
+    )
+
+    class _OkResp:
+        def read(self) -> bytes:
+            return b'{"ok": true}'
+
+        def __enter__(self) -> _OkResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    req = urllib.request.Request("https://example.org/rows")
+    with (
+        patch(
+            "bias_aperture.dataset_fetcher.urllib.request.urlopen",
+            side_effect=[err_429, err_503, _OkResp()],
+        ) as mock_open,
+        patch("bias_aperture.dataset_fetcher.time.sleep") as mock_sleep,
+    ):
+        data = _urlopen_with_retry(req, max_attempts=4, base_delay=0.01)
+
+    assert data == b'{"ok": true}'
+    assert mock_open.call_count == 3
+    assert mock_sleep.call_count == 2
+    assert mock_sleep.call_args_list[0].args[0] == pytest.approx(0.01)
+
+
+def test_http_retry_does_not_retry_404() -> None:
+    err_404 = urllib.error.HTTPError(
+        "https://example.org/missing", 404, "Not Found", Message(), None
+    )
+    req = urllib.request.Request("https://example.org/missing")
+    with (
+        patch(
+            "bias_aperture.dataset_fetcher.urllib.request.urlopen",
+            side_effect=err_404,
+        ) as mock_open,
+        patch("bias_aperture.dataset_fetcher.time.sleep") as mock_sleep,
+    ):
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            _urlopen_with_retry(req, max_attempts=4, base_delay=0.01)
+
+    assert exc_info.value.code == 404
+    assert mock_open.call_count == 1
+    mock_sleep.assert_not_called()
+
+
+def test_http_retry_respects_cancel_event() -> None:
+    err_503 = urllib.error.HTTPError(
+        "https://example.org/rows", 503, "Service Unavailable", Message(), None
+    )
+    cancel = threading.Event()
+
+    def _trigger_503_and_cancel(*_args: object, **_kwargs: object) -> object:
+        cancel.set()
+        raise err_503
+
+    req = urllib.request.Request("https://example.org/rows")
+    with patch(
+        "bias_aperture.dataset_fetcher.urllib.request.urlopen",
+        side_effect=_trigger_503_and_cancel,
+    ) as mock_open:
+        with pytest.raises(DirectAuditCancelledError):
+            _urlopen_with_retry(
+                req, max_attempts=4, base_delay=5.0, cancel_event=cancel
+            )
+
+    assert mock_open.call_count == 1

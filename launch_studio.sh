@@ -5,15 +5,26 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 INSTALL_FLAG="--core"
+EXPLICIT_MODE=0
 for arg in "$@"; do
   case "$arg" in
-    --direct|--all) INSTALL_FLAG="--direct" ;;
-    --dev) INSTALL_FLAG="--dev" ;;
+    --core)
+      INSTALL_FLAG="--core"
+      EXPLICIT_MODE=1
+      ;;
+    --direct|--all)
+      INSTALL_FLAG="--direct"
+      EXPLICIT_MODE=1
+      ;;
+    --dev)
+      INSTALL_FLAG="--dev"
+      EXPLICIT_MODE=1
+      ;;
   esac
 done
 
-if [[ ! -x ".venv/bin/python" ]]; then
-  echo "[*] First-time setup detected. Installing BiasAperture ($INSTALL_FLAG)..."
+if [[ ! -x ".venv/bin/python" || "$EXPLICIT_MODE" -eq 1 ]]; then
+  echo "[*] Ensuring BiasAperture environment ($INSTALL_FLAG)..."
   bash "$SCRIPT_DIR/install.sh" "$INSTALL_FLAG"
 fi
 
