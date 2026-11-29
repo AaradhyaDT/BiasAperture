@@ -15,6 +15,8 @@ import dataclasses
 import json
 import os
 import re
+import shutil
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -1251,5 +1253,37 @@ def test_exported_static_studio_has_demo_tour_and_no_external_urls() -> None:
     content = static_path.read_text(encoding="utf-8")
     assert 'id="demo-tour-overlay"' in content
     assert "window.BiasApertureDemoTour" in content
+    assert "`bias-aperture ui`" not in content
+    assert '.closest(".tour-mask-svg")' in content
     assert "<script src=" not in content.lower()
     assert '<link rel="stylesheet" href="http' not in content.lower()
+
+
+def test_studio_inline_javascript_parses_cleanly(tmp_path: Path) -> None:
+    """Validate all non-JSON inline script blocks pass JS syntax checking."""
+    html = build_standalone_studio_html()
+    assert html.count("const gradcamDirGroup") <= 1
+
+    scripts = [
+        body
+        for attrs, body in re.findall(
+            r"<script([^>]*)>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE
+        )
+        if "application/json" not in attrs.lower() and body.strip()
+    ]
+    assert scripts, "Expected at least one executable inline <script> block"
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        for idx, script_body in enumerate(scripts):
+            js_file = tmp_path / f"studio_inline_{idx}.js"
+            js_file.write_text(script_body, encoding="utf-8")
+            proc = subprocess.run(
+                [node_bin, "--check", str(js_file)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert proc.returncode == 0, (
+                f"Inline script #{idx} failed node --check:\n{proc.stderr}"
+            )

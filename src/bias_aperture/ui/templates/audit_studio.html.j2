@@ -4442,13 +4442,6 @@
             const directModelCliCmd = document.getElementById("direct-model-cli-cmd");
             const copyDirectCmdBtn = document.getElementById("copy-direct-cmd-btn");
             const switchToCsvBtn = document.getElementById("switch-to-csv-btn");
-            const enableGradcamChk = document.getElementById("param-enable-gradcam");
-            const gradcamDirGroup = document.getElementById("gradcam-dir-group");
-            if (enableGradcamChk && gradcamDirGroup) {
-                enableGradcamChk.addEventListener("change", () => {
-                    gradcamDirGroup.style.display = enableGradcamChk.checked ? "flex" : "none";
-                });
-            }
 
             let fairfaceStatusState = null;
             let activeDirectJobId = null;
@@ -4775,7 +4768,7 @@
                     id: "overview",
                     sel: "#overview",
                     title: "Diagnostic Scope & Dual-Runtime Header",
-                    body: "BiasAperture audits demographic bias without retraining models. This Studio runs zero-dependency in any browser for CSV/canonical audits, or live via `bias-aperture ui`.",
+                    body: "BiasAperture audits demographic bias without retraining models. This Studio runs zero-dependency in any browser for CSV/canonical audits, or live via bias-aperture ui.",
                     durationMs: 5500,
                     action: () => {
                         switchInputMode("csv");
@@ -5081,7 +5074,7 @@
             if (tourCloseBtn) tourCloseBtn.addEventListener("click", closeDemoTour);
             if (demoTourOverlay) {
                 demoTourOverlay.addEventListener("click", (evt) => {
-                    if (evt.target === demoTourOverlay || evt.target.classList.contains("tour-mask-svg")) {
+                    if (evt.target === demoTourOverlay || (evt.target && typeof evt.target.closest === "function" && evt.target.closest(".tour-mask-svg"))) {
                         closeDemoTour();
                     }
                 });
