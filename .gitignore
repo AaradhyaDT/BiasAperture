@@ -164,8 +164,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# mkdocs documentation (site/ is tracked for the GitHub Pages web installer portal)
 
 # mypy
 .mypy_cache/

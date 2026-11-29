@@ -1,0 +1,91 @@
+<#
+.SYNOPSIS
+Zero-clone remote installer for BiasAperture (Windows PowerShell).
+
+.DESCRIPTION
+Bootstraps uv if missing and installs BiasAperture globally via `uv tool install`
+from the GitHub HTTPS archive (no git or pre-installed Python required).
+Supports both `irm <url>/install.ps1 | iex` (configured via env vars) and
+direct invocation with `-Mode core|direct -Ref <branch-or-tag>`.
+#>
+param(
+    [ValidateSet("core", "direct")]
+    [string]$Mode = $(if ($env:BIAS_APERTURE_MODE) { $env:BIAS_APERTURE_MODE.ToLowerInvariant() } else { "core" }),
+    [string]$Ref = $(if ($env:BIAS_APERTURE_REF) { $env:BIAS_APERTURE_REF } else { "main" })
+)
+
+$ErrorActionPreference = "Stop"
+
+$RepoUrl = "https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
+if ($Ref -match "^refs/") {
+    $ArchiveUrl = "$RepoUrl/archive/$Ref.zip"
+} else {
+    $ArchiveUrl = "$RepoUrl/archive/refs/heads/$Ref.zip"
+}
+
+Write-Host "==================================================================" -ForegroundColor Cyan
+Write-Host " BiasAperture Remote Installer (Windows) - Mode: $Mode (Ref: $Ref)" -ForegroundColor Cyan
+Write-Host "==================================================================" -ForegroundColor Cyan
+
+function Add-UvUserPaths {
+    $candidates = @(
+        (Join-Path $env:USERPROFILE ".local\bin"),
+        (Join-Path $env:USERPROFILE ".cargo\bin")
+    )
+    foreach ($dir in $candidates) {
+        if ((Test-Path $dir) -and (-not ($env:PATH.Split(";") -contains $dir))) {
+            $env:PATH = "$dir;$env:PATH"
+        }
+    }
+}
+
+Add-UvUserPaths
+
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    Write-Host "[*] uv not found. Installing Astral uv..." -ForegroundColor Yellow
+    Invoke-RestMethod "https://astral.sh/uv/install.ps1" | Invoke-Expression
+    Add-UvUserPaths
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        throw "uv installation succeeded, but 'uv' is not on PATH. Restart PowerShell and re-run."
+    }
+} else {
+    Write-Host "[*] Found uv: $((Get-Command uv).Source)" -ForegroundColor Green
+}
+
+function Invoke-BiasApertureToolInstall {
+    param([string]$Extras)
+    $spec = "bias_aperture[$Extras] @ $ArchiveUrl"
+    Write-Host "[*] Installing $spec ..." -ForegroundColor Cyan
+    & uv tool install --force --python 3.12 $spec
+    return $LASTEXITCODE
+}
+
+if ($Mode -eq "direct") {
+    $code = Invoke-BiasApertureToolInstall -Extras "all"
+    if ($code -ne 0) {
+        Write-Warning "Extra [all] is unavailable on ref '$Ref'; falling back to [fairness]..."
+        $code = Invoke-BiasApertureToolInstall -Extras "fairness"
+        if ($code -ne 0) {
+            throw "BiasAperture installation failed with exit code $code."
+        }
+    }
+} else {
+    $code = Invoke-BiasApertureToolInstall -Extras "fairness"
+    if ($code -ne 0) {
+        throw "BiasAperture installation failed with exit code $code."
+    }
+}
+
+& uv tool update-shell | Out-Null
+Add-UvUserPaths
+
+Write-Host "[*] Verifying bias-aperture CLI..." -ForegroundColor Cyan
+& bias-aperture --help | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw "bias-aperture CLI verification failed. Ensure %USERPROFILE%\.local\bin is in PATH."
+}
+
+Write-Host ""
+Write-Host "[OK] BiasAperture installed cleanly." -ForegroundColor Green
+Write-Host "     Launch Audit Studio:  bias-aperture ui"
+Write-Host "     Run CLI audit:        bias-aperture --help"
