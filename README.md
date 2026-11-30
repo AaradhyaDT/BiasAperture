@@ -149,6 +149,25 @@ Choose the setup tier that matches what you need:
    uv sync --extra dev      # Full dev environment (core + fairness + direct + pytest/ruff)
    ```
 
+### Web Portal & One-Line Remote Installers (No Git Clone Required)
+
+Build the static download portal (`site/index.html` + hosted `studio.html` + remote bootstrappers) locally with:
+
+```bash
+python scripts/build_site.py --output dist/site
+```
+
+Once deployed via GitHub Pages (`.github/workflows/pages.yml`), users can either launch the zero-dependency Web Studio directly in the browser or install `bias-aperture` onto `PATH` in one command:
+
+- **Windows (PowerShell)**:
+  ```powershell
+  irm https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.ps1 | iex
+  ```
+- **macOS / Linux (Bash)**:
+  ```bash
+  curl -LsSf https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.sh | sh
+  ```
+
 ### One-Click Direct Dataset → Inference → Audit (CLI)
 
 Fetch FairFace validation images (no sign-in), run batched Hugging Face inference with disk caching, audit fairness + Surrogate SHAP, and generate architecture-aware visual XAI overlays in one command:

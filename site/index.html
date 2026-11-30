@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiasAperture — Demographic Bias Auditing Portal &amp; Installers</title>
+    <style>
+        :root {
+            --bg-canvas: #f8f7f4;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1efe9;
+            --bg-code: #141820;
+            --text-primary: #141820;
+            --text-secondary: #4a5568;
+            --text-muted: #64748b;
+            --text-code: #e2e8f0;
+            --border-subtle: #e2dfd7;
+            --border-strong: #cbd5e1;
+            --accent: #1d4ed8;
+            --accent-hover: #1e40af;
+            --accent-soft: #eff6ff;
+            --ok: #15803d;
+            --ok-soft: #dcfce7;
+            --shadow-sm: 0 1px 2px rgba(20, 24, 32, 0.05);
+            --shadow-md: 0 8px 24px rgba(20, 24, 32, 0.07);
+            --radius: 12px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        html[data-theme="obsidian"] {
+            --bg-canvas: #0d1117;
+            --bg-surface: #161b22;
+            --bg-subtle: #1f2630;
+            --bg-code: #090d12;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-code: #e2e8f0;
+            --border-subtle: #2b3440;
+            --border-strong: #3b4656;
+            --accent: #60a5fa;
+            --accent-hover: #93c5fd;
+            --accent-soft: rgba(96, 165, 250, 0.14);
+            --ok: #4ade80;
+            --ok-soft: rgba(74, 222, 128, 0.14);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+            --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: var(--font-sans);
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1020px;
+            margin: 0 auto;
+            padding: 24px 20px 64px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 0 28px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            font-size: 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .topbar-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover { background: var(--bg-subtle); }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+        html[data-theme="obsidian"] .btn-primary { color: #090d12; }
+        .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+        .btn-subtle {
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            border-color: var(--border-subtle);
+        }
+
+        .hero {
+            padding: 40px 0 32px;
+            display: grid;
+            gap: 20px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.85rem, 3.6vw, 2.55rem);
+            line-height: 1.18;
+            letter-spacing: -0.02em;
+        }
+
+        .hero-copy {
+            margin: 0;
+            max-width: 68ch;
+            font-size: 1.03rem;
+            color: var(--text-secondary);
+        }
+
+        .hero-ctas {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            margin-top: 12px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .card-header p {
+            margin: 4px 0 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .detected-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: var(--ok-soft);
+            color: var(--ok);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .tab-group {
+            display: inline-flex;
+            padding: 4px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            gap: 4px;
+        }
+
+        .os-tab, .mode-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.87rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .os-tab.active, .mode-tab.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .cmd-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-code);
+            color: var(--text-code);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-family: var(--font-mono);
+            font-size: 0.86rem;
+            overflow-x: auto;
+        }
+
+        .cmd-box code {
+            white-space: pre;
+            flex: 1;
+        }
+
+        .copy-btn {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #f8fafc;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover { background: #334155; }
+        .copy-btn[data-copied="true"] {
+            border-color: #16a34a;
+            background: #14532d;
+            color: #dcfce7;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .meta-links {
+            display: inline-flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .meta-links a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .meta-links a:hover { text-decoration: underline; }
+
+        details.disclosure {
+            margin-top: 16px;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 14px;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        details.disclosure summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .tier-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .tier-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tier-card h3 {
+            margin: 0 0 8px;
+            font-size: 1rem;
+        }
+
+        .tier-card p {
+            margin: 0;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        footer {
+            margin-top: 36px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="topbar">
+            <a class="brand" href="./index.html" aria-label="BiasAperture Home">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 3v18M4.5 9.5h15M4.5 14.5h15"></path>
+                </svg>
+                <span>BIASAPERTURE</span>
+            </a>
+            <div class="topbar-actions">
+                <button type="button" class="btn btn-subtle" id="theme-toggle-btn">Obsidian Mode</button>
+                <a class="btn btn-subtle" href="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+            </div>
+        </header>
+
+        <section class="hero">
+            <span class="eyebrow">Diagnostic Demographic Bias Auditing</span>
+            <h1>Audit facial analysis fairness in-browser or install locally in one command.</h1>
+            <p class="hero-copy">
+                Inspect all five FairFace benchmark models (ResNet-34, ResNet-50, ViT-B/16 gc-1/gc-2, SigLIP) directly in the zero-dependency Web Studio, or install the local CLI and server on Windows, macOS, or Linux without cloning the repository first.
+            </p>
+            <div class="hero-ctas">
+                <a class="btn btn-primary" id="open-web-studio" href="./studio.html">Open Web Studio (No Install)</a>
+                <a class="btn" id="open-guided-tour" href="./studio.html?demo=autoplay">Launch Guided Auto-Play Tour</a>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="installer-heading">
+            <div class="card-header">
+                <div>
+                    <h2 id="installer-heading">Local CLI &amp; Audit Studio Installer</h2>
+                    <p>Installs Python 3.12 + <code>bias-aperture</code> in an isolated <code>uv</code> tool environment with zero repository clone or SmartScreen prompts.</p>
+                </div>
+                <span class="detected-pill" id="os-detected-badge">Detected: Windows</span>
+            </div>
+
+            <div class="controls-row">
+                <div class="tab-group" role="tablist" aria-label="Operating system">
+                    <button type="button" class="os-tab active" role="tab" id="os-tab-windows" data-os="windows" aria-selected="true">Windows</button>
+                    <button type="button" class="os-tab" role="tab" id="os-tab-macos" data-os="macos" aria-selected="false">macOS</button>
+                    <button type="button" class="os-tab" role="tab" id="os-tab-linux" data-os="linux" aria-selected="false">Linux</button>
+                </div>
+
+                <div class="tab-group" role="group" aria-label="Installation tier">
+                    <button type="button" class="mode-tab active" id="mode-core" data-mode="core" aria-pressed="true">Core (CSV &amp; Studio)</button>
+                    <button type="button" class="mode-tab" id="mode-direct" data-mode="direct" aria-pressed="false">Direct Model (PyTorch + XAI)</button>
+                </div>
+            </div>
+
+            <div class="cmd-box">
+                <code id="install-command">irm https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.ps1 | iex</code>
+                <button type="button" class="copy-btn" id="copy-install-cmd">Copy</button>
+            </div>
+
+            <div class="meta-row">
+                <span id="mode-summary">Core tier: Fairlearn, AIF360, BCa bootstrap CIs, chi-squared tests, and local Audit Studio UI.</span>
+                <div class="meta-links">
+                    <a id="inspect-ps1-link" href="./install.ps1">Inspect install.ps1</a>
+                    <a id="inspect-sh-link" href="./install.sh">Inspect install.sh</a>
+                </div>
+            </div>
+
+            <details class="disclosure">
+                <summary>What this command does &amp; local repository fallback</summary>
+                <p>
+                    The remote bootstrapper checks for Astral <code>uv</code> (installing it only if missing), downloads the source archive from GitHub over HTTPS, and registers <code>bias-aperture</code> on your <code>PATH</code>. Afterward, launch the local server anytime with <code>bias-aperture ui</code>.
+                </p>
+                <p>
+                    Prefer a cloned checkout? Run <code>install.bat</code> (Windows) or <code>./install.sh</code> (macOS/Linux) from the repository root.
+                </p>
+            </details>
+        </section>
+
+        <section class="tier-grid" aria-label="Distribution tiers">
+            <article class="tier-card">
+                <h3>1. Browser-Only Web Studio</h3>
+                <p>Runs 100% client-side with zero network requests (R-015 compliant). Explore canonical FairFace results or drop a predictions CSV/JSON file immediately.</p>
+            </article>
+            <article class="tier-card">
+                <h3>2. Core Local Runtime</h3>
+                <p>Installs Fairlearn, AIF360, SciPy, Surrogate SHAP, and the local <code>bias-aperture</code> CLI/server for reproducible HTML and A4 Blink PDF dossiers.</p>
+            </article>
+            <article class="tier-card">
+                <h3>3. Direct Model &amp; Multi-XAI</h3>
+                <p>Adds PyTorch, TorchVision, and Hugging Face Transformers for zero-sign-in FairFace fetches, batched inference, and Grad-CAM / GMAR / Eigen-CAM visual overlays.</p>
+            </article>
+        </section>
+
+        <footer>
+            <span>BiasAperture · Fusemachines AI Fellowship Capstone · MIT License</span>
+            <span>Strictly diagnostic: no model retraining, weight modification, or synthetic image generation.</span>
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            "use strict";
+
+            const DEFAULT_PORTAL_BASE = "https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models";
+            const OS_LABELS = {
+                windows: "Windows",
+                macos: "macOS",
+                linux: "Linux",
+            };
+            const MODE_DESCRIPTIONS = {
+                core: "Core tier: Fairlearn, AIF360, BCa bootstrap CIs, chi-squared tests, and local Audit Studio UI.",
+                direct: "Direct Model tier: adds PyTorch, Transformers, and architecture-aware Visual XAI for 1-click Hugging Face audits.",
+            };
+
+            function resolvePortalBase() {
+                if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+                    const cleanPath = window.location.pathname.replace(/\/(?:index\.html)?$/, "");
+                    return (window.location.origin + cleanPath).replace(/\/+$/, "");
+                }
+                return DEFAULT_PORTAL_BASE;
+            }
+
+            function detectOs() {
+                const raw = (
+                    (navigator.userAgentData && navigator.userAgentData.platform) ||
+                    navigator.platform ||
+                    navigator.userAgent ||
+                    ""
+                ).toLowerCase();
+                if (raw.includes("win")) return "windows";
+                if (raw.includes("mac") || raw.includes("darwin") || raw.includes("iphone") || raw.includes("ipad")) return "macos";
+                return "linux";
+            }
+
+            function buildInstallCommand(osKey, modeKey) {
+                const base = resolvePortalBase();
+                if (osKey === "windows") {
+                    const psUrl = `${base}/install.ps1`;
+                    if (modeKey === "direct") {
+                        return `$env:BIAS_APERTURE_MODE='direct'; irm ${psUrl} | iex`;
+                    }
+                    return `irm ${psUrl} | iex`;
+                }
+                const shUrl = `${base}/install.sh`;
+                if (modeKey === "direct") {
+                    return `curl -LsSf ${shUrl} | BIAS_APERTURE_MODE=direct sh`;
+                }
+                return `curl -LsSf ${shUrl} | sh`;
+            }
+
+            const detectedOs = detectOs();
+            let activeOs = detectedOs;
+            let activeMode = "core";
+
+            const osTabs = document.querySelectorAll(".os-tab");
+            const modeTabs = document.querySelectorAll(".mode-tab");
+            const detectedBadge = document.getElementById("os-detected-badge");
+            const commandEl = document.getElementById("install-command");
+            const modeSummaryEl = document.getElementById("mode-summary");
+            const copyBtn = document.getElementById("copy-install-cmd");
+            const themeBtn = document.getElementById("theme-toggle-btn");
+
+            function renderPortal() {
+                if (detectedBadge) {
+                    detectedBadge.textContent = `Detected: ${OS_LABELS[detectedOs] || "Linux"}`;
+                }
+                osTabs.forEach((btn) => {
+                    const isActive = btn.dataset.os === activeOs;
+                    btn.classList.toggle("active", isActive);
+                    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+                });
+                modeTabs.forEach((btn) => {
+                    const isActive = btn.dataset.mode === activeMode;
+                    btn.classList.toggle("active", isActive);
+                    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+                });
+                if (commandEl) {
+                    commandEl.textContent = buildInstallCommand(activeOs, activeMode);
+                }
+                if (modeSummaryEl) {
+                    modeSummaryEl.textContent = MODE_DESCRIPTIONS[activeMode] || MODE_DESCRIPTIONS.core;
+                }
+                if (copyBtn) {
+                    copyBtn.dataset.copied = "false";
+                    copyBtn.textContent = "Copy";
+                }
+            }
+
+            osTabs.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    activeOs = btn.dataset.os || "linux";
+                    renderPortal();
+                });
+            });
+
+            modeTabs.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    activeMode = btn.dataset.mode || "core";
+                    renderPortal();
+                });
+            });
+
+            if (copyBtn) {
+                copyBtn.addEventListener("click", async () => {
+                    const text = commandEl ? commandEl.textContent : "";
+                    if (!text) return;
+                    try {
+                        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                            await navigator.clipboard.writeText(text);
+                        } else {
+                            const area = document.createElement("textarea");
+                            area.value = text;
+                            area.setAttribute("readonly", "");
+                            area.style.position = "absolute";
+                            area.style.left = "-9999px";
+                            document.body.appendChild(area);
+                            area.select();
+                            document.execCommand("copy");
+                            document.body.removeChild(area);
+                        }
+                        copyBtn.dataset.copied = "true";
+                        copyBtn.textContent = "Copied";
+                    } catch (_err) {
+                        copyBtn.dataset.copied = "false";
+                        copyBtn.textContent = "Copy failed";
+                    }
+                });
+            }
+
+            if (themeBtn) {
+                themeBtn.addEventListener("click", () => {
+                    const current = document.documentElement.getAttribute("data-theme") === "obsidian" ? "obsidian" : "paper";
+                    const next = current === "obsidian" ? "paper" : "obsidian";
+                    document.documentElement.setAttribute("data-theme", next);
+                    themeBtn.textContent = next === "obsidian" ? "Paper Mode" : "Obsidian Mode";
+                });
+            }
+
+            renderPortal();
+        })();
+    </script>
+</body>
+</html>

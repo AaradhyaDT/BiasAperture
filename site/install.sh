@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE="${BIAS_APERTURE_MODE:-core}"
+REF="${BIAS_APERTURE_REF:-main}"
+REPO_URL="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --core)
+      MODE="core"
+      shift
+      ;;
+    --direct|--all)
+      MODE="direct"
+      shift
+      ;;
+    --ref)
+      if [[ $# -lt 2 ]]; then
+        echo "[ERROR] --ref requires a branch or ref argument." >&2
+        exit 2
+      fi
+      REF="$2"
+      shift 2
+      ;;
+    -h|--help)
+      cat <<'EOF'
+BiasAperture Remote Installer (macOS / Linux)
+
+Usage:
+  curl -LsSf <portal-url>/install.sh | sh
+  curl -LsSf <portal-url>/install.sh | BIAS_APERTURE_MODE=direct sh
+  curl -LsSf <portal-url>/install.sh | sh -s -- --direct --ref main
+
+Options:
+  --core        Lightweight Core + Fairness backends (CSV & Audit Studio)
+  --direct      Core + Fairness + PyTorch/Transformers/Visual XAI
+  --ref <ref>   Git branch or ref name (default: main)
+  -h, --help    Show this help message
+EOF
+      exit 0
+      ;;
+    *)
+      echo "[ERROR] Unknown option: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+MODE="$(printf '%s' "$MODE" | tr '[:upper:]' '[:lower:]')"
+if [[ "$MODE" != "core" && "$MODE" != "direct" ]]; then
+  echo "[ERROR] Invalid mode '$MODE'. Expected 'core' or 'direct'." >&2
+  exit 2
+fi
+
+if [[ "$REF" == refs/* ]]; then
+  ARCHIVE_URL="${REPO_URL}/archive/${REF}.zip"
+else
+  ARCHIVE_URL="${REPO_URL}/archive/refs/heads/${REF}.zip"
+fi
+
+echo "=================================================================="
+echo " BiasAperture Remote Installer ($(uname -s)) - Mode: ${MODE} (Ref: ${REF})"
+echo "=================================================================="
+
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "[*] uv not found. Installing Astral uv..."
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "[ERROR] uv installation completed, but 'uv' is not on PATH." >&2
+    exit 1
+  fi
+else
+  echo "[*] Found uv: $(command -v uv)"
+fi
+
+install_with_extras() {
+  local extras="$1"
+  local spec="bias_aperture[${extras}] @ ${ARCHIVE_URL}"
+  echo "[*] Installing ${spec} ..."
+  uv tool install --force --python 3.12 "${spec}"
+}
+
+if [[ "$MODE" == "direct" ]]; then
+  if ! install_with_extras "all"; then
+    echo "[WARN] Extra [all] is unavailable on ref '${REF}'; falling back to [fairness]..." >&2
+    install_with_extras "fairness"
+  fi
+else
+  install_with_extras "fairness"
+fi
+
+uv tool update-shell >/dev/null 2>&1 || true
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
+echo "[*] Verifying bias-aperture CLI..."
+bias-aperture --help >/dev/null
+
+echo ""
+echo "[OK] BiasAperture installed cleanly."
+echo "     Launch Audit Studio:  bias-aperture ui"
+echo "     Run CLI audit:        bias-aperture --help"
