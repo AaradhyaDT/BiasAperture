@@ -212,6 +212,30 @@ def test_serializer_visual_explainability_contract() -> None:
     assert vex_un["paths"] == []
     assert "Grad-CAM visualization requires" in vex_un["unavailable_reason"]
 
+    # 2b. Non-GradCAM visual XAI unavailable notice & CLI command (e.g. gmar)
+    gmar_unavailable = ExplanationResult(
+        subgroup="ALL",
+        metric_name="gmar",
+        details="gmar visual explainability is not available.",
+    )
+    serialized_gmar = serialize_report_context_for_ui(
+        ReportContext(
+            metrics=[],
+            model_name="ViT-B/16",
+            dataset_name="FairFace",
+            protected_axis="race",
+            total_subjects=100,
+            cohort_counts={},
+            explanations=[gmar_unavailable],
+        ),
+        cli_args={"explainability": "gmar"},
+    )
+    assert (
+        serialized_gmar["visual_explainability"]["unavailable_reason"]
+        == "gmar visual explainability is not available."
+    )
+    assert "--explainability gmar" in serialized_gmar["cli_command"]
+
     # 3. Default when not enabled
     context_empty = ReportContext(
         metrics=[],

@@ -24,6 +24,7 @@ import threading
 import time
 import uuid
 import webbrowser
+from dataclasses import replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -528,6 +529,17 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+            result_vex_paths = getattr(result, "visual_explainability_paths", ())
+            if (
+                context is not None
+                and result_vex_paths
+                and not context.visual_explainability_paths
+            ):
+                context = replace(
+                    context,
+                    visual_explainability_paths=result_vex_paths,
+                )
+
             if context is None:
                 from bias_aperture.report.generator import ReportContext
 
@@ -544,6 +556,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                         f"Executed via local Audit Studio with "
                         f"{result.divergence_count} backend discrepancies."
                     ),
+                    visual_explainability_paths=result_vex_paths,
                 )
 
             serialized = serialize_report_context_for_ui(
