@@ -131,10 +131,14 @@ class GMARExplainer(BaseVisualExplainer):
                         )
                     weighted = (attn * weights.view(1, -1, 1, 1)).sum(dim=1).squeeze(0)
 
-                # Normalize rows to preserve probability mass
+                # Normalize rows before and after residual skip
                 row_sum = weighted.sum(dim=-1, keepdim=True).clamp(min=1e-8)
                 weighted = weighted / row_sum
-                rollout = torch.matmul(rollout, weighted + self.alpha * eye)
+                residual_attn = weighted + self.alpha * eye
+                residual_attn = residual_attn / residual_attn.sum(
+                    dim=-1, keepdim=True
+                ).clamp(min=1e-8)
+                rollout = torch.matmul(residual_attn, rollout)
 
             # Extract [CLS] token (index 0) attention to patch tokens (indices 1:)
             if num_tokens > 1:
@@ -153,6 +157,11 @@ class GMARExplainer(BaseVisualExplainer):
                 cam.float(), size=(224, 224), mode="bilinear", align_corners=False
             )
             cam = cam.squeeze().detach().cpu()
+            # Clip extreme ViT register/sink outlier patches before min-max scaling
+            if cam.numel() > 4:
+                q_hi = torch.quantile(cam.reshape(-1), 0.95)
+                if float(q_hi) > float(cam.min()):
+                    cam = cam.clamp(max=q_hi)
             cam_min, cam_max = float(cam.min()), float(cam.max())
             if cam_max > cam_min:
                 cam = (cam - cam_min) / (cam_max - cam_min)
