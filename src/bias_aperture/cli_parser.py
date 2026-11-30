@@ -139,13 +139,16 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
             "disparities (default: True)."
         ),
     )
-    # Optional Grad-CAM visual explainability configuration
+    # Optional visual explainability (Grad-CAM, GMAR, Contrastive, Eigen-CAM)
     parser.add_argument(
         "--explainability",
         type=str,
         default="shap",
-        choices=["shap", "gradcam"],
-        help="Explainability mode: shap (default) or gradcam.",
+        choices=["shap", "gradcam", "gmar", "contrastive", "eigencam", "auto"],
+        help=(
+            "Explainability mode: shap (default), gradcam (CNNs), gmar (ViTs), "
+            "contrastive (SigLIP/CLIP), eigencam (Edge CNNs), or auto."
+        ),
     )
     parser.add_argument(
         "--gradcam",
@@ -181,6 +184,109 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
             "produced the canonical benchmark predictions). Override only when "
             "auditing predictions from a different model."
         ),
+    )
+
+
+def _add_direct_audit_arguments(parser: argparse.ArgumentParser) -> None:
+    """Configure arguments for the one-click direct-audit subcommand."""
+    parser.add_argument(
+        "--model-id",
+        type=str,
+        default="crangana/trained-gender",
+        help="Hugging Face gender classifier ID (default: crangana/trained-gender).",
+    )
+    parser.add_argument(
+        "--model-name",
+        type=str,
+        default=None,
+        help="Optional display name for the compliance dossier.",
+    )
+    parser.add_argument(
+        "--dataset-source",
+        type=str,
+        default="auto",
+        choices=["auto", "local", "hf_fairface", "public_url"],
+        help="Dataset provisioning source (default: auto).",
+    )
+    parser.add_argument(
+        "--dataset-url",
+        type=str,
+        default=None,
+        help="Public HTTPS .zip or Google Drive URL when dataset-source is public_url.",
+    )
+    parser.add_argument(
+        "--dataset-root",
+        type=Path,
+        default=None,
+        help="Local target directory for FairFace images and labels.",
+    )
+    parser.add_argument(
+        "--sample-size",
+        type=int,
+        default=700,
+        help="Stratified validation sample size (default: 700; 10954 for full split).",
+    )
+    parser.add_argument(
+        "--protected-attr",
+        "-a",
+        type=str,
+        default="race",
+        choices=["race", "gender", "age", "race_gender"],
+        help="Demographic protected axis (default: race).",
+    )
+    parser.add_argument(
+        "--backend",
+        type=str,
+        default="dual",
+        choices=["dual", "fairlearn", "aif360"],
+        help="Fairness backend mode (default: dual).",
+    )
+    parser.add_argument(
+        "--bca-resamples",
+        type=int,
+        default=1000,
+        help="Number of stratified BCa bootstrap resamples (default: 1000).",
+    )
+    parser.add_argument(
+        "--explainability",
+        type=str,
+        default="auto",
+        choices=["none", "shap", "auto", "gradcam", "gmar", "contrastive", "eigencam"],
+        help="Visual XAI mode alongside Surrogate SHAP (default: auto).",
+    )
+    parser.add_argument(
+        "--visual-xai-samples",
+        type=int,
+        default=14,
+        help="Number of stratified images for visual XAI overlays (default: 14).",
+    )
+    parser.add_argument(
+        "--force-rerun",
+        action="store_true",
+        default=False,
+        help="Bypass cached prediction CSV and re-run model inference.",
+    )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default="auto",
+        choices=["auto", "cpu", "cuda", "mps"],
+        help="Compute device for inference (default: auto).",
+    )
+    parser.add_argument(
+        "--output-report",
+        "-o",
+        type=Path,
+        default=Path("bias_aperture_direct_report.html"),
+        help="Output report destination path.",
+    )
+    parser.add_argument(
+        "--format",
+        "-f",
+        type=str,
+        default=None,
+        choices=["html", "pdf", "both"],
+        help="Output report format (html, pdf, or both).",
     )
 
 
@@ -271,6 +377,16 @@ def build_parser(
         ),
     )
     _add_ui_arguments(studio_parser)
+
+    direct_parser = subparsers.add_parser(
+        "direct-audit",
+        help="Fetch dataset, run Hugging Face gender inference, and audit in one step.",
+        description=(
+            "One-click pipeline: fetch FairFace (if missing), run batched HF "
+            "inference with caching, audit fairness + Surrogate SHAP + visual XAI."
+        ),
+    )
+    _add_direct_audit_arguments(direct_parser)
 
     _add_audit_arguments(parser)
 

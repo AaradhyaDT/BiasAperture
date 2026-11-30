@@ -8,3 +8,4 @@ report/*.pdf.provenance.json text eol=lf
 # Preserve original historical output bytes, including their line endings.
 report/historical/*.html -text
 report/historical/*.pdf -text
+*.sh text eol=lf

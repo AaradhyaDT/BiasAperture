@@ -74,10 +74,52 @@ class InProcessInterface(ModelInterface):
     def get_predictions(self) -> Iterator[SubjectRecord]:
         raise NotImplementedError(
             "InProcessInterface is an architectural placeholder for future "
-            "direct-model inference (v2 roadmap). The current operational path "
-            "is PredictionsFileInterface. See docs/research/HIGH_LEVEL_SYNTHESIS.md "
-            "for the descoping rationale."
+            "direct-model inference (v2 roadmap). Use HuggingFaceModelInterface "
+            "for direct HF classifiers or PredictionsFileInterface for CSV/JSON."
         )
+
+
+class HuggingFaceModelInterface(InProcessInterface):
+    """Concrete in-process inference adapter for Hugging Face gender classifiers."""
+
+    def __init__(
+        self,
+        model_id: str,
+        dataset_root: str | Path,
+        *,
+        sample_size: int | None = 700,
+        device: str = "auto",
+        batch_size: int | None = None,
+        force_rerun: bool = False,
+    ) -> None:
+        super().__init__(model=model_id, framework="pytorch")
+        self.model_id = model_id
+        self.dataset_root = Path(dataset_root)
+        self.sample_size = sample_size
+        self.device = device
+        self.batch_size = batch_size
+        self.force_rerun = force_rerun
+        self.last_run_result: Any = None
+
+    def get_predictions(self) -> Iterator[SubjectRecord]:
+        from bias_aperture.inference import HuggingFaceGenderRunner
+
+        runner = HuggingFaceGenderRunner(
+            self.model_id,
+            device=self.device,
+            batch_size=self.batch_size,
+        )
+        run_res = runner.run(
+            self.dataset_root,
+            sample_size=self.sample_size,
+            force_rerun=self.force_rerun,
+        )
+        self.last_run_result = run_res
+        yield from PredictionsFileInterface(
+            run_res.predictions_csv,
+            true_label_col="true_label",
+            predicted_label_col="predicted_label",
+        ).get_predictions()
 
 
 class PredictionsFileInterface(ModelInterface):

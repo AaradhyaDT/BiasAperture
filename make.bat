@@ -24,6 +24,7 @@ if /i "%TARGET%"=="ui" goto do_ui
 if /i "%TARGET%"=="ui-static" goto do_ui_static
 if /i "%TARGET%"=="sync" goto do_sync
 if /i "%TARGET%"=="install" goto do_install
+if /i "%TARGET%"=="install-direct" goto do_install_direct
 if /i "%TARGET%"=="clean" goto do_clean
 
 echo Unknown target: %TARGET%
@@ -107,7 +108,11 @@ call "%~dp0scripts\sync.bat" %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_install
-uv sync --extra dev %1 %2 %3 %4 %5 %6 %7 %8 %9
+uv sync --extra fairness %1 %2 %3 %4 %5 %6 %7 %8 %9
+exit /b %ERRORLEVEL%
+
+:do_install_direct
+uv sync --extra fairness --extra direct %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_clean

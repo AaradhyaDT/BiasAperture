@@ -15,6 +15,8 @@ import dataclasses
 import json
 import os
 import re
+import shutil
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -1216,3 +1218,72 @@ def test_dual_input_mode_ui_contract() -> None:
     ):
         assert token in html
     assert "Users\\" not in html and "Users/" not in html
+
+
+def test_guided_demo_tour_contract_and_print_isolation() -> None:
+    """Verify portfolio-style Guided Demo Tour markup, JS API, and print hiding."""
+    html = build_standalone_studio_html()
+    for token in (
+        'id="demo-tour-btn"',
+        'id="demo-tour-overlay"',
+        'id="demo-tour-tooltip"',
+        'id="tour-hole-rect"',
+        'id="tour-spotlight-frame"',
+        'id="tour-prev-btn"',
+        'id="tour-next-btn"',
+        'id="tour-autoplay-btn"',
+        'id="tour-restart-btn"',
+        "DEMO_TOUR_STEPS",
+        "window.BiasApertureDemoTour",
+        'urlParams.get("demo")',
+        "#demo-autoplay",
+    ):
+        assert token in html
+
+    # Print media must suppress tour overlays and the header tour trigger
+    assert ".tour-overlay, .tour-tooltip, #demo-tour-btn" in html
+    # Preserve R-015 zero-external-network-request contract
+    assert "https://fonts.googleapis.com" not in html
+    assert "http://fonts.googleapis.com" not in html
+
+
+def test_exported_static_studio_has_demo_tour_and_no_external_urls() -> None:
+    """Verify the checked-in standalone BiasAperture_Audit_Studio.html matches."""
+    static_path = Path("BiasAperture_Audit_Studio.html")
+    content = static_path.read_text(encoding="utf-8")
+    assert 'id="demo-tour-overlay"' in content
+    assert "window.BiasApertureDemoTour" in content
+    assert "`bias-aperture ui`" not in content
+    assert '.closest(".tour-mask-svg")' in content
+    assert "<script src=" not in content.lower()
+    assert '<link rel="stylesheet" href="http' not in content.lower()
+
+
+def test_studio_inline_javascript_parses_cleanly(tmp_path: Path) -> None:
+    """Validate all non-JSON inline script blocks pass JS syntax checking."""
+    html = build_standalone_studio_html()
+    assert html.count("const gradcamDirGroup") <= 1
+
+    scripts = [
+        body
+        for attrs, body in re.findall(
+            r"<script([^>]*)>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE
+        )
+        if "application/json" not in attrs.lower() and body.strip()
+    ]
+    assert scripts, "Expected at least one executable inline <script> block"
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        for idx, script_body in enumerate(scripts):
+            js_file = tmp_path / f"studio_inline_{idx}.js"
+            js_file.write_text(script_body, encoding="utf-8")
+            proc = subprocess.run(
+                [node_bin, "--check", str(js_file)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert proc.returncode == 0, (
+                f"Inline script #{idx} failed node --check:\n{proc.stderr}"
+            )

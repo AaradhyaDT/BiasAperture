@@ -1746,11 +1746,123 @@
             .worked-calc { overflow-wrap: anywhere; }
         }
 
+        /* ── Guided Demo Tour (Portfolio-Style Spotlight) ── */
+        .tour-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+        .tour-overlay.open {
+            pointer-events: auto;
+            opacity: 1;
+            visibility: visible;
+        }
+        .tour-mask-svg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+        }
+        .tour-spotlight-frame {
+            position: fixed;
+            display: none;
+            border: 2px solid var(--accent, #2563eb);
+            border-radius: 10px;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22), 0 12px 32px rgba(15, 23, 42, 0.32);
+            pointer-events: none;
+            transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+        }
+        .tour-tooltip {
+            position: fixed;
+            z-index: 9510;
+            width: min(380px, calc(100vw - 24px));
+            background: var(--surface, #ffffff);
+            color: var(--text-primary, #0f172a);
+            border: 1px solid var(--border-prominent, #cbd5e1);
+            border-radius: 12px;
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .tour-tooltip[hidden] {
+            display: none;
+        }
+        .tour-tooltip-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .tour-step-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--brand-navy, #1b365d);
+            background: var(--surface-subtle, #f1f5f9);
+            border: 1px solid var(--border, #e2e8f0);
+            border-radius: 999px;
+            padding: 2px 9px;
+        }
+        .tour-tooltip h3 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-primary, #0f172a);
+        }
+        .tour-tooltip p {
+            margin: 0;
+            font-size: 0.83rem;
+            line-height: 1.5;
+            color: var(--text-secondary, #475569);
+        }
+        .tour-progress-track {
+            width: 100%;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--surface-subtle, #e2e8f0);
+            overflow: hidden;
+        }
+        .tour-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--brand-navy, #1b365d);
+        }
+        .tour-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tour-actions-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tour-actions .btn {
+            padding: 5px 10px;
+            font-size: 0.76rem;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .tour-overlay, .tour-spotlight-frame {
+                transition: none !important;
+            }
+        }
+
         /* ── Print Styles (A4 Compliance Dossier Export) ── */
 
         @media print {
 
-            .header-bar, .sidebar, .preset-strip, .section-nav, .btn, .drilldown-close {
+            .header-bar, .sidebar, .preset-strip, .section-nav, .btn, .drilldown-close, .tour-overlay, .tour-tooltip, #demo-tour-btn {
 
                 display: none !important;
 
@@ -1833,6 +1945,14 @@
         </div>
 
         <div class="header-controls">
+
+            <button class="btn btn-subtle" id="demo-tour-btn" type="button" title="Start or redo guided demo tour (Shift+T)">
+
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+
+                <span>Demo Tour</span>
+
+            </button>
 
             <button class="btn btn-subtle" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (p-values, bootstrap CIs)">
 
@@ -1935,33 +2055,91 @@
 
                     <div id="direct-model-controls" style="display: none; flex-direction: column; gap: 8px;">
                         <div class="form-group">
+                            <label class="form-label" for="direct-dataset-source">Dataset Provisioning (Zero Sign-In)</label>
+                            <select class="form-select" id="direct-dataset-source">
+                                <option value="auto" selected>Auto (Local FairFace or HF Hub Fetch)</option>
+                                <option value="hf_fairface">Fetch FairFace from Hugging Face</option>
+                                <option value="public_url">Public ZIP / Google Drive Link</option>
+                                <option value="local">Local Data Directory Only</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="direct-dataset-url-group" style="display: none;">
+                            <label class="form-label" for="direct-dataset-url">Public Archive URL (HTTPS ZIP or Drive Share)</label>
+                            <input type="text" class="form-control" id="direct-dataset-url" placeholder="drive.google.com/file/d/... or public .zip URL">
+                        </div>
+
+                        <div class="form-group">
                             <label class="form-label" for="direct-model-select">Hugging Face Gender Classifier</label>
                             <select class="form-select" id="direct-model-select">
                                 <option value="crangana/trained-gender">ResNet-50 · crangana/trained-gender</option>
                                 <option value="rizvandwiki/gender-classification">ViT-B/16 gc-1 · rizvandwiki/gender-classification</option>
                                 <option value="rizvandwiki/gender-classification-2">ViT-B/16 gc-2 · rizvandwiki/gender-classification-2</option>
                                 <option value="prithivMLmods/Realistic-Gender-Classification">SigLIP · prithivMLmods/Realistic-Gender-Classification</option>
+                                <option value="__custom__">Custom Hugging Face Model ID…</option>
                             </select>
+                        </div>
+
+                        <div class="form-group" id="direct-custom-model-group" style="display: none;">
+                            <label class="form-label" for="direct-custom-model-id">Custom HF Repo ID</label>
+                            <input type="text" class="form-control" id="direct-custom-model-id" placeholder="e.g. org/gender-classifier">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="direct-sample-size">Validation Sample Size</label>
                             <select class="form-select" id="direct-sample-size">
-                                <option value="700" selected>Stratified 700 (100/race — Quick Demo)</option>
+                                <option value="700" selected>Stratified 700 (100/race — Recommended)</option>
                                 <option value="350">Stratified 350 (50/race — Fast CPU)</option>
                                 <option value="10954">Full Validation Split (10,954)</option>
                             </select>
                         </div>
 
+                        <div class="form-group">
+                            <label class="form-label" for="direct-visual-xai">Visual XAI (Surrogate SHAP Always On)</label>
+                            <select class="form-select" id="direct-visual-xai">
+                                <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→GMAR, VLM→Contrastive)</option>
+                                <option value="gradcam">Grad-CAM (CNNs)</option>
+                                <option value="gmar">GMAR (Vision Transformers)</option>
+                                <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
+                                <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
+                                <option value="none">SHAP Only (Skip Visual Heatmaps)</option>
+                            </select>
+                        </div>
+
+                        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-secondary); cursor: pointer;">
+                            <input type="checkbox" id="direct-force-rerun" style="width: auto; margin: 0;">
+                            Force re-run inference (ignore prediction cache)
+                        </label>
+
                         <p class="mode-helper-note" id="direct-model-caveats">
                             Compute: <strong id="direct-device-label">CPU</strong>. First Hugging Face checkpoint download requires internet access. Note: some checkpoints were fine-tuned on FairFace and may overlap validation data (R-021).
                         </p>
 
-                        <div class="form-group">
-                            <span class="form-label">1-Step Inference + Audit Command</span>
-                            <div class="cli-box" id="direct-model-cli-cmd"></div>
-                            <button type="button" class="btn" id="copy-direct-cmd-btn" style="justify-content: center; margin-top: 4px;">Copy Command</button>
+                        <p class="mode-helper-note" id="direct-install-hint" style="display: none; color: var(--warn-fg);">
+                            Direct ML dependencies not detected. Run <code>install.bat --direct</code> (Windows) or <code>./install.sh --direct</code> (Linux/macOS) to enable local inference.
+                        </p>
+
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" id="run-direct-audit-btn" style="flex: 1; justify-content: center;">Run 1-Click Direct Audit</button>
+                            <button type="button" class="btn" id="cancel-direct-audit-btn" style="display: none;">Cancel</button>
                         </div>
+
+                        <div id="direct-progress-box" style="display: none; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-subtle);">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 600;">
+                                <span id="direct-progress-stage">Initializing...</span>
+                                <span id="direct-progress-pct">0%</span>
+                            </div>
+                            <div style="height: 6px; background: var(--border); border-radius: 999px; overflow: hidden;">
+                                <div id="direct-progress-fill" style="height: 100%; width: 0%; background: var(--brand-navy); transition: width 0.2s;"></div>
+                            </div>
+                            <div id="direct-progress-text" style="font-size: 0.7rem; color: var(--text-muted);"></div>
+                        </div>
+
+                        <details style="margin-top: 2px;">
+                            <summary style="font-size: 0.72rem; color: var(--text-muted); cursor: pointer;">1-Step Reproducible CLI Command</summary>
+                            <div class="cli-box" id="direct-model-cli-cmd" style="margin-top: 6px;"></div>
+                            <button type="button" class="btn" id="copy-direct-cmd-btn" style="justify-content: center; margin-top: 4px; width: 100%;">Copy Command</button>
+                        </details>
                     </div>
 
                     <div id="direct-model-fallback" style="display: none; flex-direction: column; gap: 8px;">
@@ -2473,7 +2651,39 @@
 
     </div>
 
+    <!-- Guided Demo Tour Overlay & Floating Card -->
+    <div class="tour-overlay" id="demo-tour-overlay" aria-hidden="true">
+        <svg class="tour-mask-svg" aria-hidden="true">
+            <defs>
+                <mask id="tour-spotlight-mask">
+                    <rect x="0" y="0" width="100%" height="100%" fill="white"/>
+                    <rect id="tour-hole-rect" x="0" y="0" width="0" height="0" rx="10" ry="10" fill="black"/>
+                </mask>
+            </defs>
+            <rect x="0" y="0" width="100%" height="100%" fill="rgba(15, 23, 42, 0.62)" mask="url(#tour-spotlight-mask)"/>
+        </svg>
+        <div class="tour-spotlight-frame" id="tour-spotlight-frame"></div>
+    </div>
 
+    <div class="tour-tooltip" id="demo-tour-tooltip" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" tabindex="-1" hidden>
+        <div class="tour-tooltip-head">
+            <span class="tour-step-badge" id="tour-step-counter">Step 1 / 8</span>
+            <button type="button" class="btn btn-subtle" id="tour-close-btn" aria-label="Close demo tour">Esc</button>
+        </div>
+        <h3 id="tour-step-title"></h3>
+        <p id="tour-step-body"></p>
+        <div class="tour-progress-track"><div class="tour-progress-bar" id="tour-autoplay-bar"></div></div>
+        <div class="tour-actions">
+            <div class="tour-actions-group">
+                <button type="button" class="btn" id="tour-prev-btn">Prev</button>
+                <button type="button" class="btn" id="tour-next-btn">Next</button>
+            </div>
+            <div class="tour-actions-group">
+                <button type="button" class="btn btn-subtle" id="tour-autoplay-btn">Auto-Play</button>
+                <button type="button" class="btn btn-subtle" id="tour-restart-btn" title="Restart tour from Step 1">Redo</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Embedded Lossless Pre-Computed Canonical Model Payloads -->
 
@@ -4207,21 +4417,39 @@
             const rescanFairfaceBtn = document.getElementById("rescan-fairface-btn");
             const directModelControls = document.getElementById("direct-model-controls");
             const directModelFallback = document.getElementById("direct-model-fallback");
+            const directDatasetSource = document.getElementById("direct-dataset-source");
+            const directDatasetUrlGroup = document.getElementById("direct-dataset-url-group");
+            const directDatasetUrl = document.getElementById("direct-dataset-url");
             const directModelSelect = document.getElementById("direct-model-select");
+            const directCustomModelGroup = document.getElementById("direct-custom-model-group");
+            const directCustomModelId = document.getElementById("direct-custom-model-id");
             const directSampleSize = document.getElementById("direct-sample-size");
+            const directVisualXai = document.getElementById("direct-visual-xai");
+            const directForceRerun = document.getElementById("direct-force-rerun");
             const directDeviceLabel = document.getElementById("direct-device-label");
+            const directInstallHint = document.getElementById("direct-install-hint");
+            const runDirectAuditBtn = document.getElementById("run-direct-audit-btn");
+            const cancelDirectAuditBtn = document.getElementById("cancel-direct-audit-btn");
+            const directProgressBox = document.getElementById("direct-progress-box");
+            const directProgressStage = document.getElementById("direct-progress-stage");
+            const directProgressPct = document.getElementById("direct-progress-pct");
+            const directProgressFill = document.getElementById("direct-progress-fill");
+            const directProgressText = document.getElementById("direct-progress-text");
             const directModelCliCmd = document.getElementById("direct-model-cli-cmd");
             const copyDirectCmdBtn = document.getElementById("copy-direct-cmd-btn");
             const switchToCsvBtn = document.getElementById("switch-to-csv-btn");
-            const enableGradcamChk = document.getElementById("param-enable-gradcam");
-            const gradcamDirGroup = document.getElementById("gradcam-dir-group");
-            if (enableGradcamChk && gradcamDirGroup) {
-                enableGradcamChk.addEventListener("change", () => {
-                    gradcamDirGroup.style.display = enableGradcamChk.checked ? "flex" : "none";
-                });
-            }
 
             let fairfaceStatusState = null;
+            let activeDirectJobId = null;
+            let directPollTimer = null;
+
+            function getSelectedDirectModelId() {
+                if (!directModelSelect) return "crangana/trained-gender";
+                if (directModelSelect.value === "__custom__") {
+                    return (directCustomModelId?.value || "").trim() || "crangana/trained-gender";
+                }
+                return directModelSelect.value;
+            }
 
             function switchInputMode(modeName) {
                 const isModel = modeName === "model";
@@ -4239,26 +4467,39 @@
 
             function updateDirectModelCommand() {
                 if (!directModelCliCmd || !directModelSelect || !directSampleSize) return;
-                const modelId = directModelSelect.value;
+                const modelId = getSelectedDirectModelId();
                 const sampleSize = parseInt(directSampleSize.value, 10) || 700;
-                const dataRoot = (fairfaceStatusState && fairfaceStatusState.dataset_root) || "data/fairface-img-margin025-trainval";
-                const scriptMap = {
-                    "crangana/trained-gender": { script: "scripts/predict_resnet50.py", out: "data/processed/fairface_predictions_resnet50_val.csv" },
-                    "rizvandwiki/gender-classification": { script: "scripts/predict_vit.py", out: "data/processed/fairface_predictions_mobilenet_val.csv" },
-                    "rizvandwiki/gender-classification-2": { script: "scripts/predict_vit.py", out: "data/processed/fairface_predictions_vit_val.csv" },
-                    "prithivMLmods/Realistic-Gender-Classification": { script: "scripts/predict_siglip.py", out: "data/processed/fairface_predictions_siglip_val.csv" }
-                };
-                const cfg = scriptMap[modelId] || scriptMap["crangana/trained-gender"];
-                const maxFlag = sampleSize < 10954 ? ` --max-samples ${sampleSize}` : "";
-                const modelFlag = modelId === "rizvandwiki/gender-classification-2" ? ` --model-id ${modelId}` : "";
-                const predCmd = `uv run python ${cfg.script} --data-root ${dataRoot} --split val${modelFlag}${maxFlag} --output ${cfg.out}`;
-                const auditCmd = `bias-aperture audit -i ${cfg.out} -a race --backend dual --bca-resamples 1000`;
-                directModelCliCmd.textContent = `${predCmd} && ${auditCmd}`;
+                const datasetSrc = directDatasetSource ? directDatasetSource.value : "auto";
+                const visualXai = directVisualXai ? directVisualXai.value : "auto";
+                const protectedAttr = document.getElementById("param-protected-attr")?.value || "race";
+                const backend = document.getElementById("param-backend")?.value || "dual";
+                const parts = [
+                    "bias-aperture",
+                    "direct-audit",
+                    `--model-id ${modelId}`,
+                    `--sample-size ${sampleSize}`,
+                    `--dataset-source ${datasetSrc}`,
+                    `--explainability ${visualXai}`,
+                    `-a ${protectedAttr}`,
+                    `--backend ${backend}`,
+                ];
+                if (datasetSrc === "public_url" && directDatasetUrl?.value.trim()) {
+                    parts.push(`--dataset-url "${directDatasetUrl.value.trim()}"`);
+                }
+                if (directForceRerun?.checked) parts.push("--force-rerun");
+                directModelCliCmd.textContent = parts.join(" ");
             }
 
             function applyFairFaceStatus(status) {
                 fairfaceStatusState = status || {};
                 if (!fairfaceStatusCard || !fairfaceStatusBadge || !fairfaceStatusText) return;
+
+                const deviceStr = String((status && status.device) || "cpu").toUpperCase();
+                if (directDeviceLabel) directDeviceLabel.textContent = deviceStr;
+                if (directInstallHint) {
+                    const ready = status && status.hf_inference_ready;
+                    directInstallHint.style.display = ready === false ? "block" : "none";
+                }
 
                 fairfaceStatusCard.classList.remove("status-found", "status-missing", "status-standalone");
                 if (status && status.available) {
@@ -4267,19 +4508,133 @@
                     fairfaceStatusBadge.textContent = "FOUND";
                     const imgCount = Number(status.image_count || 0).toLocaleString();
                     const lblCount = Number(status.label_count || 0).toLocaleString();
-                    const deviceStr = String(status.device || "cpu").toUpperCase();
                     fairfaceStatusText.textContent = `Local FairFace detected (${imgCount} images, ${lblCount} labels) at ${status.dataset_root}.`;
-                    if (directDeviceLabel) directDeviceLabel.textContent = deviceStr;
-                    if (directModelControls) directModelControls.style.display = "flex";
-                    if (directModelFallback) directModelFallback.style.display = "none";
-                    updateDirectModelCommand();
                 } else {
                     fairfaceStatusCard.classList.add("status-missing");
-                    fairfaceStatusBadge.className = "badge badge-warn";
-                    fairfaceStatusBadge.textContent = "NOT FOUND";
-                    fairfaceStatusText.textContent = (status && status.reason) || "FairFace validation images were not found in local data/ folders. See scripts/FAIRFACE_IMAGES_SETUP.md or use Upload Predictions CSV.";
-                    if (directModelControls) directModelControls.style.display = "none";
-                    if (directModelFallback) directModelFallback.style.display = "flex";
+                    fairfaceStatusBadge.className = "badge badge-guard";
+                    fairfaceStatusBadge.textContent = "AUTO-FETCH";
+                    fairfaceStatusText.textContent = "Local FairFace not found yet — clicking Run will automatically fetch the selected sample from Hugging Face (no sign-in) or a public link.";
+                }
+                if (directModelControls) directModelControls.style.display = "flex";
+                if (directModelFallback) directModelFallback.style.display = "none";
+                updateDirectModelCommand();
+            }
+
+            function applyDirectAuditCompletion(data) {
+                presetsData["custom"] = data;
+                currentModelKey = "custom";
+                currentModelData = data;
+                const customPill = document.getElementById("custom-pill");
+                if (customPill) {
+                    customPill.style.display = "inline-block";
+                    document.querySelectorAll(".preset-pill").forEach(p => p.classList.remove("active"));
+                    customPill.classList.add("active");
+                }
+                paretoPoints = paretoPoints.filter(point => point.model_id !== "custom");
+                if (data.pareto_update && data.pareto_update.dir != null && data.pareto_update.eod != null) {
+                    paretoPoints.push(data.pareto_update);
+                }
+                renderModelData();
+            }
+
+            function stopDirectPolling() {
+                if (directPollTimer) {
+                    clearTimeout(directPollTimer);
+                    directPollTimer = null;
+                }
+                activeDirectJobId = null;
+                if (runDirectAuditBtn) {
+                    runDirectAuditBtn.disabled = false;
+                    runDirectAuditBtn.textContent = "Run 1-Click Direct Audit";
+                }
+                if (cancelDirectAuditBtn) cancelDirectAuditBtn.style.display = "none";
+            }
+
+            async function pollDirectJob(jobId) {
+                if (activeDirectJobId !== jobId) return;
+                try {
+                    const resp = await fetch(`/api/direct-audit/status/${encodeURIComponent(jobId)}`);
+                    const job = await resp.json();
+                    if (!resp.ok) throw new Error(job.error || `HTTP ${resp.status}`);
+
+                    if (directProgressStage) directProgressStage.textContent = String(job.stage || "running").toUpperCase();
+                    if (directProgressPct) directProgressPct.textContent = `${job.progress_pct ?? 0}%`;
+                    if (directProgressFill) directProgressFill.style.width = `${job.progress_pct ?? 0}%`;
+                    if (directProgressText) directProgressText.textContent = job.message || "";
+
+                    if (job.status === "completed" && job.result) {
+                        stopDirectPolling();
+                        if (directProgressText && job.cache_hit) {
+                            directProgressText.textContent = `${job.message} (Prediction cache hit)`;
+                        }
+                        applyDirectAuditCompletion(job.result);
+                        refreshFairFaceStatus();
+                        return;
+                    }
+                    if (job.status === "cancelled" || job.status === "failed") {
+                        stopDirectPolling();
+                        if (job.status === "failed" && job.error) {
+                            alert(`Direct audit failed: ${job.error}`);
+                        }
+                        return;
+                    }
+                    directPollTimer = setTimeout(() => pollDirectJob(jobId), 800);
+                } catch (err) {
+                    stopDirectPolling();
+                    alert(`Error polling direct audit status: ${err.message}`);
+                }
+            }
+
+            async function startDirectAudit() {
+                if ("standalone" !== "connected_server") return;
+                const modelId = getSelectedDirectModelId();
+                const datasetSource = directDatasetSource ? directDatasetSource.value : "auto";
+                const datasetUrl = (directDatasetUrl?.value || "").trim();
+                if (datasetSource === "public_url" && !datasetUrl) {
+                    alert("Please enter a public HTTPS ZIP or Google Drive link.");
+                    return;
+                }
+                if (directModelSelect?.value === "__custom__" && !(directCustomModelId?.value || "").trim()) {
+                    alert("Please enter a Hugging Face repository ID.");
+                    return;
+                }
+
+                const payload = {
+                    model_id: modelId,
+                    dataset_source: datasetSource,
+                    dataset_url: datasetUrl || null,
+                    sample_size: parseInt(directSampleSize?.value || "700", 10),
+                    protected_attr: document.getElementById("param-protected-attr")?.value || "race",
+                    backend: document.getElementById("param-backend")?.value || "dual",
+                    bca_resamples: parseInt(document.getElementById("param-resamples")?.value || "1000", 10),
+                    visual_xai: directVisualXai ? directVisualXai.value : "auto",
+                    force_rerun: Boolean(directForceRerun?.checked),
+                };
+
+                if (runDirectAuditBtn) {
+                    runDirectAuditBtn.disabled = true;
+                    runDirectAuditBtn.textContent = "Running...";
+                }
+                if (cancelDirectAuditBtn) cancelDirectAuditBtn.style.display = "inline-flex";
+                if (directProgressBox) directProgressBox.style.display = "flex";
+                if (directProgressStage) directProgressStage.textContent = "QUEUED";
+                if (directProgressPct) directProgressPct.textContent = "0%";
+                if (directProgressFill) directProgressFill.style.width = "0%";
+                if (directProgressText) directProgressText.textContent = "Starting direct audit job...";
+
+                try {
+                    const resp = await fetch("/api/direct-audit/start", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await resp.json();
+                    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+                    activeDirectJobId = data.job_id;
+                    pollDirectJob(data.job_id);
+                } catch (err) {
+                    stopDirectPolling();
+                    alert(`Could not start direct audit: ${err.message}`);
                 }
             }
 
@@ -4321,8 +4676,43 @@
             if (modeTabCsv) modeTabCsv.addEventListener("click", () => switchInputMode("csv"));
             if (modeTabModel) modeTabModel.addEventListener("click", () => switchInputMode("model"));
             if (rescanFairfaceBtn) rescanFairfaceBtn.addEventListener("click", () => refreshFairFaceStatus());
-            if (directModelSelect) directModelSelect.addEventListener("change", updateDirectModelCommand);
+            if (directDatasetSource) {
+                directDatasetSource.addEventListener("change", () => {
+                    if (directDatasetUrlGroup) {
+                        directDatasetUrlGroup.style.display = directDatasetSource.value === "public_url" ? "flex" : "none";
+                    }
+                    updateDirectModelCommand();
+                });
+            }
+            if (directDatasetUrl) directDatasetUrl.addEventListener("input", updateDirectModelCommand);
+            if (directModelSelect) {
+                directModelSelect.addEventListener("change", () => {
+                    if (directCustomModelGroup) {
+                        directCustomModelGroup.style.display = directModelSelect.value === "__custom__" ? "flex" : "none";
+                    }
+                    updateDirectModelCommand();
+                });
+            }
+            if (directCustomModelId) directCustomModelId.addEventListener("input", updateDirectModelCommand);
             if (directSampleSize) directSampleSize.addEventListener("change", updateDirectModelCommand);
+            if (directVisualXai) directVisualXai.addEventListener("change", updateDirectModelCommand);
+            if (directForceRerun) directForceRerun.addEventListener("change", updateDirectModelCommand);
+            if (runDirectAuditBtn) runDirectAuditBtn.addEventListener("click", startDirectAudit);
+            if (cancelDirectAuditBtn) {
+                cancelDirectAuditBtn.addEventListener("click", async () => {
+                    if (!activeDirectJobId) return;
+                    cancelDirectAuditBtn.disabled = true;
+                    try {
+                        await fetch(`/api/direct-audit/cancel/${encodeURIComponent(activeDirectJobId)}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: "{}",
+                        });
+                    } finally {
+                        cancelDirectAuditBtn.disabled = false;
+                    }
+                });
+            }
             if (switchToCsvBtn) {
                 switchToCsvBtn.addEventListener("click", () => {
                     switchInputMode("csv");
@@ -4346,7 +4736,401 @@
 
             refreshFairFaceStatus();
 
+            /* ── Guided Demo Tour (Portfolio-Style Spotlight + Redoable Auto-Play) ── */
+            const demoTourOverlay = document.getElementById("demo-tour-overlay");
+            const demoTourTooltip = document.getElementById("demo-tour-tooltip");
+            const demoTourHole = document.getElementById("tour-hole-rect");
+            const demoTourFrame = document.getElementById("tour-spotlight-frame");
+            const demoTourCounter = document.getElementById("tour-step-counter");
+            const demoTourTitle = document.getElementById("tour-step-title");
+            const demoTourBody = document.getElementById("tour-step-body");
+            const demoTourBar = document.getElementById("tour-autoplay-bar");
+            const demoTourBtn = document.getElementById("demo-tour-btn");
+            const tourPrevBtn = document.getElementById("tour-prev-btn");
+            const tourAutoplayBtn = document.getElementById("tour-autoplay-btn");
+            const tourRestartBtn = document.getElementById("tour-restart-btn");
+            const tourNextBtn = document.getElementById("tour-next-btn");
+            const tourCloseBtn = document.getElementById("tour-close-btn");
+
+            function activateEvidenceTab(tabId) {
+                const drawer = document.getElementById("technical-details-drawer");
+                if (drawer) drawer.open = true;
+                const tabBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+                if (tabBtn) tabBtn.click();
+            }
+
+            const DEMO_TOUR_STEPS = [
+                {
+                    id: "overview",
+                    sel: "#overview",
+                    title: "Diagnostic Scope & Dual-Runtime Header",
+                    body: "BiasAperture audits demographic bias without retraining models. This Studio runs zero-dependency in any browser for CSV/canonical audits, or live via bias-aperture ui.",
+                    durationMs: 5500,
+                    action: () => {
+                        switchInputMode("csv");
+                        if (typeof selectModelPreset === "function") selectModelPreset("resnet50");
+                    },
+                },
+                {
+                    id: "presets",
+                    sel: "#preset-strip",
+                    title: "Instant Model Comparison Switch",
+                    body: "Switch across FairFace benchmarks (ResNet-34, ResNet-50, ViT-B/16, SigLIP) — here switching to ViT-B/16 gc-1 updates every scorecard and chart deterministically.",
+                    durationMs: 5500,
+                    action: () => {
+                        if (typeof selectModelPreset === "function") selectModelPreset("vitb16_gc1");
+                    },
+                },
+                {
+                    id: "metrics",
+                    sel: "#metrics",
+                    title: "Harmonized Fairness & Statistical Integrity",
+                    body: "Dual Fairlearn & AIF360 parity metrics (DPD, EOD, AOD, DIR) paired with 95% BCa bootstrap CIs, Pearson chi-squared p-values, and the M1 n < 30 sample guard.",
+                    durationMs: 5500,
+                    action: () => {
+                        if (typeof selectModelPreset === "function") selectModelPreset("resnet50");
+                    },
+                },
+                {
+                    id: "groups",
+                    sel: "#groups",
+                    title: "Demographic Cohort Breakdown",
+                    body: "Inspect subgroup TPR/FPR/selection rates across all 7 FairFace racial cohorts and click any cohort for its 2x2 confusion matrix drilldown.",
+                    durationMs: 5000,
+                    action: null,
+                },
+                {
+                    id: "worked",
+                    sel: "#tab-worked",
+                    title: "Worked Arithmetic Walkthrough",
+                    body: "Every reported badge and gap is backed by step-by-step arithmetic directly reproducible from raw confusion counts.",
+                    durationMs: 5000,
+                    action: () => activateEvidenceTab("tab-worked"),
+                },
+                {
+                    id: "surrogate",
+                    sel: "#tab-surrogate",
+                    title: "Additive Surrogate SHAP Attribution",
+                    body: "Quantifies which demographic attributes (race, age, intersectional strata) drive model error disparities via an additive logistic surrogate.",
+                    durationMs: 5000,
+                    action: () => activateEvidenceTab("tab-surrogate"),
+                },
+                {
+                    id: "visual-xai",
+                    sel: "#tab-ita",
+                    title: "Skin-Tone Evidence & Multi-Model Visual XAI",
+                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT GMAR, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
+                    durationMs: 5500,
+                    action: () => {
+                        const gcBtn = document.getElementById("tab-btn-gradcam");
+                        if (gcBtn && gcBtn.style.display !== "none") {
+                            activateEvidenceTab("tab-gradcam");
+                            return "#tab-gradcam";
+                        }
+                        activateEvidenceTab("tab-ita");
+                        return "#tab-ita";
+                    },
+                },
+                {
+                    id: "direct-pipeline",
+                    sel: "#panel-direct-model",
+                    title: "One-Click Direct Model & Air-Gapped Export",
+                    body: "Fetch FairFace from Hugging Face with zero sign-in (or public ZIP/Drive), run cached inference + Auto XAI, and export 0-network HTML or A4 PDF dossiers.",
+                    durationMs: 6500,
+                    action: () => {
+                        switchInputMode("model");
+                    },
+                },
+            ];
+
+            let tourActive = false;
+            let tourIndex = 0;
+            let tourAutoplay = false;
+            let tourTimerId = null;
+            let tourProgressRaf = null;
+            let tourStepStartMs = 0;
+            let tourLastFocus = null;
+            let tourActiveSel = null;
+            let tourRepositionQueued = false;
+
+            function tourReducedMotion() {
+                return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            }
+
+            function stopTourAutoplay() {
+                tourAutoplay = false;
+                if (tourTimerId !== null) {
+                    clearTimeout(tourTimerId);
+                    tourTimerId = null;
+                }
+                if (tourProgressRaf !== null) {
+                    cancelAnimationFrame(tourProgressRaf);
+                    tourProgressRaf = null;
+                }
+                if (demoTourBar) demoTourBar.style.width = "0%";
+                if (tourAutoplayBtn) tourAutoplayBtn.textContent = "Auto-Play";
+            }
+
+            function positionTourSpotlight() {
+                if (!tourActive) return;
+                const target = tourActiveSel ? document.querySelector(tourActiveSel) : null;
+                if (!target) {
+                    if (demoTourHole) {
+                        demoTourHole.setAttribute("width", "0");
+                        demoTourHole.setAttribute("height", "0");
+                    }
+                    if (demoTourFrame) demoTourFrame.style.display = "none";
+                    if (demoTourTooltip) {
+                        demoTourTooltip.style.top = "24px";
+                        demoTourTooltip.style.left = "24px";
+                    }
+                    return;
+                }
+
+                const rect = target.getBoundingClientRect();
+                const pad = 8;
+                const x = Math.max(4, rect.left - pad);
+                const y = Math.max(4, rect.top - pad);
+                const w = Math.max(24, Math.min(window.innerWidth - x - 4, rect.width + pad * 2));
+                const h = Math.max(24, Math.min(window.innerHeight - y - 4, rect.height + pad * 2));
+
+                if (demoTourHole) {
+                    demoTourHole.setAttribute("x", String(x));
+                    demoTourHole.setAttribute("y", String(y));
+                    demoTourHole.setAttribute("width", String(w));
+                    demoTourHole.setAttribute("height", String(h));
+                }
+                if (demoTourFrame) {
+                    demoTourFrame.style.display = "block";
+                    demoTourFrame.style.left = `${x}px`;
+                    demoTourFrame.style.top = `${y}px`;
+                    demoTourFrame.style.width = `${w}px`;
+                    demoTourFrame.style.height = `${h}px`;
+                }
+
+                if (demoTourTooltip) {
+                    const tipRect = demoTourTooltip.getBoundingClientRect();
+                    const tipW = tipRect.width || 360;
+                    const tipH = tipRect.height || 220;
+                    const gap = 14;
+                    let top = y + h + gap;
+                    if (top + tipH > window.innerHeight - 12) {
+                        top = y - tipH - gap;
+                    }
+                    if (top < 12) {
+                        top = Math.max(12, Math.min(window.innerHeight - tipH - 12, y + 16));
+                    }
+                    let left = x;
+                    if (left + tipW > window.innerWidth - 12) {
+                        left = window.innerWidth - tipW - 12;
+                    }
+                    if (left < 12) left = 12;
+                    demoTourTooltip.style.top = `${Math.round(top)}px`;
+                    demoTourTooltip.style.left = `${Math.round(left)}px`;
+                }
+            }
+
+            function scheduleTourAutoAdvance(durationMs) {
+                if (tourTimerId !== null) {
+                    clearTimeout(tourTimerId);
+                    tourTimerId = null;
+                }
+                if (tourProgressRaf !== null) {
+                    cancelAnimationFrame(tourProgressRaf);
+                    tourProgressRaf = null;
+                }
+                if (!tourAutoplay || !tourActive) {
+                    if (demoTourBar) demoTourBar.style.width = "0%";
+                    return;
+                }
+                const ms = durationMs || 5500;
+                tourStepStartMs = performance.now();
+                const tick = (now) => {
+                    if (!tourAutoplay || !tourActive) return;
+                    const ratio = Math.min(1, Math.max(0, (now - tourStepStartMs) / ms));
+                    if (demoTourBar) demoTourBar.style.width = `${(ratio * 100).toFixed(1)}%`;
+                    if (ratio < 1) {
+                        tourProgressRaf = requestAnimationFrame(tick);
+                    }
+                };
+                tourProgressRaf = requestAnimationFrame(tick);
+                tourTimerId = setTimeout(() => {
+                    if (!tourActive || !tourAutoplay) return;
+                    if (tourIndex + 1 < DEMO_TOUR_STEPS.length) {
+                        goToTourStep(tourIndex + 1);
+                    } else {
+                        stopTourAutoplay();
+                    }
+                }, ms);
+            }
+
+            function goToTourStep(index) {
+                if (!DEMO_TOUR_STEPS.length) return;
+                tourIndex = Math.max(0, Math.min(DEMO_TOUR_STEPS.length - 1, index));
+                const step = DEMO_TOUR_STEPS[tourIndex];
+                let resolvedSel = step.sel;
+                if (typeof step.action === "function") {
+                    const override = step.action();
+                    if (typeof override === "string" && override) {
+                        resolvedSel = override;
+                    }
+                }
+                tourActiveSel = resolvedSel;
+
+                if (demoTourCounter) {
+                    demoTourCounter.textContent = `Step ${tourIndex + 1} / ${DEMO_TOUR_STEPS.length}`;
+                }
+                if (demoTourTitle) demoTourTitle.textContent = step.title;
+                if (demoTourBody) demoTourBody.textContent = step.body;
+                if (tourPrevBtn) tourPrevBtn.disabled = tourIndex === 0;
+                if (tourNextBtn) {
+                    tourNextBtn.textContent = tourIndex === DEMO_TOUR_STEPS.length - 1 ? "Finish" : "Next";
+                }
+                if (tourAutoplayBtn) {
+                    tourAutoplayBtn.textContent = tourAutoplay ? "Pause" : "Auto-Play";
+                }
+
+                const target = resolvedSel ? document.querySelector(resolvedSel) : null;
+                if (target && typeof target.scrollIntoView === "function") {
+                    target.scrollIntoView({
+                        behavior: tourReducedMotion() ? "auto" : "smooth",
+                        block: "center",
+                        inline: "nearest",
+                    });
+                }
+
+                positionTourSpotlight();
+                setTimeout(positionTourSpotlight, tourReducedMotion() ? 20 : 280);
+                scheduleTourAutoAdvance(step.durationMs);
+            }
+
+            function startDemoTour({ autoplay = false, startIndex = 0 } = {}) {
+                if (!demoTourOverlay || !demoTourTooltip) return;
+                tourLastFocus = document.activeElement;
+                tourActive = true;
+                tourAutoplay = Boolean(autoplay);
+                demoTourOverlay.classList.add("open");
+                demoTourOverlay.setAttribute("aria-hidden", "false");
+                demoTourTooltip.hidden = false;
+                goToTourStep(startIndex);
+                demoTourTooltip.focus?.();
+            }
+
+            function closeDemoTour() {
+                if (!tourActive) return;
+                stopTourAutoplay();
+                tourActive = false;
+                tourActiveSel = null;
+                if (demoTourOverlay) {
+                    demoTourOverlay.classList.remove("open");
+                    demoTourOverlay.setAttribute("aria-hidden", "true");
+                }
+                if (demoTourTooltip) demoTourTooltip.hidden = true;
+                if (demoTourFrame) demoTourFrame.style.display = "none";
+                if (tourLastFocus && typeof tourLastFocus.focus === "function") {
+                    tourLastFocus.focus();
+                }
+            }
+
+            function restartDemoTour() {
+                startDemoTour({ autoplay: tourAutoplay, startIndex: 0 });
+            }
+
+            function toggleTourAutoplay() {
+                if (!tourActive) {
+                    startDemoTour({ autoplay: true, startIndex: 0 });
+                    return;
+                }
+                if (tourAutoplay) {
+                    stopTourAutoplay();
+                } else {
+                    tourAutoplay = true;
+                    if (tourAutoplayBtn) tourAutoplayBtn.textContent = "Pause";
+                    if (tourIndex >= DEMO_TOUR_STEPS.length - 1) {
+                        goToTourStep(0);
+                    } else {
+                        scheduleTourAutoAdvance(DEMO_TOUR_STEPS[tourIndex].durationMs);
+                    }
+                }
+            }
+
+            if (demoTourBtn) demoTourBtn.addEventListener("click", () => startDemoTour({ autoplay: false, startIndex: 0 }));
+            if (tourPrevBtn) tourPrevBtn.addEventListener("click", () => goToTourStep(tourIndex - 1));
+            if (tourNextBtn) {
+                tourNextBtn.addEventListener("click", () => {
+                    if (tourIndex + 1 < DEMO_TOUR_STEPS.length) {
+                        goToTourStep(tourIndex + 1);
+                    } else {
+                        closeDemoTour();
+                    }
+                });
+            }
+            if (tourRestartBtn) tourRestartBtn.addEventListener("click", restartDemoTour);
+            if (tourAutoplayBtn) tourAutoplayBtn.addEventListener("click", toggleTourAutoplay);
+            if (tourCloseBtn) tourCloseBtn.addEventListener("click", closeDemoTour);
+            if (demoTourOverlay) {
+                demoTourOverlay.addEventListener("click", (evt) => {
+                    if (evt.target === demoTourOverlay || (evt.target && typeof evt.target.closest === "function" && evt.target.closest(".tour-mask-svg"))) {
+                        closeDemoTour();
+                    }
+                });
+            }
+
+            function queueTourReposition() {
+                if (!tourActive || tourRepositionQueued) return;
+                tourRepositionQueued = true;
+                requestAnimationFrame(() => {
+                    tourRepositionQueued = false;
+                    positionTourSpotlight();
+                });
+            }
+            window.addEventListener("resize", queueTourReposition);
+            window.addEventListener("scroll", queueTourReposition, true);
+
+            document.addEventListener("keydown", (evt) => {
+                const tag = (evt.target && evt.target.tagName) ? evt.target.tagName.toLowerCase() : "";
+                const isTyping = tag === "input" || tag === "textarea" || tag === "select";
+                if (!isTyping && evt.shiftKey && (evt.key === "T" || evt.key === "t")) {
+                    evt.preventDefault();
+                    startDemoTour({ autoplay: false, startIndex: 0 });
+                    return;
+                }
+                if (!tourActive) return;
+                if (evt.key === "Escape") {
+                    evt.preventDefault();
+                    closeDemoTour();
+                } else if (evt.key === "ArrowRight") {
+                    evt.preventDefault();
+                    if (tourIndex + 1 < DEMO_TOUR_STEPS.length) goToTourStep(tourIndex + 1);
+                    else closeDemoTour();
+                } else if (evt.key === "ArrowLeft") {
+                    evt.preventDefault();
+                    if (tourIndex > 0) goToTourStep(tourIndex - 1);
+                } else if (evt.key === " " && !isTyping) {
+                    evt.preventDefault();
+                    toggleTourAutoplay();
+                }
+            });
+
+            window.BiasApertureDemoTour = {
+                start: startDemoTour,
+                restart: restartDemoTour,
+                close: closeDemoTour,
+                toggleAutoplay: toggleTourAutoplay,
+                goTo: goToTourStep,
+                steps: DEMO_TOUR_STEPS,
+            };
+
             renderModelData();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const demoParam = (urlParams.get("demo") || "").toLowerCase();
+            const hashVal = (window.location.hash || "").toLowerCase();
+            if (demoParam === "autoplay" || hashVal === "#demo-autoplay") {
+                setTimeout(() => startDemoTour({ autoplay: true, startIndex: 0 }), 120);
+            } else if (demoParam === "1" || demoParam === "true" || hashVal === "#demo-tour") {
+                setTimeout(() => startDemoTour({ autoplay: false, startIndex: 0 }), 120);
+            }
 
         })();
 

@@ -35,6 +35,7 @@ from jinja2 import Environment, FileSystemLoader
 from bias_aperture.pipeline import AuditPipeline
 from bias_aperture.report.pdf import find_blink_browser
 from bias_aperture.ui.dataset_scanner import scan_local_fairface
+from bias_aperture.ui.job_manager import DirectAuditJobManager
 from bias_aperture.ui.serializer import (
     load_canonical_presets,
     serialize_report_context_for_ui,
@@ -43,6 +44,8 @@ from bias_aperture.ui.serializer import (
 logger = logging.getLogger(__name__)
 
 _CUSTOM_REPORTS_LOCK = threading.Lock()
+_DIRECT_JOB_MANAGER = DirectAuditJobManager()
+_VISUAL_XAI_ROOT = Path("report/visual_explainability")
 
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -227,6 +230,21 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             return
 
+        if path.startswith("/api/direct-audit/status/"):
+            job_id = path.removeprefix("/api/direct-audit/status/").strip("/")
+            manager = self._get_job_manager()
+            job_status = manager.get_status(job_id)
+            if job_status is None:
+                self._send_error_json(f"Unknown job ID: {job_id}", status=404)
+                return
+            self._send_json(job_status)
+            return
+
+        if path.startswith("/api/visual-xai/"):
+            rel_path = path.removeprefix("/api/visual-xai/").lstrip("/")
+            self._serve_visual_xai_file(rel_path)
+            return
+
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
 
     def do_POST(self) -> None:
@@ -271,6 +289,20 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/export":
             self._handle_export(payload)
 
+            return
+
+        if path == "/api/direct-audit/start":
+            self._handle_direct_audit_start(payload)
+            return
+
+        if path.startswith("/api/direct-audit/cancel/"):
+            job_id = path.removeprefix("/api/direct-audit/cancel/").strip("/")
+            manager = self._get_job_manager()
+            job_status = manager.cancel_job(job_id)
+            if job_status is None:
+                self._send_error_json(f"Unknown job ID: {job_id}", status=404)
+                return
+            self._send_json(job_status)
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "POST endpoint not found")
@@ -718,6 +750,132 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             logger.exception("Export failed: %s", exc)
 
             self._send_error_json(f"Export failed: {exc}", status=500)
+
+    def _get_job_manager(self) -> DirectAuditJobManager:
+        manager = getattr(self.server, "direct_job_manager", None)
+        if manager is None:
+            manager = _DIRECT_JOB_MANAGER
+            self.server.direct_job_manager = manager
+        return manager
+
+    def _serve_visual_xai_file(self, rel_path: str) -> None:
+        if not rel_path or ".." in Path(rel_path).parts:
+            self._send_error_json("Invalid visual XAI path.", status=403)
+            return
+        root = _VISUAL_XAI_ROOT.resolve()
+        candidate = (root / rel_path).resolve()
+        if not candidate.is_relative_to(root):
+            self._send_error_json("Access denied outside visual XAI root.", status=403)
+            return
+        if not candidate.is_file() or candidate.suffix.lower() not in (
+            ".png",
+            ".jpg",
+            ".jpeg",
+        ):
+            self._send_error_json("Visual XAI artifact not found.", status=404)
+            return
+        body = candidate.read_bytes()
+        content_type = (
+            "image/png" if candidate.suffix.lower() == ".png" else "image/jpeg"
+        )
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _handle_direct_audit_start(self, payload: dict[str, Any]) -> None:
+        """Start an async direct dataset -> inference -> audit background job."""
+        from bias_aperture.direct_runner import DirectAuditRequest
+
+        model_id = str(payload.get("model_id") or "").strip()
+        if not model_id:
+            self._send_error_json("model_id is required.")
+            return
+
+        try:
+            raw_sample = payload.get("sample_size", 700)
+            sample_size = int(raw_sample) if raw_sample is not None else 700
+            bca_resamples = int(payload.get("bca_resamples", 1000))
+            visual_xai_samples = int(payload.get("visual_xai_samples", 14))
+        except (TypeError, ValueError):
+            self._send_error_json("Numeric parameters must be valid integers.")
+            return
+
+        if bca_resamples < 1000:
+            self._send_error_json("bca_resamples must be >= 1000.")
+            return
+        if sample_size < 1:
+            self._send_error_json("sample_size must be >= 1.")
+            return
+
+        dataset_source = str(payload.get("dataset_source") or "auto").strip().lower()
+        if dataset_source not in ("auto", "local", "hf_fairface", "public_url"):
+            self._send_error_json(f"Unsupported dataset_source: {dataset_source!r}")
+            return
+
+        visual_xai = str(payload.get("visual_xai") or "auto").strip().lower()
+        if visual_xai not in (
+            "none",
+            "shap",
+            "auto",
+            "gradcam",
+            "gmar",
+            "contrastive",
+            "eigencam",
+        ):
+            self._send_error_json(f"Unsupported visual_xai mode: {visual_xai!r}")
+            return
+
+        protected_attr = str(payload.get("protected_attr") or "race").strip()
+        backend = str(payload.get("backend") or "dual").strip()
+        dataset_url = str(payload.get("dataset_url") or "").strip() or None
+        model_name = str(payload.get("model_name") or "").strip() or None
+        force_rerun = bool(payload.get("force_rerun", False))
+
+        request = DirectAuditRequest(
+            model_id=model_id,
+            model_name=model_name,
+            dataset_source=dataset_source,
+            dataset_url=dataset_url,
+            sample_size=sample_size,
+            protected_attr=protected_attr,
+            backend=backend,
+            bca_resamples=bca_resamples,
+            visual_xai=visual_xai,
+            visual_xai_samples=max(1, min(100, visual_xai_samples)),
+            force_rerun=force_rerun,
+        )
+
+        def _register_context(state: Any, outcome: Any) -> None:
+            audit_id = uuid.uuid4().hex
+            with _CUSTOM_REPORTS_LOCK:
+                reports = getattr(self.server, "custom_audit_contexts", {})
+                reports[audit_id] = outcome.report_context
+                while len(reports) > 20:
+                    reports.pop(next(iter(reports)))
+                self.server.custom_audit_contexts = reports
+            state.audit_id = audit_id
+            if isinstance(state.result, dict):
+                state.result["audit_id"] = audit_id
+
+        manager = self._get_job_manager()
+        try:
+            job_state = manager.start_job(request, on_complete=_register_context)
+        except RuntimeError as exc:
+            self._send_error_json(str(exc), status=409)
+            return
+
+        self._send_json(
+            {
+                "job_id": job_state.job_id,
+                "status": job_state.status,
+                "stage": job_state.stage,
+                "progress_pct": job_state.progress_pct,
+                "message": job_state.message,
+            },
+            status=202,
+        )
 
 
 def run_ui_server(
