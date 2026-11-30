@@ -34,6 +34,7 @@ class AuditResult:
     explained_count: int
     report_path: Path | None
     gradcam_count: int = 0
+    visual_explainability_paths: tuple[str, ...] = ()
 
 
 class AuditPipeline:
@@ -167,27 +168,31 @@ class AuditPipeline:
             # Additive Logistic Surrogate (SHAP) is the core tabular explainer
             explanations = list(self._run_explainability(metrics, records))
 
-            # Grad-CAM is an optional visual inspection method for CNN architectures
-            if explainability == "gradcam":
-                from bias_aperture.explainability.gradcam import GradCamExplainer
+            # Optional architecture-aware visual explainability
+            if explainability in ("gradcam", "gmar", "contrastive", "eigencam", "auto"):
+                from bias_aperture.explainability.dispatcher import (
+                    resolve_visual_explainer,
+                )
 
                 safe_model_name = (
                     re.sub(r"[^\w\-.]", "_", model_name).strip("_") or "model"
                 )
-                gradcam_explainer = GradCamExplainer(
+                visual_explainer = resolve_visual_explainer(
+                    explainability,
                     model=model or getattr(self, "_model", None),
                     sample_size=gradcam_sample_size,
                     output_dir=Path("report/visual_explainability") / safe_model_name,
                     image_dir=gradcam_image_dir,
                     model_name=gradcam_model_name,
+                    display_model_name=model_name,
                 )
-                gradcam_explanations = gradcam_explainer.run(
+                visual_explanations = visual_explainer.run(
                     records=records,
                     predictions=metrics,
                 )
-                explanations.extend(gradcam_explanations)
+                explanations.extend(visual_explanations)
                 visual_explainability_paths = list(
-                    getattr(gradcam_explainer, "generated_paths", [])
+                    getattr(visual_explainer, "generated_paths", [])
                 )
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
@@ -228,6 +233,7 @@ class AuditPipeline:
             explained_count=explained_count,
             report_path=saved_path,
             gradcam_count=len(visual_explainability_paths),
+            visual_explainability_paths=tuple(visual_explainability_paths),
         )
 
     @staticmethod

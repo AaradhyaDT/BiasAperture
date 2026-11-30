@@ -123,9 +123,31 @@ BiasAperture focuses on four foundational disparity metrics, evaluating both mar
 
 ---
 
-## Installation & Setup
+## Installation & Quick Start
 
-BiasAperture uses [`uv`](https://github.com/astral-sh/uv) for fast, reproducible dependency management.
+Choose the setup tier that matches what you need:
+
+1. **Zero-Install Browser Studio (Standalone)**: Open [`BiasAperture_Audit_Studio.html`](BiasAperture_Audit_Studio.html) directly in any browser to inspect all 5 canonical models and audit prediction CSV/JSON files offline (0 Python, 0 dependencies).
+2. **One-Click Local Installer (Windows / Linux / macOS)**:
+   - **Windows**:
+     ```bat
+     install.bat              :: Lightweight Core + Fairness (CSV audits & Audit Studio)
+     install.bat --direct     :: Adds PyTorch, Transformers & Visual XAI (1-click HF runs)
+     launch_studio.bat        :: Auto-installs if needed and opens Audit Studio
+     ```
+   - **Linux / macOS**:
+     ```bash
+     ./install.sh             # Lightweight Core + Fairness (CSV audits & Audit Studio)
+     ./install.sh --direct    # Adds PyTorch, Transformers & Visual XAI (1-click HF runs)
+     ./launch_studio.sh       # Auto-installs if needed and opens Audit Studio
+     ```
+3. **Developer Setup (`uv`)**:
+   ```bash
+   git clone https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models.git
+   cd BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models
+
+   uv sync --extra dev      # Full dev environment (core + fairness + direct + pytest/ruff)
+   ```
 
 ### Web Portal & One-Line Remote Installers (No Git Clone Required)
 
@@ -146,15 +168,16 @@ Once deployed via GitHub Pages (`.github/workflows/pages.yml`), users can either
   curl -LsSf https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.sh | sh
   ```
 
-### 1. Clone Repository & Install Dependencies
+### One-Click Direct Dataset → Inference → Audit (CLI)
+
+Fetch FairFace validation images (no sign-in), run batched Hugging Face inference with disk caching, audit fairness + Surrogate SHAP, and generate architecture-aware visual XAI overlays in one command:
 
 ```bash
-# Clone the repository
-git clone https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models.git
-cd BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models
-
-# Synchronize virtual environment and dependencies
-uv sync --extra dev
+bias-aperture direct-audit \
+  --model-id crangana/trained-gender \
+  --sample-size 700 \
+  --explainability auto \
+  -o report/direct_audit.html
 ```
 
 ### 2. Run Quality Checks & Test Suite
