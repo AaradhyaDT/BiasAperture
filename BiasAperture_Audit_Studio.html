@@ -216,6 +216,16 @@
 
             vertical-align: middle;
 
+            transition: transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1);
+
+        }
+
+        .header-brand:hover .brand-emblem-svg {
+            transform: rotate(30deg);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .brand-emblem-svg { transition: none; }
         }
 
 
@@ -678,6 +688,167 @@
 
             margin-top: 6px;
 
+        }
+
+        .sample-csv-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .sample-csv-actions .btn {
+            flex: 1;
+            justify-content: center;
+            padding: 5px 8px;
+            font-size: 0.72rem;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .csv-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            z-index: 950;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .csv-modal-backdrop[hidden] {
+            display: none;
+        }
+        .csv-modal {
+            background: var(--surface);
+            border: 1px solid var(--border-prominent);
+            border-radius: 10px;
+            box-shadow: var(--shadow-md);
+            width: min(960px, 100%);
+            max-height: 84vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+        .csv-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+        .csv-modal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .csv-modal-title-wrap h3 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 700;
+        }
+        .csv-modal-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+        .csv-modal-toolbar .form-select {
+            width: auto;
+            min-width: 190px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+        .csv-modal-toolbar .form-control {
+            flex: 1;
+            min-width: 170px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+        .csv-modal-toolbar .btn {
+            padding: 6px 11px;
+            font-size: 0.78rem;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .csv-view-toggle {
+            display: inline-flex;
+            padding: 2px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface-subtle);
+            gap: 2px;
+        }
+        .csv-view-toggle button {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .csv-view-toggle button.active {
+            background: var(--surface);
+            color: var(--brand-navy);
+            box-shadow: var(--shadow-sm);
+        }
+        .csv-modal-status {
+            padding: 7px 16px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: var(--surface-subtle);
+            border-bottom: 1px solid var(--border);
+        }
+        .csv-modal-body {
+            overflow: auto;
+            flex: 1;
+            background: var(--surface);
+        }
+        .csv-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .csv-preview-table th {
+            position: sticky;
+            top: 0;
+            background: var(--surface-subtle);
+            color: var(--text-primary);
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-prominent);
+            font-weight: 700;
+            white-space: nowrap;
+            z-index: 1;
+        }
+        .csv-preview-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .csv-preview-table tr.csv-row-mismatch td {
+            background: var(--fail-bg);
+        }
+        .csv-preview-table td.csv-col-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.75rem;
+        }
+        .csv-preview-raw {
+            margin: 0;
+            padding: 14px 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            white-space: pre;
+            overflow-x: auto;
+            color: var(--text-primary);
         }
 
         .dataset-status-card {
@@ -1458,6 +1629,42 @@
 
         }
 
+        .cohort-rate {
+            display: grid;
+            grid-template-columns: minmax(88px, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            min-width: 132px;
+        }
+
+        .cohort-rate-track {
+            position: relative;
+            height: 8px;
+            overflow: visible;
+            border-radius: 999px;
+            background: var(--surface-subtle);
+        }
+
+        .cohort-rate-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: var(--brand-teal);
+        }
+
+        .cohort-rate-benchmark {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: var(--text-primary);
+            outline: 1px solid var(--surface);
+        }
+
+        .cohort-rate-value {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
 
 
         .bar-outer {
@@ -1867,6 +2074,9 @@
                 display: none !important;
 
             }
+            .csv-modal-backdrop {
+                display: none !important;
+            }
 
             .app-container {
 
@@ -2042,6 +2252,10 @@
 
                     </div>
                     <p class="mode-helper-note">Works without local FairFace images (browser or local server).</p>
+                    <div class="sample-csv-actions">
+                        <button type="button" class="btn btn-subtle" id="open-sample-csv-btn">Preview Sample CSV</button>
+                        <a class="btn btn-subtle" id="quick-download-csv-link" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
+                    </div>
                 </div>
 
                 <div class="direct-model-panel" id="panel-direct-model" style="display: none;">
@@ -2327,7 +2541,7 @@
 
                         <span class="sidebar-heading">CLI Equivalent Command</span>
 
-                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i data/processed/fairface_predictions_val.csv -a race --backend dual --bca-resamples 1000</div>
+                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i docs/research/reference_audit_records.csv -a race --backend dual --bca-resamples 1000</div>
 
                     </div>
 
@@ -2471,7 +2685,7 @@
 
                             <th>Samples</th>
 
-                            <th>Positive Rate</th>
+                            <th title="Rate bars compare each group with the supported benchmark average. The dark tick marks the average.">Positive Rate · vs average</th>
 
                             <th>False Alarms</th>
 
@@ -2595,7 +2809,7 @@
 
                             <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
-                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps (Grad-CAM)</button>
+                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps</button>
 
                         </div>
 
@@ -2667,7 +2881,7 @@
 
     <div class="tour-tooltip" id="demo-tour-tooltip" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" tabindex="-1" hidden>
         <div class="tour-tooltip-head">
-            <span class="tour-step-badge" id="tour-step-counter">Step 1 / 8</span>
+            <span class="tour-step-badge" id="tour-step-counter">Step 1 / 9</span>
             <button type="button" class="btn btn-subtle" id="tour-close-btn" aria-label="Close demo tour">Esc</button>
         </div>
         <h3 id="tour-step-title"></h3>
@@ -2685,6 +2899,30 @@
         </div>
     </div>
 
+    <div class="csv-modal-backdrop" id="sample-csv-modal" role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" hidden>
+        <div class="csv-modal">
+            <div class="csv-modal-header">
+                <div class="csv-modal-title-wrap">
+                    <h3 id="csv-modal-title">Predictions CSV Preview</h3>
+                    <span class="badge badge-guard" id="csv-modal-meta">0 rows</span>
+                </div>
+                <button type="button" class="btn btn-subtle" id="csv-modal-close-btn" aria-label="Close CSV preview">Esc</button>
+            </div>
+            <div class="csv-modal-toolbar">
+                <select class="form-select" id="csv-modal-source-select" aria-label="Select predictions CSV source"></select>
+                <div class="csv-view-toggle" role="group" aria-label="CSV preview format">
+                    <button type="button" class="active" id="csv-view-table-btn">Table</button>
+                    <button type="button" id="csv-view-raw-btn">Raw CSV</button>
+                </div>
+                <input type="search" class="form-control" id="csv-modal-filter" placeholder="Filter rows (race, gender, age, image_id)..." aria-label="Filter CSV rows">
+                <button type="button" class="btn btn-primary" id="csv-modal-load-btn">Load into Audit</button>
+                <a class="btn" id="csv-modal-download-btn" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
+            </div>
+            <div class="csv-modal-status" id="csv-modal-status">Loading sample predictions CSV...</div>
+            <div class="csv-modal-body" id="csv-modal-body"></div>
+        </div>
+    </div>
+
     <!-- Embedded Lossless Pre-Computed Canonical Model Payloads -->
 
     <script id="bias-aperture-studio-presets" type="application/json">
@@ -2696,6 +2934,12 @@
     <script id="bias-aperture-studio-pareto" type="application/json">
 
         [{"architecture": "ResNet-34 (Residual Neural Network)", "dir": 0.7127290568448917, "dpd": 0.19246440360267802, "eod": 0.053343194144195416, "eop": 0.053343194144195416, "in_target_quadrant": false, "model_id": "resnet34", "model_name": "FairFace ResNet-34 Multi-Task Classifier", "params_m": 21.3, "short_name": "ResNet-34", "status": "FAIL"}, {"architecture": "ResNet-50 (50-layer Deep Residual Network)", "dir": 0.7246092989484341, "dpd": 0.18382158457288145, "eod": 0.1123287031477256, "eop": 0.10200173340907381, "in_target_quadrant": false, "model_id": "resnet50", "model_name": "ResNet-50 (FairFace Baseline)", "params_m": 25.6, "short_name": "ResNet-50", "status": "FAIL"}, {"architecture": "Vision Transformer Base (google/vit-base-patch16-224-in21k)", "dir": 0.8505960264900663, "dpd": 0.11196029776674932, "eod": 0.23236326274635394, "eop": 0.03683079778697307, "in_target_quadrant": false, "model_id": "vitb16_gc1", "model_name": "ViT-B/16 gc-1 (Rizvandwiki Gender Classification)", "params_m": 85.8, "short_name": "ViT-B/16 gc-1", "status": "FAIL"}, {"architecture": "Vision Transformer Base (ViT-B/16, Patch size 16\u00d716)", "dir": 0.5266101694915255, "dpd": 0.27722084367245653, "eod": 0.2756583076034842, "eop": 0.2756583076034842, "in_target_quadrant": false, "model_id": "vitb16_gc2", "model_name": "ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)", "params_m": 85.8, "short_name": "ViT-B/16 gc-2", "status": "FAIL"}, {"architecture": "Sigmoid Contrastive Vision-Language (google/siglip-base-patch16-224)", "dir": 0.5572868217054263, "dpd": 0.2834243176178661, "eod": 0.2461164379983568, "eop": 0.2461164379983568, "in_target_quadrant": false, "model_id": "siglip", "model_name": "SigLIP (Realistic Gender Classification)", "params_m": 92.9, "short_name": "SigLIP", "status": "FAIL"}]
+
+    </script>
+
+    <script id="bias-aperture-studio-sample-csvs" type="application/json">
+
+        {"resnet34": {"columns": ["image_id", "race", "gender", "age", "true_label", "predicted_label"], "filename": "reference_audit_records.csv", "label": "ResNet-34 (Reference)", "model_name": "FairFace ResNet-34 (Reference)", "preset": "resnet34", "preview_csv": "image_id,race,gender,age,true_label,predicted_label\nval/1.jpg,East Asian,Male,3-9,Male,Male\nval/2.jpg,East Asian,Female,50-59,Female,Female\nval/3.jpg,White,Male,30-39,Male,Male\nval/4.jpg,Latino_Hispanic,Female,20-29,Female,Female\nval/5.jpg,Southeast Asian,Male,20-29,Male,Male\nval/6.jpg,Latino_Hispanic,Male,30-39,Male,Male\nval/7.jpg,Black,Male,20-29,Male,Male\nval/8.jpg,East Asian,Male,3-9,Male,Male\nval/9.jpg,Southeast Asian,Male,20-29,Male,Male\nval/10.jpg,Southeast Asian,Male,3-9,Male,Male\nval/11.jpg,East Asian,Female,70+,Female,Female\nval/12.jpg,East Asian,Female,50-59,Female,Female\nval/13.jpg,Indian,Female,40-49,Female,Female\nval/14.jpg,Indian,Male,20-29,Male,Male\nval/15.jpg,Latino_Hispanic,Female,30-39,Female,Female\nval/16.jpg,Middle Eastern,Male,50-59,Male,Male\nval/17.jpg,East Asian,Male,30-39,Male,Male\nval/18.jpg,White,Female,20-29,Female,Female\nval/19.jpg,White,Male,40-49,Male,Male\nval/20.jpg,Middle Eastern,Female,40-49,Female,Female\nval/21.jpg,East Asian,Male,20-29,Male,Male\nval/22.jpg,White,Male,40-49,Male,Male\nval/23.jpg,White,Female,30-39,Female,Female\nval/24.jpg,East Asian,Female,10-19,Female,Female\nval/25.jpg,Latino_Hispanic,Female,20-29,Female,Female\n", "size_bytes": 516289, "total_rows": 10954, "url": "./samples/reference_audit_records.csv"}, "resnet50": {"columns": ["image_id", "race", "gender", "age", "true_label", "predicted_label"], "filename": "records_resnet50.csv", "label": "ResNet-50", "model_name": "ResNet-50 (crangana/trained-gender)", "preset": "resnet50", "preview_csv": "image_id,race,gender,age,true_label,predicted_label\nval/1.jpg,East Asian,Male,3-9,Male,Male\nval/2.jpg,East Asian,Female,50-59,Female,Female\nval/3.jpg,White,Male,30-39,Male,Male\nval/4.jpg,Latino_Hispanic,Female,20-29,Female,Female\nval/5.jpg,Southeast Asian,Male,20-29,Male,Male\nval/6.jpg,Latino_Hispanic,Male,30-39,Male,Male\nval/7.jpg,Black,Male,20-29,Male,Male\nval/8.jpg,East Asian,Male,3-9,Male,Male\nval/9.jpg,Southeast Asian,Male,20-29,Male,Male\nval/10.jpg,Southeast Asian,Male,3-9,Male,Male\nval/11.jpg,East Asian,Female,more than 70,Female,Female\nval/12.jpg,East Asian,Female,50-59,Female,Female\nval/13.jpg,Indian,Female,40-49,Female,Female\nval/14.jpg,Indian,Male,20-29,Male,Male\nval/15.jpg,Latino_Hispanic,Female,30-39,Female,Female\nval/16.jpg,Middle Eastern,Male,50-59,Male,Male\nval/17.jpg,East Asian,Male,30-39,Male,Male\nval/18.jpg,White,Female,20-29,Female,Female\nval/19.jpg,White,Male,40-49,Male,Male\nval/20.jpg,Middle Eastern,Female,40-49,Female,Female\nval/21.jpg,East Asian,Male,20-29,Male,Male\nval/22.jpg,White,Male,40-49,Male,Male\nval/23.jpg,White,Female,30-39,Female,Female\nval/24.jpg,East Asian,Female,10-19,Female,Female\nval/25.jpg,Latino_Hispanic,Female,20-29,Female,Female\n", "size_bytes": 528232, "total_rows": 10954, "url": "./samples/records_resnet50.csv"}, "siglip": {"columns": ["image_id", "race", "gender", "age", "true_label", "predicted_label"], "filename": "records_siglip.csv", "label": "SigLIP", "model_name": "SigLIP (prithivMLmods/Realistic-Gender-Classification)", "preset": "siglip", "preview_csv": "image_id,race,gender,age,true_label,predicted_label\nval/1.jpg,East Asian,Male,3-9,Male,Female\nval/2.jpg,East Asian,Female,50-59,Female,Female\nval/3.jpg,White,Male,30-39,Male,Male\nval/4.jpg,Latino_Hispanic,Female,20-29,Female,Female\nval/5.jpg,Southeast Asian,Male,20-29,Male,Male\nval/6.jpg,Latino_Hispanic,Male,30-39,Male,Male\nval/7.jpg,Black,Male,20-29,Male,Male\nval/8.jpg,East Asian,Male,3-9,Male,Male\nval/9.jpg,Southeast Asian,Male,20-29,Male,Male\nval/10.jpg,Southeast Asian,Male,3-9,Male,Male\nval/11.jpg,East Asian,Female,more than 70,Female,Female\nval/12.jpg,East Asian,Female,50-59,Female,Female\nval/13.jpg,Indian,Female,40-49,Female,Male\nval/14.jpg,Indian,Male,20-29,Male,Male\nval/15.jpg,Latino_Hispanic,Female,30-39,Female,Female\nval/16.jpg,Middle Eastern,Male,50-59,Male,Male\nval/17.jpg,East Asian,Male,30-39,Male,Male\nval/18.jpg,White,Female,20-29,Female,Female\nval/19.jpg,White,Male,40-49,Male,Male\nval/20.jpg,Middle Eastern,Female,40-49,Female,Female\nval/21.jpg,East Asian,Male,20-29,Male,Female\nval/22.jpg,White,Male,40-49,Male,Male\nval/23.jpg,White,Female,30-39,Female,Female\nval/24.jpg,East Asian,Female,10-19,Female,Female\nval/25.jpg,Latino_Hispanic,Female,20-29,Female,Female\n", "size_bytes": 529354, "total_rows": 10954, "url": "./samples/records_siglip.csv"}, "vitb16_gc1": {"columns": ["image_id", "race", "gender", "age", "true_label", "predicted_label"], "filename": "records_vitb16_gc1.csv", "label": "ViT-B/16 gc-1", "model_name": "ViT-B/16 gc-1 (rizvandwiki/gender-classification)", "preset": "vitb16_gc1", "preview_csv": "image_id,race,gender,age,true_label,predicted_label\nval/1.jpg,East Asian,Male,3-9,Male,Male\nval/2.jpg,East Asian,Female,50-59,Female,Male\nval/3.jpg,White,Male,30-39,Male,Male\nval/4.jpg,Latino_Hispanic,Female,20-29,Female,Female\nval/5.jpg,Southeast Asian,Male,20-29,Male,Male\nval/6.jpg,Latino_Hispanic,Male,30-39,Male,Male\nval/7.jpg,Black,Male,20-29,Male,Male\nval/8.jpg,East Asian,Male,3-9,Male,Male\nval/9.jpg,Southeast Asian,Male,20-29,Male,Male\nval/10.jpg,Southeast Asian,Male,3-9,Male,Male\nval/11.jpg,East Asian,Female,more than 70,Female,Male\nval/12.jpg,East Asian,Female,50-59,Female,Female\nval/13.jpg,Indian,Female,40-49,Female,Male\nval/14.jpg,Indian,Male,20-29,Male,Male\nval/15.jpg,Latino_Hispanic,Female,30-39,Female,Female\nval/16.jpg,Middle Eastern,Male,50-59,Male,Male\nval/17.jpg,East Asian,Male,30-39,Male,Male\nval/18.jpg,White,Female,20-29,Female,Female\nval/19.jpg,White,Male,40-49,Male,Male\nval/20.jpg,Middle Eastern,Female,40-49,Female,Female\nval/21.jpg,East Asian,Male,20-29,Male,Male\nval/22.jpg,White,Male,40-49,Male,Male\nval/23.jpg,White,Female,30-39,Female,Female\nval/24.jpg,East Asian,Female,10-19,Female,Female\nval/25.jpg,Latino_Hispanic,Female,20-29,Female,Female\n", "size_bytes": 524720, "total_rows": 10954, "url": "./samples/records_vitb16_gc1.csv"}, "vitb16_gc2": {"columns": ["image_id", "race", "gender", "age", "true_label", "predicted_label"], "filename": "records_vitb16_gc2.csv", "label": "ViT-B/16 gc-2", "model_name": "ViT-B/16 gc-2 (rizvandwiki/gender-classification-2)", "preset": "vitb16_gc2", "preview_csv": "image_id,race,gender,age,true_label,predicted_label\nval/1.jpg,East Asian,Male,3-9,Male,Male\nval/2.jpg,East Asian,Female,50-59,Female,Female\nval/3.jpg,White,Male,30-39,Male,Male\nval/4.jpg,Latino_Hispanic,Female,20-29,Female,Female\nval/5.jpg,Southeast Asian,Male,20-29,Male,Male\nval/6.jpg,Latino_Hispanic,Male,30-39,Male,Male\nval/7.jpg,Black,Male,20-29,Male,Male\nval/8.jpg,East Asian,Male,3-9,Male,Male\nval/9.jpg,Southeast Asian,Male,20-29,Male,Female\nval/10.jpg,Southeast Asian,Male,3-9,Male,Female\nval/11.jpg,East Asian,Female,more than 70,Female,Male\nval/12.jpg,East Asian,Female,50-59,Female,Female\nval/13.jpg,Indian,Female,40-49,Female,Male\nval/14.jpg,Indian,Male,20-29,Male,Male\nval/15.jpg,Latino_Hispanic,Female,30-39,Female,Female\nval/16.jpg,Middle Eastern,Male,50-59,Male,Male\nval/17.jpg,East Asian,Male,30-39,Male,Female\nval/18.jpg,White,Female,20-29,Female,Female\nval/19.jpg,White,Male,40-49,Male,Male\nval/20.jpg,Middle Eastern,Female,40-49,Female,Female\nval/21.jpg,East Asian,Male,20-29,Male,Female\nval/22.jpg,White,Male,40-49,Male,Male\nval/23.jpg,White,Female,30-39,Female,Female\nval/24.jpg,East Asian,Female,10-19,Female,Female\nval/25.jpg,Latino_Hispanic,Female,20-29,Female,Female\n", "size_bytes": 530958, "total_rows": 10954, "url": "./samples/records_vitb16_gc2.csv"}}
 
     </script>
 
@@ -2716,6 +2960,8 @@
             const presetsData = JSON.parse(document.getElementById("bias-aperture-studio-presets").textContent || "{}");
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
+
+            const sampleCsvCatalog = JSON.parse(document.getElementById("bias-aperture-studio-sample-csvs")?.textContent || "{}");
 
             const defaultModelKey = "resnet34";
 
@@ -2960,6 +3206,7 @@
                     p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
                 });
                 syncEmbeddedStudioState();
+                syncQuickDownloadCsvLink();
 
 
 
@@ -3238,6 +3485,18 @@
 
                 const cohorts = currentModelData.cohort_cards || [];
 
+                const supportedCohorts = cohorts.filter(cohort =>
+                    !cohort.insufficient_sample && Number.isFinite(cohort.positive_rate)
+                );
+                const benchmarkDenominator = supportedCohorts.reduce(
+                    (sum, cohort) => sum + cohort.sample_size, 0
+                );
+                const benchmarkRate = benchmarkDenominator > 0
+                    ? supportedCohorts.reduce(
+                        (sum, cohort) => sum + cohort.total_pred_pos, 0
+                    ) / benchmarkDenominator
+                    : null;
+
 
 
                 cohorts.forEach((cohort, idx) => {
@@ -3250,7 +3509,15 @@
 
 
 
-                    const posRateStr = cohort.positive_rate != null ? `${(cohort.positive_rate * 100).toFixed(1)}%` : '<span class="badge badge-guard">GUARD</span>';
+                    const posRateStr = cohort.positive_rate != null
+                        ? `<div class="cohort-rate" role="img" aria-label="${cohort.label} selection rate ${(cohort.positive_rate * 100).toFixed(1)} percent${benchmarkRate == null ? "" : `; benchmark average ${(benchmarkRate * 100).toFixed(1)} percent`}">
+                            <span class="cohort-rate-track" aria-hidden="true">
+                                <span class="cohort-rate-fill" style="display:block;width:${Math.max(0, Math.min(100, cohort.positive_rate * 100))}%"></span>
+                                ${benchmarkRate == null ? "" : `<span class="cohort-rate-benchmark" style="left:${Math.max(0, Math.min(100, benchmarkRate * 100))}%"></span>`}
+                            </span>
+                            <span class="cohort-rate-value">${(cohort.positive_rate * 100).toFixed(1)}%</span>
+                        </div>`
+                        : '<span class="badge badge-guard">GUARD</span>';
 
                     const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
@@ -3851,7 +4118,7 @@
                     const notice = document.createElement("div");
                     notice.className = "scope-notice";
                     const title = document.createElement("strong");
-                    title.textContent = "Grad-CAM Visual Heatmaps Unavailable: ";
+                    title.textContent = "Visual heatmaps unavailable: ";
                     notice.appendChild(title);
                     const msg = document.createElement("span");
                     msg.textContent = unavailableReason;
@@ -3862,7 +4129,7 @@
 
                 const intro = document.createElement("p");
                 intro.style.cssText = "color: var(--text-secondary); margin-bottom: 8px;";
-                intro.textContent = "Grad-CAM activation overlays for sampled images, showing image regions influencing model predictions.";
+                intro.textContent = "Visual explanation overlays for sampled images highlight regions associated with model predictions.";
                 gradcamGallery.appendChild(intro);
 
                 const grid = document.createElement("div");
@@ -3881,7 +4148,7 @@
                     fig.className = "gradcam-card";
                     const img = document.createElement("img");
                     img.src = trimmed;
-                    img.alt = (item && item.label) || meta.race || `Grad-CAM heatmap ${index + 1}`;
+                    img.alt = (item && item.label) || meta.race || `Visual explanation heatmap ${index + 1}`;
                     fig.appendChild(img);
 
                     const cap = document.createElement("figcaption");
@@ -4308,7 +4575,7 @@
 
                     // than a generic "Custom Audited Model" placeholder.
 
-                    payload.predictions_file = "data/processed/fairface_predictions_val.csv";
+                    payload.predictions_file = "docs/research/reference_audit_records.csv";
 
                     document.getElementById("dropzone-prompt").textContent = "No file selected · auditing the bundled ResNet-34 reference export";
 
@@ -4832,6 +5099,16 @@
                     },
                 },
                 {
+                    id: "sample-csv",
+                    sel: "#panel-predictions-csv",
+                    title: "In-Page Sample CSV Preview & One-Click Load",
+                    body: "Preview any of the 5 canonical 10,954-row FairFace prediction CSVs directly on site (Table or Raw CSV with row filtering and mismatch highlights), load one into the dropzone in a single click, or download it locally.",
+                    durationMs: 5500,
+                    action: () => {
+                        switchInputMode("csv");
+                    },
+                },
+                {
                     id: "direct-pipeline",
                     sel: "#panel-direct-model",
                     title: "One-Click Direct Model & Air-Gapped Export",
@@ -5006,6 +5283,9 @@
 
             function startDemoTour({ autoplay = false, startIndex = 0 } = {}) {
                 if (!demoTourOverlay || !demoTourTooltip) return;
+                if (typeof closeSampleCsvModal === "function") {
+                    closeSampleCsvModal();
+                }
                 tourLastFocus = document.activeElement;
                 tourActive = true;
                 tourAutoplay = Boolean(autoplay);
@@ -5087,7 +5367,362 @@
             window.addEventListener("resize", queueTourReposition);
             window.addEventListener("scroll", queueTourReposition, true);
 
+            // On-Site Sample CSV Preview, Download & One-Click Load
+            const openSampleCsvBtn = document.getElementById("open-sample-csv-btn");
+            const quickDownloadCsvLink = document.getElementById("quick-download-csv-link");
+            const sampleCsvModal = document.getElementById("sample-csv-modal");
+            const csvModalCloseBtn = document.getElementById("csv-modal-close-btn");
+            const csvModalTitle = document.getElementById("csv-modal-title");
+            const csvModalMeta = document.getElementById("csv-modal-meta");
+            const csvModalSourceSelect = document.getElementById("csv-modal-source-select");
+            const csvViewTableBtn = document.getElementById("csv-view-table-btn");
+            const csvViewRawBtn = document.getElementById("csv-view-raw-btn");
+            const csvModalFilter = document.getElementById("csv-modal-filter");
+            const csvModalLoadBtn = document.getElementById("csv-modal-load-btn");
+            const csvModalDownloadBtn = document.getElementById("csv-modal-download-btn");
+            const csvModalStatus = document.getElementById("csv-modal-status");
+            const csvModalBody = document.getElementById("csv-modal-body");
+
+            const fetchedSampleCsvCache = {};
+            let csvModalViewMode = "table";
+            let csvModalLastFocus = null;
+            let csvModalActiveText = "";
+            let csvModalActiveFile = "reference_audit_records.csv";
+            let csvModalIsFull = false;
+
+            function escapeHtml(value) {
+                return String(value == null ? "" : value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function parseCsvRows(text) {
+                const rows = [];
+                let row = [], field = "", quoted = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === '"') {
+                        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+                        else quoted = !quoted;
+                    } else if (!quoted && c === ",") {
+                        row.push(field);
+                        field = "";
+                    } else if (!quoted && (c === "\n" || c === "\r")) {
+                        if (c === "\r" && text[i + 1] === "\n") i++;
+                        row.push(field);
+                        if (row.some(v => v !== "")) rows.push(row);
+                        row = [];
+                        field = "";
+                    } else {
+                        field += c;
+                    }
+                }
+                if (field || row.length) {
+                    row.push(field);
+                    if (row.some(v => v !== "")) rows.push(row);
+                }
+                return rows;
+            }
+
+            function getActiveSampleCsvEntry() {
+                if (sampleCsvCatalog[currentModelKey]) return sampleCsvCatalog[currentModelKey];
+                if (sampleCsvCatalog["resnet34"]) return sampleCsvCatalog["resnet34"];
+                const keys = Object.keys(sampleCsvCatalog);
+                return keys.length ? sampleCsvCatalog[keys[0]] : null;
+            }
+
+            function syncQuickDownloadCsvLink() {
+                if (!quickDownloadCsvLink) return;
+                const entry = getActiveSampleCsvEntry();
+                if (!entry) {
+                    quickDownloadCsvLink.style.display = "none";
+                    return;
+                }
+                quickDownloadCsvLink.style.display = "";
+                quickDownloadCsvLink.href = entry.url;
+                quickDownloadCsvLink.setAttribute("download", entry.filename);
+                quickDownloadCsvLink.title = `Download ${entry.label} predictions (${entry.filename})`;
+            }
+
+            function populateCsvModalSourceOptions(preferredKey) {
+                if (!csvModalSourceSelect) return;
+                csvModalSourceSelect.innerHTML = "";
+                if (uploadedCsvContent && uploadedCsvFileName) {
+                    const opt = document.createElement("option");
+                    opt.value = "__uploaded__";
+                    opt.textContent = `Uploaded: ${uploadedCsvFileName}`;
+                    csvModalSourceSelect.appendChild(opt);
+                }
+                Object.keys(sampleCsvCatalog).forEach((key) => {
+                    const entry = sampleCsvCatalog[key];
+                    const opt = document.createElement("option");
+                    opt.value = key;
+                    opt.textContent = `${entry.label} · ${entry.filename}`;
+                    csvModalSourceSelect.appendChild(opt);
+                });
+                const availableValues = Array.from(csvModalSourceSelect.options).map(o => o.value);
+                if (preferredKey && availableValues.includes(preferredKey)) {
+                    csvModalSourceSelect.value = preferredKey;
+                } else if (availableValues.length) {
+                    csvModalSourceSelect.value = availableValues[0];
+                }
+            }
+
+            async function resolveCsvModalSourceText(sourceKey) {
+                if (sourceKey === "__uploaded__" && uploadedCsvContent) {
+                    return {
+                        text: uploadedCsvContent,
+                        filename: uploadedCsvFileName || "uploaded_predictions.csv",
+                        title: `Uploaded Predictions (${uploadedCsvFileName || "custom"})`,
+                        url: null,
+                        totalRows: null,
+                        isFull: true,
+                    };
+                }
+                const entry = sampleCsvCatalog[sourceKey] || getActiveSampleCsvEntry();
+                if (!entry) {
+                    return {
+                        text: "",
+                        filename: "predictions.csv",
+                        title: "No sample CSV available",
+                        url: null,
+                        totalRows: 0,
+                        isFull: false,
+                    };
+                }
+                if (fetchedSampleCsvCache[entry.preset]) {
+                    return {
+                        text: fetchedSampleCsvCache[entry.preset],
+                        filename: entry.filename,
+                        title: `${entry.model_name} (${entry.filename})`,
+                        url: entry.url,
+                        totalRows: entry.total_rows,
+                        isFull: true,
+                    };
+                }
+                if (window.location.protocol !== "file:") {
+                    try {
+                        const resp = await fetch(entry.url);
+                        if (resp.ok) {
+                            const fullText = await resp.text();
+                            fetchedSampleCsvCache[entry.preset] = fullText;
+                            return {
+                                text: fullText,
+                                filename: entry.filename,
+                                title: `${entry.model_name} (${entry.filename})`,
+                                url: entry.url,
+                                totalRows: entry.total_rows,
+                                isFull: true,
+                            };
+                        }
+                    } catch (err) {
+                        console.warn("Could not fetch full sample CSV, using offline snippet:", err);
+                    }
+                }
+                return {
+                    text: entry.preview_csv || "",
+                    filename: entry.filename,
+                    title: `${entry.model_name} (${entry.filename})`,
+                    url: entry.url,
+                    totalRows: entry.total_rows,
+                    isFull: false,
+                };
+            }
+
+            function renderSampleCsvBody() {
+                if (!csvModalBody) return;
+                const query = (csvModalFilter?.value || "").trim().toLowerCase();
+                if (!csvModalActiveText) {
+                    if (csvModalMeta) csvModalMeta.textContent = "0 rows";
+                    csvModalBody.innerHTML = '<div style="padding:18px;font-size:0.84rem;color:var(--text-secondary);">No CSV rows available to preview.</div>';
+                    return;
+                }
+
+                if (csvModalViewMode === "raw") {
+                    const allLines = csvModalActiveText.split(/\r?\n/);
+                    const headerLine = allLines[0] || "";
+                    const bodyLines = allLines.slice(1).filter(l => l.trim() !== "");
+                    const matched = query ? bodyLines.filter(l => l.toLowerCase().includes(query)) : bodyLines;
+                    const shown = matched.slice(0, 100);
+                    if (csvModalMeta) {
+                        csvModalMeta.textContent = `Showing ${shown.length} of ${matched.length.toLocaleString()} matching rows`;
+                    }
+                    const rawText = [headerLine, ...shown].join("\n");
+                    csvModalBody.innerHTML = `<pre class="csv-preview-raw">${escapeHtml(rawText)}</pre>`;
+                    return;
+                }
+
+                const parsed = parseCsvRows(csvModalActiveText);
+                const headers = (parsed[0] || []).map(h => h.trim().replace(/^\uFEFF/, ""));
+                const dataRows = parsed.slice(1);
+                const matchedRows = query
+                    ? dataRows.filter(r => r.some(cell => String(cell).toLowerCase().includes(query)))
+                    : dataRows;
+                const shownRows = matchedRows.slice(0, 100);
+
+                if (csvModalMeta) {
+                    csvModalMeta.textContent = `Showing ${shownRows.length} of ${matchedRows.length.toLocaleString()} matching rows · ${headers.length} cols`;
+                }
+
+                const trueIdx = headers.findIndex(h => h.toLowerCase() === "true_label" || h.toLowerCase() === "true_gender");
+                const predIdx = headers.findIndex(h => h.toLowerCase() === "predicted_label" || h.toLowerCase() === "predicted_gender");
+                const idIdx = headers.findIndex(h => h.toLowerCase() === "image_id" || h.toLowerCase() === "image");
+
+                const theadHtml = headers.map(h => `<th>${escapeHtml(h)}</th>`).join("");
+                const tbodyHtml = shownRows.map((r) => {
+                    const isMismatch = trueIdx >= 0 && predIdx >= 0 && r[trueIdx] !== undefined && r[predIdx] !== undefined && r[trueIdx] !== r[predIdx];
+                    const cells = headers.map((_, idx) => {
+                        const cls = idx === idIdx ? ' class="csv-col-mono"' : "";
+                        return `<td${cls}>${escapeHtml(r[idx] ?? "")}</td>`;
+                    }).join("");
+                    return `<tr${isMismatch ? ' class="csv-row-mismatch"' : ""}>${cells}</tr>`;
+                }).join("");
+
+                csvModalBody.innerHTML = `
+                    <table class="csv-preview-table">
+                        <thead><tr>${theadHtml}</tr></thead>
+                        <tbody>${tbodyHtml || `<tr><td colspan="${Math.max(headers.length, 1)}">No matching rows found.</td></tr>`}</tbody>
+                    </table>
+                `;
+            }
+
+            async function loadSelectedSampleCsvIntoModal(sourceKey) {
+                if (csvModalStatus) csvModalStatus.textContent = "Loading predictions CSV...";
+                const resolved = await resolveCsvModalSourceText(sourceKey);
+                csvModalActiveText = resolved.text;
+                csvModalActiveFile = resolved.filename;
+                csvModalIsFull = resolved.isFull;
+
+                if (csvModalTitle) csvModalTitle.textContent = resolved.title;
+                if (csvModalDownloadBtn) {
+                    csvModalDownloadBtn.setAttribute("download", resolved.filename);
+                    csvModalDownloadBtn.href = resolved.url || "#";
+                }
+                if (csvModalLoadBtn) {
+                    csvModalLoadBtn.style.display = sourceKey === "__uploaded__" ? "none" : "";
+                }
+                if (csvModalStatus) {
+                    if (sourceKey === "__uploaded__") {
+                        csvModalStatus.textContent = `Previewing currently loaded upload (${resolved.filename}). Rows shaded red indicate true_label != predicted_label.`;
+                    } else if (resolved.isFull) {
+                        const kb = (resolved.text.length / 1024).toFixed(1);
+                        csvModalStatus.textContent = `Full canonical CSV loaded (${Number(resolved.totalRows || 0).toLocaleString()} rows, ${kb} KB). Rows shaded red indicate true_label != predicted_label.`;
+                    } else {
+                        csvModalStatus.textContent = `Offline file:// preview (first 25 of ${Number(resolved.totalRows || 0).toLocaleString()} rows). Open via GitHub Pages or 'bias-aperture ui' for the full CSV.`;
+                    }
+                }
+                renderSampleCsvBody();
+            }
+
+            function triggerCsvDownload(filename, textContent) {
+                const blob = new Blob([textContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+
+            function openSampleCsvModal(preferredKey) {
+                if (!sampleCsvModal) return;
+                csvModalLastFocus = document.activeElement;
+                const defaultKey = preferredKey || (currentModelKey === "custom" && uploadedCsvContent ? "__uploaded__" : (sampleCsvCatalog[currentModelKey] ? currentModelKey : "resnet34"));
+                populateCsvModalSourceOptions(defaultKey);
+                sampleCsvModal.hidden = false;
+                if (csvModalCloseBtn) csvModalCloseBtn.focus();
+                loadSelectedSampleCsvIntoModal(csvModalSourceSelect ? csvModalSourceSelect.value : defaultKey);
+            }
+
+            function closeSampleCsvModal() {
+                if (!sampleCsvModal || sampleCsvModal.hidden) return;
+                sampleCsvModal.hidden = true;
+                if (csvModalLastFocus && typeof csvModalLastFocus.focus === "function") {
+                    csvModalLastFocus.focus();
+                }
+            }
+
+            if (openSampleCsvBtn) {
+                openSampleCsvBtn.addEventListener("click", () => openSampleCsvModal());
+            }
+            if (quickDownloadCsvLink) {
+                quickDownloadCsvLink.addEventListener("click", (evt) => {
+                    if (window.location.protocol === "file:") {
+                        const entry = getActiveSampleCsvEntry();
+                        if (entry && entry.preview_csv) {
+                            evt.preventDefault();
+                            triggerCsvDownload(entry.filename, entry.preview_csv);
+                        }
+                    }
+                });
+            }
+            if (csvModalCloseBtn) {
+                csvModalCloseBtn.addEventListener("click", closeSampleCsvModal);
+            }
+            if (sampleCsvModal) {
+                sampleCsvModal.addEventListener("click", (evt) => {
+                    if (evt.target === sampleCsvModal) closeSampleCsvModal();
+                });
+            }
+            if (csvModalSourceSelect) {
+                csvModalSourceSelect.addEventListener("change", () => {
+                    loadSelectedSampleCsvIntoModal(csvModalSourceSelect.value);
+                });
+            }
+            if (csvViewTableBtn && csvViewRawBtn) {
+                csvViewTableBtn.addEventListener("click", () => {
+                    csvModalViewMode = "table";
+                    csvViewTableBtn.classList.add("active");
+                    csvViewRawBtn.classList.remove("active");
+                    renderSampleCsvBody();
+                });
+                csvViewRawBtn.addEventListener("click", () => {
+                    csvModalViewMode = "raw";
+                    csvViewRawBtn.classList.add("active");
+                    csvViewTableBtn.classList.remove("active");
+                    renderSampleCsvBody();
+                });
+            }
+            if (csvModalFilter) {
+                csvModalFilter.addEventListener("input", renderSampleCsvBody);
+            }
+            if (csvModalLoadBtn) {
+                csvModalLoadBtn.addEventListener("click", async () => {
+                    const key = csvModalSourceSelect ? csvModalSourceSelect.value : "resnet34";
+                    const resolved = await resolveCsvModalSourceText(key);
+                    if (!resolved.text) return;
+                    uploadedCsvFileName = resolved.filename;
+                    uploadedCsvContent = resolved.text;
+                    runAuditBtn.disabled = false;
+                    document.getElementById("dropzone-prompt").textContent =
+                        `Loaded: ${resolved.filename} (${(resolved.text.length / 1024).toFixed(1)} KB)`;
+                    await inspectUploadedCsv(resolved.text, resolved.filename);
+                    closeSampleCsvModal();
+                });
+            }
+            if (csvModalDownloadBtn) {
+                csvModalDownloadBtn.addEventListener("click", (evt) => {
+                    const key = csvModalSourceSelect ? csvModalSourceSelect.value : "resnet34";
+                    if (key === "__uploaded__" || !csvModalDownloadBtn.getAttribute("href") || csvModalDownloadBtn.getAttribute("href") === "#" || window.location.protocol === "file:") {
+                        if (csvModalActiveText) {
+                            evt.preventDefault();
+                            triggerCsvDownload(csvModalActiveFile, csvModalActiveText);
+                        }
+                    }
+                });
+            }
+
             document.addEventListener("keydown", (evt) => {
+                if (evt.key === "Escape" && sampleCsvModal && !sampleCsvModal.hidden) {
+                    evt.preventDefault();
+                    closeSampleCsvModal();
+                    return;
+                }
                 const tag = (evt.target && evt.target.tagName) ? evt.target.tagName.toLowerCase() : "";
                 const isTyping = tag === "input" || tag === "textarea" || tag === "select";
                 if (!isTyping && evt.shiftKey && (evt.key === "T" || evt.key === "t")) {

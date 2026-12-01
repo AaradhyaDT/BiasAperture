@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/research/*.csv"
       - "BiasAperture_Audit_Studio.html"
       - "scripts/build_site.py"
       - ".github/workflows/pages.yml"
@@ -21,13 +22,14 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'AaradhyaDT/BiasAperture'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4052ae36eba36 # v5.6.0
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
         with:
           python-version: "3.12"
 
@@ -40,6 +42,7 @@ jobs:
           path: dist/site
 
   deploy:
+    if: github.repository == 'AaradhyaDT/BiasAperture'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

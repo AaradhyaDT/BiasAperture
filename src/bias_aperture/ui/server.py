@@ -47,6 +47,79 @@ logger = logging.getLogger(__name__)
 _CUSTOM_REPORTS_LOCK = threading.Lock()
 _DIRECT_JOB_MANAGER = DirectAuditJobManager()
 _VISUAL_XAI_ROOT = Path("report/visual_explainability")
+_BUNDLED_FAIRFACE_CSV = "docs/research/reference_audit_records.csv"
+_LEGACY_FAIRFACE_CSV = "data/processed/fairface_predictions_val.csv"
+
+CANONICAL_SAMPLE_CSVS: dict[str, dict[str, str]] = {
+    "resnet34": {
+        "filename": "reference_audit_records.csv",
+        "label": "ResNet-34 (Reference)",
+        "model_name": "FairFace ResNet-34 (Reference)",
+    },
+    "resnet50": {
+        "filename": "records_resnet50.csv",
+        "label": "ResNet-50",
+        "model_name": "ResNet-50 (crangana/trained-gender)",
+    },
+    "vitb16_gc1": {
+        "filename": "records_vitb16_gc1.csv",
+        "label": "ViT-B/16 gc-1",
+        "model_name": "ViT-B/16 gc-1 (rizvandwiki/gender-classification)",
+    },
+    "vitb16_gc2": {
+        "filename": "records_vitb16_gc2.csv",
+        "label": "ViT-B/16 gc-2",
+        "model_name": "ViT-B/16 gc-2 (rizvandwiki/gender-classification-2)",
+    },
+    "siglip": {
+        "filename": "records_siglip.csv",
+        "label": "SigLIP",
+        "model_name": "SigLIP (prithivMLmods/Realistic-Gender-Classification)",
+    },
+}
+
+_SAMPLE_CSV_BY_FILENAME: dict[str, str] = {
+    meta["filename"]: key for key, meta in CANONICAL_SAMPLE_CSVS.items()
+}
+
+
+def _resolve_research_dir() -> Path:
+    """Locate docs/research directory from cwd or package repository root."""
+    cwd_candidate = (Path.cwd() / "docs" / "research").resolve()
+    if cwd_candidate.is_dir():
+        return cwd_candidate
+    return (Path(__file__).resolve().parents[3] / "docs" / "research").resolve()
+
+
+def load_sample_csv_catalog(preview_rows: int = 25) -> dict[str, dict[str, Any]]:
+    """Load allowlisted canonical sample CSV metadata and bounded offline previews."""
+    research_dir = _resolve_research_dir()
+    catalog: dict[str, dict[str, Any]] = {}
+    for preset_key, meta in CANONICAL_SAMPLE_CSVS.items():
+        filename = meta["filename"]
+        csv_path = research_dir / filename
+        if not csv_path.is_file():
+            continue
+        raw_text = csv_path.read_text(encoding="utf-8")
+        lines = raw_text.splitlines()
+        if not lines:
+            continue
+        header_row = next(csv.reader([lines[0]]), [])
+        columns = [col.strip().lstrip("\ufeff") for col in header_row if col.strip()]
+        non_empty_rows = [line for line in lines[1:] if line.strip()]
+        preview_lines = [lines[0], *non_empty_rows[: max(1, preview_rows)]]
+        catalog[preset_key] = {
+            "preset": preset_key,
+            "filename": filename,
+            "label": meta["label"],
+            "model_name": meta["model_name"],
+            "url": f"./samples/{filename}",
+            "total_rows": len(non_empty_rows),
+            "size_bytes": csv_path.stat().st_size,
+            "columns": columns,
+            "preview_csv": "\n".join(preview_lines) + "\n",
+        }
+    return catalog
 
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -106,6 +179,7 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
         mode="standalone",
         canonical_presets=canonical_data.get("presets", {}),
         pareto_points=canonical_data.get("pareto_points", []),
+        sample_csv_catalog=load_sample_csv_catalog(),
         default_preset=default_id,
         initial_model=initial_model,
         has_blink=bool(find_blink_browser()),
@@ -190,6 +264,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 mode="connected_server",
                 canonical_presets=canonical_data.get("presets", {}),
                 pareto_points=canonical_data.get("pareto_points", []),
+                sample_csv_catalog=load_sample_csv_catalog(),
                 default_preset=default_id,
                 initial_model=initial_model,
                 has_blink=bool(find_blink_browser()),
@@ -244,6 +319,11 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/visual-xai/"):
             rel_path = path.removeprefix("/api/visual-xai/").lstrip("/")
             self._serve_visual_xai_file(rel_path)
+            return
+
+        if path.startswith("/samples/"):
+            filename = path.removeprefix("/samples/")
+            self._serve_sample_csv(filename)
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
@@ -427,14 +507,21 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 target_path = temp_file
 
             elif predictions_file:
-                if predictions_file != "data/processed/fairface_predictions_val.csv":
+                if predictions_file not in (
+                    _BUNDLED_FAIRFACE_CSV,
+                    _LEGACY_FAIRFACE_CSV,
+                ):
                     self._send_error_json(
                         "Arbitrary predictions_file paths are not permitted."
                     )
                     return
-                target_path = (
-                    Path(__file__).resolve().parents[3] / predictions_file
-                ).resolve()
+                repo_root = Path(__file__).resolve().parents[3]
+                if (
+                    predictions_file == _LEGACY_FAIRFACE_CSV
+                    and not (repo_root / _LEGACY_FAIRFACE_CSV).is_file()
+                ):
+                    predictions_file = _BUNDLED_FAIRFACE_CSV
+                target_path = (repo_root / predictions_file).resolve()
 
                 if not target_path.is_file():
                     self._send_error_json(f"File not found: {predictions_file}")
@@ -469,15 +556,16 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             pipeline = AuditPipeline()
 
-            is_bundled_fairface = (
-                not csv_content
-                and predictions_file == "data/processed/fairface_predictions_val.csv"
+            uses_legacy_fairface_columns = (
+                not csv_content and predictions_file == _LEGACY_FAIRFACE_CSV
             )
             true_label_col = payload.get("true_label_col") or (
-                "true_gender" if is_bundled_fairface else "true_label"
+                "true_gender" if uses_legacy_fairface_columns else "true_label"
             )
             predicted_label_col = payload.get("predicted_label_col") or (
-                "predicted_gender" if is_bundled_fairface else "predicted_label"
+                "predicted_gender"
+                if uses_legacy_fairface_columns
+                else "predicted_label"
             )
             race_col = payload.get("race_col") or "race"
             gender_col = payload.get("gender_col") or "gender"
@@ -793,6 +881,26 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         )
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _serve_sample_csv(self, filename: str) -> None:
+        """Serve an allowlisted canonical sample CSV from docs/research/."""
+        if not filename or "/" in filename or "\\" in filename or ".." in filename:
+            self._send_error_json("Sample CSV not found.", status=404)
+            return
+        if filename not in _SAMPLE_CSV_BY_FILENAME:
+            self._send_error_json("Sample CSV not found.", status=404)
+            return
+        csv_path = (_resolve_research_dir() / filename).resolve()
+        if not csv_path.is_file():
+            self._send_error_json("Sample CSV file missing on disk.", status=404)
+            return
+        body = csv_path.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'inline; filename="{filename}"')
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

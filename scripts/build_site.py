@@ -8,8 +8,17 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_SRC = REPO_ROOT / "site"
+RESEARCH_DIR = REPO_ROOT / "docs" / "research"
 STUDIO_HTML = REPO_ROOT / "BiasAperture_Audit_Studio.html"
 DEFAULT_OUT = REPO_ROOT / "dist" / "site"
+
+CANONICAL_SAMPLE_CSV_FILES = (
+    "reference_audit_records.csv",
+    "records_resnet50.csv",
+    "records_vitb16_gc1.csv",
+    "records_vitb16_gc2.csv",
+    "records_siglip.csv",
+)
 
 FORBIDDEN_CDN_TOKENS = (
     "https://fonts.googleapis.com",
@@ -47,6 +56,14 @@ def build_site(output_dir: Path | None = None) -> Path:
     if not STUDIO_HTML.is_file():
         raise FileNotFoundError(f"Standalone studio HTML missing: {STUDIO_HTML}")
     shutil.copy2(STUDIO_HTML, target / "studio.html")
+
+    samples_dir = target / "samples"
+    samples_dir.mkdir(parents=True, exist_ok=True)
+    for csv_name in CANONICAL_SAMPLE_CSV_FILES:
+        src_csv = RESEARCH_DIR / csv_name
+        if not src_csv.is_file():
+            raise FileNotFoundError(f"Canonical sample CSV missing: {src_csv}")
+        shutil.copy2(src_csv, samples_dir / csv_name)
 
     # Disable Jekyll processing so .ps1/.sh/dot-assets serve verbatim on GitHub Pages.
     (target / ".nojekyll").write_text("", encoding="utf-8")
