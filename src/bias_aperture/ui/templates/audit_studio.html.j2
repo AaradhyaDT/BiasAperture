@@ -2885,7 +2885,7 @@
 
     <div class="tour-tooltip" id="demo-tour-tooltip" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" tabindex="-1" hidden>
         <div class="tour-tooltip-head">
-            <span class="tour-step-badge" id="tour-step-counter">Step 1 / 8</span>
+            <span class="tour-step-badge" id="tour-step-counter">Step 1 / 9</span>
             <button type="button" class="btn btn-subtle" id="tour-close-btn" aria-label="Close demo tour">Esc</button>
         </div>
         <h3 id="tour-step-title"></h3>
@@ -5103,6 +5103,16 @@
                     },
                 },
                 {
+                    id: "sample-csv",
+                    sel: "#panel-predictions-csv",
+                    title: "In-Page Sample CSV Preview & One-Click Load",
+                    body: "Preview any of the 5 canonical 10,954-row FairFace prediction CSVs directly on site (Table or Raw CSV with row filtering and mismatch highlights), load one into the dropzone in a single click, or download it locally.",
+                    durationMs: 5500,
+                    action: () => {
+                        switchInputMode("csv");
+                    },
+                },
+                {
                     id: "direct-pipeline",
                     sel: "#panel-direct-model",
                     title: "One-Click Direct Model & Air-Gapped Export",
@@ -5277,6 +5287,9 @@
 
             function startDemoTour({ autoplay = false, startIndex = 0 } = {}) {
                 if (!demoTourOverlay || !demoTourTooltip) return;
+                if (typeof closeSampleCsvModal === "function") {
+                    closeSampleCsvModal();
+                }
                 tourLastFocus = document.activeElement;
                 tourActive = true;
                 tourAutoplay = Boolean(autoplay);

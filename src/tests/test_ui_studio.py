@@ -1269,6 +1269,7 @@ def test_guided_demo_tour_contract_and_print_isolation() -> None:
         'id="tour-autoplay-btn"',
         'id="tour-restart-btn"',
         "DEMO_TOUR_STEPS",
+        'id: "sample-csv"',
         "window.BiasApertureDemoTour",
         'urlParams.get("demo")',
         "#demo-autoplay",
