@@ -144,9 +144,18 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
         "--explainability",
         type=str,
         default="shap",
-        choices=["shap", "gradcam", "gmar", "contrastive", "eigencam", "auto"],
+        choices=[
+            "shap",
+            "gradcam",
+            "occlusion",
+            "gmar",
+            "contrastive",
+            "eigencam",
+            "auto",
+        ],
         help=(
-            "Explainability mode: shap (default), gradcam (CNNs), gmar (ViTs), "
+            "Explainability mode: shap (default), gradcam (CNNs), "
+            "occlusion (ViTs/model-agnostic), gmar (legacy ViT rollout), "
             "contrastive (SigLIP/CLIP), eigencam (Edge CNNs), or auto."
         ),
     )
@@ -251,7 +260,16 @@ def _add_direct_audit_arguments(parser: argparse.ArgumentParser) -> None:
         "--explainability",
         type=str,
         default="auto",
-        choices=["none", "shap", "auto", "gradcam", "gmar", "contrastive", "eigencam"],
+        choices=[
+            "none",
+            "shap",
+            "auto",
+            "gradcam",
+            "occlusion",
+            "gmar",
+            "contrastive",
+            "eigencam",
+        ],
         help="Visual XAI mode alongside Surrogate SHAP (default: auto).",
     )
     parser.add_argument(

@@ -128,7 +128,7 @@ def _build_cli_reproduction_command(
     if model_name:
         parts.append(f'--model-name "{model_name}"')
 
-    visual_modes = ("gradcam", "gmar", "contrastive", "eigencam", "auto")
+    visual_modes = ("gradcam", "occlusion", "gmar", "contrastive", "eigencam", "auto")
     if not explain and explainability not in visual_modes:
         parts.append("--no-explain")
     elif explainability in visual_modes:
@@ -377,7 +377,7 @@ def serialize_report_context_for_ui(
             e
             for e in (context.explanations or context.attributions or [])
             if getattr(e, "metric_name", "")
-            in ("gradcam", "gmar", "contrastive", "eigencam")
+            in ("gradcam", "occlusion", "gmar", "contrastive", "eigencam")
         ),
         None,
     )

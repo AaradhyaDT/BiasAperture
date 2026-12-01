@@ -2097,9 +2097,9 @@
                         <div class="form-group">
                             <label class="form-label" for="direct-visual-xai">Visual XAI (Surrogate SHAP Always On)</label>
                             <select class="form-select" id="direct-visual-xai">
-                                <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→GMAR, VLM→Contrastive)</option>
+                                <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→Patch Occlusion, VLM→Contrastive)</option>
                                 <option value="gradcam">Grad-CAM (CNNs)</option>
-                                <option value="gmar">GMAR (Vision Transformers)</option>
+                                <option value="occlusion">Patch Occlusion (Vision Transformers / Model-Agnostic)</option>
                                 <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
                                 <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
                                 <option value="none">SHAP Only (Skip Visual Heatmaps)</option>
@@ -2599,7 +2599,7 @@
 
                             <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
-                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps (Grad-CAM)</button>
+                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps</button>
 
                         </div>
 
@@ -4823,7 +4823,7 @@
                     id: "visual-xai",
                     sel: "#tab-ita",
                     title: "Skin-Tone Evidence & Multi-Model Visual XAI",
-                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT GMAR, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
+                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT Patch Occlusion, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
                     durationMs: 5500,
                     action: () => {
                         const gcBtn = document.getElementById("tab-btn-gradcam");

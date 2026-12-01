@@ -169,11 +169,12 @@ class AuditPipeline:
             explanations = list(self._run_explainability(metrics, records))
 
             # Optional architecture-aware visual explainability
-            if explainability in ("gradcam", "gmar", "contrastive", "eigencam", "auto"):
-                from bias_aperture.explainability.dispatcher import (
-                    resolve_visual_explainer,
-                )
+            from bias_aperture.explainability.dispatcher import (
+                VISUAL_EXPLAINABILITY_METHODS,
+                resolve_visual_explainer,
+            )
 
+            if explainability in VISUAL_EXPLAINABILITY_METHODS:
                 safe_model_name = (
                     re.sub(r"[^\w\-.]", "_", model_name).strip("_") or "model"
                 )

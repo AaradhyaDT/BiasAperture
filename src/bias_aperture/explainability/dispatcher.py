@@ -21,9 +21,11 @@ from bias_aperture.explainability.contrastive import (
 from bias_aperture.explainability.eigencam import EigenCamExplainer
 from bias_aperture.explainability.gmar import GMARExplainer, is_vit_model
 from bias_aperture.explainability.gradcam import GradCamExplainer, is_cnn_model
+from bias_aperture.explainability.occlusion import OcclusionExplainer
 
 VISUAL_EXPLAINABILITY_METHODS: tuple[str, ...] = (
     "gradcam",
+    "occlusion",
     "gmar",
     "contrastive",
     "eigencam",
@@ -75,11 +77,19 @@ def resolve_visual_explainer(
         )
         method = {
             "cnn": "gradcam",
-            "vit": "gmar",
+            "vit": "occlusion",
             "multimodal": "contrastive",
             "edge": "eigencam",
         }.get(family, "gradcam")
 
+    if method == "occlusion":
+        return OcclusionExplainer(
+            model=model,
+            sample_size=sample_size,
+            output_dir=output_dir,
+            image_dir=image_dir,
+            model_name=model_name,
+        )
     if method == "gmar":
         return GMARExplainer(
             model=model,
