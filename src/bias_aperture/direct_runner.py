@@ -328,6 +328,16 @@ def run_direct_audit(
             context = replace(
                 context,
                 visual_explainability_paths=audit_res.visual_explainability_paths,
+                visual_explainability_metadata=audit_res.visual_explainability_metadata,
+            )
+        elif (
+            context is not None
+            and audit_res.visual_explainability_metadata
+            and not context.visual_explainability_metadata
+        ):
+            context = replace(
+                context,
+                visual_explainability_metadata=audit_res.visual_explainability_metadata,
             )
 
         if context is None:
@@ -345,6 +355,7 @@ def run_direct_audit(
                     f"{audit_res.divergence_count} backend discrepancies."
                 ),
                 visual_explainability_paths=audit_res.visual_explainability_paths,
+                visual_explainability_metadata=audit_res.visual_explainability_metadata,
             )
 
         from bias_aperture.ui.serializer import serialize_report_context_for_ui
