@@ -216,6 +216,16 @@
 
             vertical-align: middle;
 
+            transition: transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1);
+
+        }
+
+        .header-brand:hover .brand-emblem-svg {
+            transform: rotate(30deg);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .brand-emblem-svg { transition: none; }
         }
 
 
@@ -1458,6 +1468,42 @@
 
         }
 
+        .cohort-rate {
+            display: grid;
+            grid-template-columns: minmax(88px, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            min-width: 132px;
+        }
+
+        .cohort-rate-track {
+            position: relative;
+            height: 8px;
+            overflow: visible;
+            border-radius: 999px;
+            background: var(--surface-subtle);
+        }
+
+        .cohort-rate-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: var(--brand-teal);
+        }
+
+        .cohort-rate-benchmark {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: var(--text-primary);
+            outline: 1px solid var(--surface);
+        }
+
+        .cohort-rate-value {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
 
 
         .bar-outer {
@@ -2471,7 +2517,7 @@
 
                             <th>Samples</th>
 
-                            <th>Positive Rate</th>
+                            <th title="Rate bars compare each group with the supported benchmark average. The dark tick marks the average.">Positive Rate · vs average</th>
 
                             <th>False Alarms</th>
 
@@ -3238,6 +3284,18 @@
 
                 const cohorts = currentModelData.cohort_cards || [];
 
+                const supportedCohorts = cohorts.filter(cohort =>
+                    !cohort.insufficient_sample && Number.isFinite(cohort.positive_rate)
+                );
+                const benchmarkDenominator = supportedCohorts.reduce(
+                    (sum, cohort) => sum + cohort.sample_size, 0
+                );
+                const benchmarkRate = benchmarkDenominator > 0
+                    ? supportedCohorts.reduce(
+                        (sum, cohort) => sum + cohort.total_pred_pos, 0
+                    ) / benchmarkDenominator
+                    : null;
+
 
 
                 cohorts.forEach((cohort, idx) => {
@@ -3250,7 +3308,15 @@
 
 
 
-                    const posRateStr = cohort.positive_rate != null ? `${(cohort.positive_rate * 100).toFixed(1)}%` : '<span class="badge badge-guard">GUARD</span>';
+                    const posRateStr = cohort.positive_rate != null
+                        ? `<div class="cohort-rate" role="img" aria-label="${cohort.label} selection rate ${(cohort.positive_rate * 100).toFixed(1)} percent${benchmarkRate == null ? "" : `; benchmark average ${(benchmarkRate * 100).toFixed(1)} percent`}">
+                            <span class="cohort-rate-track" aria-hidden="true">
+                                <span class="cohort-rate-fill" style="display:block;width:${Math.max(0, Math.min(100, cohort.positive_rate * 100))}%"></span>
+                                ${benchmarkRate == null ? "" : `<span class="cohort-rate-benchmark" style="left:${Math.max(0, Math.min(100, benchmarkRate * 100))}%"></span>`}
+                            </span>
+                            <span class="cohort-rate-value">${(cohort.positive_rate * 100).toFixed(1)}%</span>
+                        </div>`
+                        : '<span class="badge badge-guard">GUARD</span>';
 
                     const fprStr = cohort.fpr != null ? `${(cohort.fpr * 100).toFixed(1)}%` : (cohort.insufficient_sample ? '-' : '<span class="badge badge-guard">GUARD (n&lt;30)</span>');
 
