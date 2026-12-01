@@ -971,6 +971,9 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     assert "EU AI Act Article 10 disparity tolerance" not in html
     assert "US EEOC 4/5ths safe harbor rule" not in html
     assert "project diagnostic tolerance" in html
+    assert "cohort-rate-benchmark" in html
+    assert "Positive Rate · vs average" in html
+    assert "prefers-reduced-motion: reduce" in html
     assert "Visual Heatmaps</button>" in html
     assert "Grad-CAM activation overlays" not in html
     assert (
