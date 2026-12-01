@@ -212,6 +212,30 @@ def test_serializer_visual_explainability_contract() -> None:
     assert vex_un["paths"] == []
     assert "Grad-CAM visualization requires" in vex_un["unavailable_reason"]
 
+    # 2b. Non-GradCAM visual XAI unavailable notice & CLI command (e.g. gmar)
+    gmar_unavailable = ExplanationResult(
+        subgroup="ALL",
+        metric_name="gmar",
+        details="gmar visual explainability is not available.",
+    )
+    serialized_gmar = serialize_report_context_for_ui(
+        ReportContext(
+            metrics=[],
+            model_name="ViT-B/16",
+            dataset_name="FairFace",
+            protected_axis="race",
+            total_subjects=100,
+            cohort_counts={},
+            explanations=[gmar_unavailable],
+        ),
+        cli_args={"explainability": "gmar"},
+    )
+    assert (
+        serialized_gmar["visual_explainability"]["unavailable_reason"]
+        == "gmar visual explainability is not available."
+    )
+    assert "--explainability gmar" in serialized_gmar["cli_command"]
+
     # 3. Default when not enabled
     context_empty = ReportContext(
         metrics=[],
@@ -947,6 +971,11 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     assert "EU AI Act Article 10 disparity tolerance" not in html
     assert "US EEOC 4/5ths safe harbor rule" not in html
     assert "project diagnostic tolerance" in html
+    assert "Visual Heatmaps</button>" in html
+    assert "Grad-CAM activation overlays" not in html
+    assert (
+        'payload.predictions_file = "docs/research/reference_audit_records.csv"' in html
+    )
 
     report_out = Path("report/audit_report_custom_race.html")
     existed_before = report_out.exists()
@@ -960,7 +989,7 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
             f"{url}/api/audit",
             data=json.dumps(
                 {
-                    "predictions_file": "data/processed/fairface_predictions_val.csv",
+                    "predictions_file": "docs/research/reference_audit_records.csv",
                     "protected_attr": "race",
                     "backend": "fairlearn",
                     "bca_resamples": 1000,
@@ -973,6 +1002,7 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
         with urllib.request.urlopen(req, timeout=120) as resp:
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
+        assert data["audit_summary"]["records_ingested"] == 10_954
         assert len(data["cohort_cards"]) == 7
         assert len(data["cohort_cards"][0]["metrics"]) > 0
     finally:

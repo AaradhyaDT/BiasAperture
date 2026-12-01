@@ -128,10 +128,11 @@ def _build_cli_reproduction_command(
     if model_name:
         parts.append(f'--model-name "{model_name}"')
 
-    if not explain and explainability != "gradcam":
+    visual_modes = ("gradcam", "gmar", "contrastive", "eigencam", "auto")
+    if not explain and explainability not in visual_modes:
         parts.append("--no-explain")
-    elif explainability == "gradcam":
-        parts.append("--explainability gradcam")
+    elif explainability in visual_modes:
+        parts.append(f"--explainability {explainability}")
         if gradcam_image_dir:
             parts.append(f"--gradcam-image-dir {gradcam_image_dir}")
         if gradcam_model_name:
@@ -375,7 +376,8 @@ def serialize_report_context_for_ui(
         (
             e
             for e in (context.explanations or context.attributions or [])
-            if getattr(e, "metric_name", "") == "gradcam"
+            if getattr(e, "metric_name", "")
+            in ("gradcam", "gmar", "contrastive", "eigencam")
         ),
         None,
     )

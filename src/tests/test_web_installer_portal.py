@@ -115,6 +115,10 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
     if bash_bin and "system32\\bash.exe" in bash_bin.lower() and git_bash.is_file():
         bash_bin = str(git_bash)
+    # Windows Store app-execution aliases (WindowsApps) cannot be spawned from
+    # non-GUI subprocesses and raise WinError 1920; treat them as unavailable.
+    if bash_bin and "windowsapps" in bash_bin.lower():
+        bash_bin = None
 
     if bash_bin:
         proc = subprocess.run(

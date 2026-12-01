@@ -96,6 +96,62 @@ def test_gmar_explainer_on_mock_vit(tmp_path: Path) -> None:
     assert all(p.is_file() for p in explainer.saved_file_paths)
 
 
+def test_gmar_rollout_order_and_outlier_clipping(tmp_path: Path) -> None:
+    """Verify GMAR backward rollout and outlier clipping (#143)."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    # - Layer 2: CLS->token2 (backward: A2@A1 routes CLS->2->1),
+    #            outlier sink on token16 (register-like).
+    # Forward order (rollout@A) would miss token1; backward order
+    # (A@rollout) correctly routes CLS attention through token2->1.
+    class TwoLayerRolloutViT(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.scale = nn.Parameter(torch.tensor(1.0))
+
+        def forward(
+            self, x: torch.Tensor, output_attentions: bool = False
+        ) -> SimpleNamespace:
+            del x
+            n_tok = 17
+            a1 = torch.full((1, 1, n_tok, n_tok), 0.01)
+            a1[0, 0, 2, 1] = 0.85  # token 2 -> patch 1
+            a1[0, 0, 0, 5] = 0.85  # CLS -> patch 5
+            a1 = a1 / a1.sum(dim=-1, keepdim=True)
+
+            a2 = torch.full((1, 1, n_tok, n_tok), 0.01)
+            a2[0, 0, 0, 2] = 0.80  # CLS -> token 2 (routes to patch 1 under A2 @ A1)
+            a2[0, 0, 0, 16] = 0.90  # outlier register-like sink on corner patch 16
+            a2 = a2 / a2.sum(dim=-1, keepdim=True)
+
+            a1_g = a1 * self.scale
+            a2_g = a2 * self.scale
+            logits = torch.stack([a1_g.sum(), a2_g.sum()], dim=0).unsqueeze(0)
+            if output_attentions:
+                return SimpleNamespace(logits=logits, attentions=(a1_g, a2_g))
+            return SimpleNamespace(logits=logits)
+
+    explainer = GMARExplainer(
+        model=TwoLayerRolloutViT(),
+        sample_size=1,
+        output_dir=tmp_path / "gmar_out",
+        alpha=0.5,
+    )
+    cam = explainer._compute_saliency_map(torch.zeros((1, 3, 224, 224)), target_class=1)
+
+    assert cam.shape == (224, 224)
+    assert float(cam.min()) >= 0.0
+    assert float(cam.max()) <= 1.0 + 1e-6
+    # Under backward rollout (A2@A1), patch 1 (top-left quadrant) must be
+    # strongly active (> 0.35), not crushed by the patch 16 outlier.
+    top_left_patch = float(cam[:56, :56].mean())
+    assert top_left_patch > 0.35, (
+        f"Expected top-left patch mean > 0.35 with backward rollout "
+        f"+ p95 clip, got {top_left_patch:.4f}"
+    )
+
+
 def test_contrastive_explainer_on_mock_siglip(tmp_path: Path) -> None:
     """Verify ContrastiveExplainer generates heatmaps on SigLIP-like VLMs."""
     torch = pytest.importorskip("torch")

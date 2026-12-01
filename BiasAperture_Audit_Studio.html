@@ -2327,7 +2327,7 @@
 
                         <span class="sidebar-heading">CLI Equivalent Command</span>
 
-                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i data/processed/fairface_predictions_val.csv -a race --backend dual --bca-resamples 1000</div>
+                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i docs/research/reference_audit_records.csv -a race --backend dual --bca-resamples 1000</div>
 
                     </div>
 
@@ -2595,7 +2595,7 @@
 
                             <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
 
-                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps (Grad-CAM)</button>
+                            <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps</button>
 
                         </div>
 
@@ -3851,7 +3851,7 @@
                     const notice = document.createElement("div");
                     notice.className = "scope-notice";
                     const title = document.createElement("strong");
-                    title.textContent = "Grad-CAM Visual Heatmaps Unavailable: ";
+                    title.textContent = "Visual heatmaps unavailable: ";
                     notice.appendChild(title);
                     const msg = document.createElement("span");
                     msg.textContent = unavailableReason;
@@ -3862,7 +3862,7 @@
 
                 const intro = document.createElement("p");
                 intro.style.cssText = "color: var(--text-secondary); margin-bottom: 8px;";
-                intro.textContent = "Grad-CAM activation overlays for sampled images, showing image regions influencing model predictions.";
+                intro.textContent = "Visual explanation overlays for sampled images highlight regions associated with model predictions.";
                 gradcamGallery.appendChild(intro);
 
                 const grid = document.createElement("div");
@@ -3881,7 +3881,7 @@
                     fig.className = "gradcam-card";
                     const img = document.createElement("img");
                     img.src = trimmed;
-                    img.alt = (item && item.label) || meta.race || `Grad-CAM heatmap ${index + 1}`;
+                    img.alt = (item && item.label) || meta.race || `Visual explanation heatmap ${index + 1}`;
                     fig.appendChild(img);
 
                     const cap = document.createElement("figcaption");
@@ -4308,7 +4308,7 @@
 
                     // than a generic "Custom Audited Model" placeholder.
 
-                    payload.predictions_file = "data/processed/fairface_predictions_val.csv";
+                    payload.predictions_file = "docs/research/reference_audit_records.csv";
 
                     document.getElementById("dropzone-prompt").textContent = "No file selected · auditing the bundled ResNet-34 reference export";
 

@@ -6,7 +6,7 @@ import logging
 import tempfile
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -319,6 +319,16 @@ def run_direct_audit(
         context = None
         if report_html_path is not None and report_html_path.suffix.lower() == ".html":
             context = extract_metrics_and_context_from_html(report_html_path)
+
+        if (
+            context is not None
+            and audit_res.visual_explainability_paths
+            and not context.visual_explainability_paths
+        ):
+            context = replace(
+                context,
+                visual_explainability_paths=audit_res.visual_explainability_paths,
+            )
 
         if context is None:
             from bias_aperture.report.generator import ReportContext

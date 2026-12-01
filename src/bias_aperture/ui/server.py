@@ -24,6 +24,7 @@ import threading
 import time
 import uuid
 import webbrowser
+from dataclasses import replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -46,6 +47,8 @@ logger = logging.getLogger(__name__)
 _CUSTOM_REPORTS_LOCK = threading.Lock()
 _DIRECT_JOB_MANAGER = DirectAuditJobManager()
 _VISUAL_XAI_ROOT = Path("report/visual_explainability")
+_BUNDLED_FAIRFACE_CSV = "docs/research/reference_audit_records.csv"
+_LEGACY_FAIRFACE_CSV = "data/processed/fairface_predictions_val.csv"
 
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -426,14 +429,21 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 target_path = temp_file
 
             elif predictions_file:
-                if predictions_file != "data/processed/fairface_predictions_val.csv":
+                if predictions_file not in (
+                    _BUNDLED_FAIRFACE_CSV,
+                    _LEGACY_FAIRFACE_CSV,
+                ):
                     self._send_error_json(
                         "Arbitrary predictions_file paths are not permitted."
                     )
                     return
-                target_path = (
-                    Path(__file__).resolve().parents[3] / predictions_file
-                ).resolve()
+                repo_root = Path(__file__).resolve().parents[3]
+                if (
+                    predictions_file == _LEGACY_FAIRFACE_CSV
+                    and not (repo_root / _LEGACY_FAIRFACE_CSV).is_file()
+                ):
+                    predictions_file = _BUNDLED_FAIRFACE_CSV
+                target_path = (repo_root / predictions_file).resolve()
 
                 if not target_path.is_file():
                     self._send_error_json(f"File not found: {predictions_file}")
@@ -468,15 +478,16 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
             pipeline = AuditPipeline()
 
-            is_bundled_fairface = (
-                not csv_content
-                and predictions_file == "data/processed/fairface_predictions_val.csv"
+            uses_legacy_fairface_columns = (
+                not csv_content and predictions_file == _LEGACY_FAIRFACE_CSV
             )
             true_label_col = payload.get("true_label_col") or (
-                "true_gender" if is_bundled_fairface else "true_label"
+                "true_gender" if uses_legacy_fairface_columns else "true_label"
             )
             predicted_label_col = payload.get("predicted_label_col") or (
-                "predicted_gender" if is_bundled_fairface else "predicted_label"
+                "predicted_gender"
+                if uses_legacy_fairface_columns
+                else "predicted_label"
             )
             race_col = payload.get("race_col") or "race"
             gender_col = payload.get("gender_col") or "gender"
@@ -528,6 +539,17 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+            result_vex_paths = getattr(result, "visual_explainability_paths", ())
+            if (
+                context is not None
+                and result_vex_paths
+                and not context.visual_explainability_paths
+            ):
+                context = replace(
+                    context,
+                    visual_explainability_paths=result_vex_paths,
+                )
+
             if context is None:
                 from bias_aperture.report.generator import ReportContext
 
@@ -544,6 +566,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                         f"Executed via local Audit Studio with "
                         f"{result.divergence_count} backend discrepancies."
                     ),
+                    visual_explainability_paths=result_vex_paths,
                 )
 
             serialized = serialize_report_context_for_ui(
