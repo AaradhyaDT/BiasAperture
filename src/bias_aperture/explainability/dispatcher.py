@@ -47,7 +47,17 @@ def detect_architecture_family(model: Any = None, model_name: str | None = None)
             return "cnn"
 
     hint = (model_name or "").lower()
-    if any(tok in hint for tok in ("siglip", "clip", "blip", "llava")):
+    if any(
+        tok in hint
+        for tok in (
+            "siglip",
+            "clip",
+            "blip",
+            "llava",
+            "realistic-gender-classification",
+            "prithivmlmods",
+        )
+    ):
         return "multimodal"
     if any(
         tok in hint for tok in ("vit", "deit", "swin", "beit", "gender-classification")
