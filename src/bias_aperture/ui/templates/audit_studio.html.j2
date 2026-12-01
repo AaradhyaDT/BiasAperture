@@ -4187,7 +4187,7 @@
                 };
 
                 const guideBox = document.createElement("div");
-                guideBox.style.cssText = "background: var(--bg-subtle, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary);";
+                guideBox.style.cssText = "background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary);";
                 const guideTitle = document.createElement("div");
                 guideTitle.style.cssText = "font-weight: 700; color: var(--text-primary); margin-bottom: 4px;";
                 guideTitle.textContent = `How to read these heatmaps · ${methodInfo.label}`;
@@ -4253,8 +4253,8 @@
                             const statusPill = document.createElement("span");
                             statusPill.textContent = isMatch ? "Correct" : "Misclassified";
                             statusPill.style.cssText = isMatch
-                                ? "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #dcfce7; color: #166534;"
-                                : "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #fee2e2; color: #991b1b;";
+                                ? "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: var(--pass-bg); color: var(--pass-fg);"
+                                : "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: var(--fail-bg); color: var(--fail-fg);";
                             predLine.appendChild(statusPill);
                         }
                         cap.appendChild(predLine);
