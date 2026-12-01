@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'AaradhyaDT/BiasAperture'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,6 +41,7 @@ jobs:
           path: dist/site
 
   deploy:
+    if: github.repository == 'AaradhyaDT/BiasAperture'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
