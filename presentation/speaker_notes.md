@@ -3,7 +3,9 @@
 **Project Title:** BiasAperture: A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems  
 **Authors / Presenters:** Aaradhya Dev Tamrakar & Tisha Manandhar  
 **Supervisor:** Shreejan Kisee (Teaching Assistant, Fusemachines AI Fellowship)  
-**Program:** Fusemachines AI Fellowship (AIF) 2026 / Department of Electronics & Computer Engineering, Thapathali Campus, IOE  
+**Program:** Fusemachines AI Fellowship (AIF) 2026\
+**Aaradhya:** Electronics, Communication and Information Engineering, Kathmandu Engineering College\
+**Tisha:** Computer Engineering, Sagarmatha Engineering College\
 **Target Duration:** 15 minutes (Presentation) + 10–15 minutes (Panel Q&A and Scrutiny)
 
 ---
