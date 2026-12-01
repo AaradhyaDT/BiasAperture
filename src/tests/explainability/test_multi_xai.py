@@ -17,6 +17,7 @@ from bias_aperture.explainability import (
     EigenCamExplainer,
     GMARExplainer,
     GradCamExplainer,
+    OcclusionExplainer,
     detect_architecture_family,
     resolve_visual_explainer,
 )
@@ -241,6 +242,10 @@ def test_auto_dispatcher_and_csv_only_fallback(tmp_path: Path) -> None:
     )
     assert isinstance(
         resolve_visual_explainer("auto", display_model_name="ViT-B/16 gc-1"),
+        OcclusionExplainer,
+    )
+    assert isinstance(
+        resolve_visual_explainer("gmar", display_model_name="ViT-B/16 gc-1"),
         GMARExplainer,
     )
     assert isinstance(
@@ -273,3 +278,43 @@ def test_auto_dispatcher_and_csv_only_fallback(tmp_path: Path) -> None:
     res = eigen.run(records)
     assert len(res) == 1
     assert "not available" in res[0].details.lower()
+
+
+def test_occlusion_explainer_causal_localization(tmp_path: Path) -> None:
+    """Verify OcclusionExplainer localizes the causal region without gradients."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class CenterSignalModel(nn.Module):
+        def forward(self, x: torch.Tensor) -> SimpleNamespace:
+            # Class 1 logit depends solely on mean signal in the center 64x64 region.
+            center = x[:, :, 80:144, 80:144].mean(dim=(1, 2, 3)) * 10.0
+            logits = torch.stack([-center, center], dim=-1)
+            return SimpleNamespace(logits=logits)
+
+    records, img_dir = _make_sample_records(tmp_path, count=2)
+    out_dir = tmp_path / "occ_out"
+    explainer = OcclusionExplainer(
+        model=CenterSignalModel(),
+        sample_size=2,
+        output_dir=out_dir,
+        image_dir=img_dir,
+        patch_size=32,
+        stride=32,
+    )
+    results = explainer.run(records)
+
+    assert len(results) == 1
+    assert results[0].metric_name == "occlusion"
+    assert len(explainer.generated_paths) == 2
+    assert all(
+        p.startswith("data:image/png;base64,") for p in explainer.generated_paths
+    )
+    assert all(p.is_file() for p in explainer.saved_file_paths)
+
+    cam = explainer._compute_saliency_map(torch.ones((1, 3, 224, 224)), target_class=1)
+    assert cam.shape == (224, 224)
+    center_mean = float(cam[80:144, 80:144].mean())
+    corner_mean = float(cam[:32, :32].mean())
+    assert center_mean > 0.5
+    assert corner_mean < 0.1

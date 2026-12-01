@@ -25,6 +25,7 @@ from bias_aperture.explainability.dispatcher import (
 from bias_aperture.explainability.eigencam import EigenCamExplainer, is_edge_cnn_model
 from bias_aperture.explainability.gmar import GMARExplainer, is_vit_model
 from bias_aperture.explainability.gradcam import GradCamExplainer, is_cnn_model
+from bias_aperture.explainability.occlusion import OcclusionExplainer
 from bias_aperture.explainability.shap import (
     ExplanationResult,
     ShapExplainerEngine,
@@ -48,6 +49,7 @@ __all__ = [
     "GMARExplainer",
     "GradCamExplainer",
     "GradCamFidelityReport",
+    "OcclusionExplainer",
     "ShapExplainerEngine",
     "SpatialShapEngine",
     "SurrogateAttributionEngine",

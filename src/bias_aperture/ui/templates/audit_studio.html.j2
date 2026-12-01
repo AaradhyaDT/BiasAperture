@@ -2311,9 +2311,9 @@
                         <div class="form-group">
                             <label class="form-label" for="direct-visual-xai">Visual XAI (Surrogate SHAP Always On)</label>
                             <select class="form-select" id="direct-visual-xai">
-                                <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→GMAR, VLM→Contrastive)</option>
+                                <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→Patch Occlusion, VLM→Contrastive)</option>
                                 <option value="gradcam">Grad-CAM (CNNs)</option>
-                                <option value="gmar">GMAR (Vision Transformers)</option>
+                                <option value="occlusion">Patch Occlusion (Vision Transformers / Model-Agnostic)</option>
                                 <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
                                 <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
                                 <option value="none">SHAP Only (Skip Visual Heatmaps)</option>
@@ -2422,7 +2422,7 @@
 
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group csv-only-option">
 
                         <label class="form-label" for="param-dataset">Uploaded dataset</label>
 
@@ -2460,22 +2460,37 @@
 
                     </div>
 
-                    <div class="form-group">
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);">
-                            <input type="checkbox" id="param-enable-gradcam" style="width: auto; margin: 0;">
-                            <span>Enable Grad-CAM Visual Heatmaps (CNN only)</span>
-                        </label>
+                    <div class="form-group csv-only-option">
+                        <label class="form-label" for="param-csv-visual-xai">Visual XAI (Predictions CSV)</label>
+                        <select class="form-select" id="param-csv-visual-xai">
+                            <option value="shap" selected>SHAP Only (Skip Visual Heatmaps)</option>
+                            <option value="auto">Auto by Architecture (CNN→Grad-CAM, ViT→Occlusion, VLM→Contrastive)</option>
+                            <option value="gradcam">Grad-CAM (CNNs)</option>
+                            <option value="occlusion">Patch Occlusion (ViTs / Model-Agnostic)</option>
+                            <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
+                            <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
+                        </select>
                     </div>
 
-                    <div class="form-group" id="gradcam-dir-group" style="display: none;">
+                    <div class="form-group csv-only-option" id="gradcam-dir-group" style="display: none; flex-direction: column; gap: 6px;">
 
                         <label class="form-label" for="param-image-dir">Image Directory (--gradcam-image-dir)</label>
 
-                        <input type="text" class="form-control" id="param-image-dir" placeholder="e.g. data/fairface-img-margin025-trainval/val">
+                        <input type="text" class="form-control" id="param-image-dir" value="data/raw/fairface/detected_faces/val" placeholder="e.g. data/raw/fairface/detected_faces/val">
+
+                        <label class="form-label" for="param-gradcam-model-name">Model Checkpoint / HF Repo (--gradcam-model-name)</label>
+
+                        <input type="text" class="form-control" id="param-gradcam-model-name" list="csv-xai-model-options" placeholder="e.g. crangana/trained-gender">
+                        <datalist id="csv-xai-model-options">
+                            <option value="crangana/trained-gender">ResNet-50</option>
+                            <option value="rizvandwiki/gender-classification">ViT-B/16 gc-1</option>
+                            <option value="rizvandwiki/gender-classification-2">ViT-B/16 gc-2</option>
+                            <option value="prithivMLmods/Realistic-Gender-Classification">SigLIP</option>
+                        </datalist>
 
                     </div>
 
-                    <details style="margin: 2px 0; font-size: 0.78rem;">
+                    <details class="csv-only-option" style="margin: 2px 0; font-size: 0.78rem;">
 
                         <summary style="cursor: pointer; font-weight: 600; color: var(--text-secondary);">Column Mapping &amp; Model Info</summary>
 
@@ -2541,7 +2556,7 @@
 
                     </details>
 
-                    <div class="sidebar-section">
+                    <div class="sidebar-section csv-only-option">
 
                         <span class="sidebar-heading">CLI Equivalent Command</span>
 
@@ -3143,12 +3158,13 @@
 
             });
 
-            // Explainability toggle for Grad-CAM image directory input
-            const paramEnableGradcam = document.getElementById("param-enable-gradcam");
+            // Explainability toggle for CSV Visual XAI image directory & checkpoint inputs
+            const paramCsvVisualXai = document.getElementById("param-csv-visual-xai");
             const gradcamDirGroup = document.getElementById("gradcam-dir-group");
-            if (paramEnableGradcam && gradcamDirGroup) {
-                paramEnableGradcam.addEventListener("change", () => {
-                    gradcamDirGroup.style.display = paramEnableGradcam.checked ? "block" : "none";
+            if (paramCsvVisualXai && gradcamDirGroup) {
+                paramCsvVisualXai.addEventListener("change", () => {
+                    const show = paramCsvVisualXai.value !== "shap";
+                    gradcamDirGroup.style.display = show ? "flex" : "none";
                 });
             }
 
@@ -4534,6 +4550,7 @@
 
                 const customModelName = (document.getElementById("param-model-name")?.value || "").trim();
                 const customParamsM = (document.getElementById("param-params-m")?.value || "").trim();
+                const csvVisualXai = document.getElementById("param-csv-visual-xai")?.value || "shap";
                 const payload = {
 
                     protected_attr: document.getElementById("param-protected-attr").value,
@@ -4544,13 +4561,14 @@
 
                     model_name: customModelName || (uploadedCsvFileName ? `Custom Audit (${uploadedCsvFileName})` : "FairFace ResNet-34 Multi-Task Classifier"),
                     dataset: uploadedCsvFileName ? document.getElementById("param-dataset").value : "fairface",
-                    explainability: document.getElementById("param-enable-gradcam")?.checked ? "gradcam" : "shap",
+                    explainability: csvVisualXai,
                     gradcam_sample_size: 4
 
                 };
-                const enableGradcamVal = document.getElementById("param-enable-gradcam")?.checked || false;
                 const imgDirVal = (document.getElementById("param-image-dir")?.value || "").trim();
-                if (enableGradcamVal && imgDirVal) payload.gradcam_image_dir = imgDirVal;
+                const gradcamModelVal = (document.getElementById("param-gradcam-model-name")?.value || "").trim();
+                if (csvVisualXai !== "shap" && imgDirVal) payload.gradcam_image_dir = imgDirVal;
+                if (csvVisualXai !== "shap" && gradcamModelVal) payload.gradcam_model_name = gradcamModelVal;
                 if (customParamsM) payload.params_m = parseFloat(customParamsM);
                 [
                     ["true_label_col", "col-true-label"],
@@ -4722,6 +4740,20 @@
                 return directModelSelect.value;
             }
 
+            function recommendVisualXaiForModel(modelId) {
+                const hint = String(modelId || "").toLowerCase();
+                if (/(siglip|clip|blip|llava|realistic-gender-classification|prithivmlmods)/.test(hint)) return "contrastive";
+                if (/(vit|deit|swin|beit|gender-classification)/.test(hint)) return "occlusion";
+                if (/(mobile|shuffle|efficient|mnas|onnx|int8)/.test(hint)) return "eigencam";
+                if (/(resnet|trained-gender|convnext|vgg|densenet)/.test(hint)) return "gradcam";
+                return "auto";
+            }
+
+            function syncVisualXaiToModel() {
+                if (!directVisualXai || directVisualXai.value === "none") return;
+                directVisualXai.value = recommendVisualXaiForModel(getSelectedDirectModelId());
+            }
+
             function switchInputMode(modeName) {
                 const isModel = modeName === "model";
                 if (modeTabCsv) {
@@ -4734,6 +4766,14 @@
                 }
                 if (panelPredictionsCsv) panelPredictionsCsv.style.display = isModel ? "none" : "block";
                 if (panelDirectModel) panelDirectModel.style.display = isModel ? "flex" : "none";
+                document.querySelectorAll(".csv-only-option").forEach((el) => {
+                    el.style.display = isModel ? "none" : "";
+                });
+                const gradcamDirGrp = document.getElementById("gradcam-dir-group");
+                if (gradcamDirGrp) {
+                    const csvXaiVal = document.getElementById("param-csv-visual-xai")?.value || "shap";
+                    gradcamDirGrp.style.display = !isModel && csvXaiVal !== "shap" ? "flex" : "none";
+                }
             }
 
             function updateDirectModelCommand() {
@@ -4961,10 +5001,17 @@
                     if (directCustomModelGroup) {
                         directCustomModelGroup.style.display = directModelSelect.value === "__custom__" ? "flex" : "none";
                     }
+                    syncVisualXaiToModel();
                     updateDirectModelCommand();
                 });
             }
-            if (directCustomModelId) directCustomModelId.addEventListener("input", updateDirectModelCommand);
+            if (directCustomModelId) {
+                directCustomModelId.addEventListener("input", () => {
+                    syncVisualXaiToModel();
+                    updateDirectModelCommand();
+                });
+            }
+            syncVisualXaiToModel();
             if (directSampleSize) directSampleSize.addEventListener("change", updateDirectModelCommand);
             if (directVisualXai) directVisualXai.addEventListener("change", updateDirectModelCommand);
             if (directForceRerun) directForceRerun.addEventListener("change", updateDirectModelCommand);
@@ -5090,7 +5137,7 @@
                     id: "visual-xai",
                     sel: "#tab-ita",
                     title: "Skin-Tone Evidence & Multi-Model Visual XAI",
-                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT GMAR, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
+                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT Patch Occlusion, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
                     durationMs: 5500,
                     action: () => {
                         const gcBtn = document.getElementById("tab-btn-gradcam");

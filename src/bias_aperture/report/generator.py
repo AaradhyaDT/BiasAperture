@@ -204,7 +204,8 @@ class HTMLReportGenerator:
             (
                 e
                 for e in resolved_attributions
-                if e.metric_name in ("gradcam", "gmar", "contrastive", "eigencam")
+                if e.metric_name
+                in ("gradcam", "occlusion", "gmar", "contrastive", "eigencam")
             ),
             None,
         )

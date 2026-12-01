@@ -941,6 +941,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             "shap",
             "auto",
             "gradcam",
+            "occlusion",
             "gmar",
             "contrastive",
             "eigencam",

@@ -65,9 +65,16 @@ def validate_gender_label_map(id2label: dict[Any, Any] | None) -> dict[int, str]
             ) from exc
 
         token = str(raw_label).strip().lower()
-        if token in _MALE_ALIASES:
+        words = set(re.findall(r"[a-z]+", token))
+        is_male = token in _MALE_ALIASES or (
+            bool(words & _MALE_ALIASES) and not bool(words & _FEMALE_ALIASES)
+        )
+        is_female = token in _FEMALE_ALIASES or (
+            bool(words & _FEMALE_ALIASES) and not bool(words & _MALE_ALIASES)
+        )
+        if is_male and not is_female:
             resolved[idx] = "Male"
-        elif token in _FEMALE_ALIASES:
+        elif is_female and not is_male:
             resolved[idx] = "Female"
         else:
             raise ValueError(
