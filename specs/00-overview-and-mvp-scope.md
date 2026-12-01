@@ -1,8 +1,8 @@
 # 00 - Overview and MVP Scope
 
 **Status:** Living specification index  
-**Project:** BiasAperture  
-**Scope:** Phase 1 diagnostic audit pipeline
+**Project:** BiasAperture (`v1.0.0+`)  
+**Scope:** Diagnostic audit pipeline (Phase 1 MVP delivered + additive Phase 2 extensions)
 
 ## Purpose
 
@@ -10,11 +10,11 @@ This folder is the implementation-facing specification set for BiasAperture. It 
 
 The project audits demographic disparities in facial-analysis predictions. It does not retrain models, fine-tune weights, debias model parameters, or generate synthetic faces.
 
-## Phase 1 MVP
+## Implemented Scope (MVP + Additive Phase 2 Extensions)
 
-The MVP accepts a FairFace-aligned predictions file, validates it against the locked internal schema, computes the Core Four disparity metrics across demographic axes, attaches statistical evidence, optionally produces targeted explainability output, and writes a standalone HTML compliance report.
+The core pipeline accepts a FairFace-aligned predictions file (or fetches FairFace validation images for cached Hugging Face inference via `bias-aperture direct-audit`), validates records against the locked internal M1 schema, computes the Core Four disparity metrics across demographic axes, attaches statistical evidence ($\chi^2$/Fisher tests, Holm–Bonferroni FWER, $B \ge 1,000$ stratified BCa bootstrap CIs), produces targeted demographic Surrogate SHAP and optional architecture-aware Visual XAI overlays (`Grad-CAM`, $14\times 14$ Patch `Occlusion`, `GMAR`, `Contrastive`, `Eigen-CAM`), and writes a standalone offline HTML compliance dossier paired with an A4 companion PDF (`scripts/export_report_pdf.py`).
 
-The current case study is FairFace validation data and a FairFace ResNet-34 prediction export. UTKFace was cut (per Cut-List #2); web UI, PDF export, and direct in-process inference remain outside the current implemented path unless explicitly enabled and verified.
+Interactive browser and local-server workflows are provided through Audit Studio (`src/bias_aperture/ui/` and standalone zero-Python `BiasAperture_Audit_Studio.html`) alongside an OS-detecting Web Installer Portal (`site/`). UTKFace remains cut (per Cut-List #2), and image-native pixel SHAP remains optional/deferred.
 
 ## Authority and status
 

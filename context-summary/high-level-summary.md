@@ -68,46 +68,39 @@ The general workflow is:
 
 ## Explainability layer
 
-The project includes a surrogate attribution layer to connect disparities with
-the demographic-dummy features used by the current implementation. Richer
-spatial/pixel SHAP and ITA skin-tone proxy analysis remains a deferred design
-item; do not describe it as implemented.
+The project includes a demographic Surrogate SHAP attribution layer (`ShapExplainerEngine`) to connect statistically significant disparities ($p < 0.05$, $n \ge 30$) with demographic indicators, plus an implemented architecture-aware Visual XAI suite (`src/bias_aperture/explainability/`: Grad-CAM for CNNs, $14\times 14$ Patch Occlusion and legacy GMAR for ViTs, Contrastive Saliency for VLMs such as SigLIP, and Eigen-CAM for Edge CNNs). Image-native pixel SHAP remains an optional/deferred capability; visual and surrogate attributions are presented strictly as exploratory clues rather than causal proof.
 
 ## Reporting and compliance
 
-BiasAperture is designed to translate technical findings into a more formal audit or compliance artifact. The reporting layer is built to align with governance expectations and includes mappings to:
+BiasAperture translates technical findings into formal audit dossiers. Each run generates a standalone, zero-network HTML dossier alongside an immutable A4 companion PDF (via headless Blink in `scripts/export_report_pdf.py`), verified by `ReportReconciler`, and aligned with:
 
-- EU AI Act Article 10
-- NIST AI Risk Management Framework
-- documentation practices such as model cards and datasheets
-
-This makes the platform relevant beyond a pure research prototype: it functions as a structured audit and review artifact.
+- EU AI Act Articles 10 & 13 and Annex IV
+- NIST AI Risk Management Framework 1.0 (Measure 2.11, 1.1, 1.3)
+- Model Cards and Datasheets for Datasets documentation practices
 
 ## Repository structure
 
-The repository is organized into a few main areas:
+The repository is organized into:
 
-- source implementation under src/bias_aperture
-- tests under src/tests
-- datasets and processed files under data
-- research and governance material under docs and research
-- LaTeX report sources under report
-- automation and workflow scripts under scripts and sync.ps1
+- core framework under `src/bias_aperture/` (`fairness/`, `explainability/`, `report/`, `ui/`, `direct_runner.py`, `dataset_fetcher.py`, `inference.py`, `cli.py`)
+- pytest verification suite under `src/tests/` (297 tests)
+- datasets and 5-model canonical prediction exports under `data/processed/`
+- research claims, canonical benchmark JSON/CSV, and governance material under `docs/` and `research/`
+- LaTeX capstone thesis under `report/` and 20-slide Beamer defense deck under `presentation/`
+- OS-detecting Web Installer Portal under `site/` and standalone zero-Python browser UI at `BiasAperture_Audit_Studio.html`
+- verification, PDF export, and multi-remote sync automation under `scripts/`, `Makefile`/`make.bat`, `sync.bat`, and `gh.bat`
 
 ## Project status
 
-The README indicates the project is in the final integration and reporting phase. Core milestones include:
+BiasAperture `v1.0.0+` is fully integrated and verified across its Phase 1 diagnostic core and delivered Phase 2 extensions (`297` pytest tests and `108/108` `scripts/verify.py` deterministic checks):
 
-- schema lock and baseline definition
-- data ingestion and test matrix setup
-- fairness metric engine and statistical validation
-- surrogate explainability support (SHAP deferred)
-- orchestration and final report generation
+- schema lock (M1) and FairFace data ingestion / automated validation-split provisioning (`dataset_fetcher.py`)
+- dual-backend fairness engine (`Fairlearn` + `AIF360`) and statistical safeguards ($\chi^2$/Fisher, Holm–Bonferroni FWER, $B \ge 1,000$ stratified BCa CIs, $n < 30$ suppression)
+- Surrogate SHAP attribution and Multi-Model Visual XAI suite (`Grad-CAM`, $14\times 14$ `Occlusion`, `GMAR`, `Contrastive`, `Eigen-CAM`; image-native pixel SHAP optional/deferred)
+- canonical 5-model comparative benchmark across $N = 10,954$ FairFace validation images (`ResNet-34`, `ResNet-50`, `ViT-B/16 gc-1`, `ViT-B/16 gc-2`, `SigLIP`)
+- offline HTML + A4 Blink PDF compliance dossiers, interactive Audit Studio (`ui/` and `BiasAperture_Audit_Studio.html`), `direct-audit` CLI workflow, and `site/` Web Installer Portal
 
-The Phase-2 Product Upgrade Sprint is a separate research-only effort covering
-Tracks 21–38. Track 22 is parked, Track 23 is dropped, and 16 tracks are
-currently available to claim. See `research/results/synth_phase2.md` for the
-merged findings and open owner decisions.
+See `research/results/synth_phase2.md` for broader Phase 2 research track dispositions (Track 22 parked, Track 23 dropped).
 
 ## Scope boundaries
 

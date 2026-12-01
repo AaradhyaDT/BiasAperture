@@ -118,7 +118,7 @@ Tier 3 computes 95% Bias-Corrected and Accelerated (BCa) bootstrap confidence in
 ### Slide 11: Targeted Explainability & Proxy Attribution
 **Speaker: Tisha**
 > *"To prevent computational bottlenecks in high-throughput pipelines, explainability is triggered selectively: only demographic slices exhibiting statistically significant disparities ($p < 0.05$ and $n \ge 30$) undergo feature attribution.  
-We deploy surrogate demographic attribution alongside objective skin-tone colorimetry using the Individual Typology Angle ($\text{ITA}$), measuring melanin and luminance in CIELAB space without racial proxy assumptions.  
+We deploy demographic logistic Surrogate SHAP (while keeping image-native pixel SHAP deferred) alongside architecture-aware Visual XAI (`Grad-CAM` for CNNs, 14×14 Patch `Occlusion` and legacy `GMAR` for ViTs, Contrastive Saliency for SigLIP, and `Eigen-CAM` for Edge CNNs).  
 Crucially, our interpretation is bounded by the Impossibility Theorems of Bilodeau et al. (2022): feature attribution provides exploratory proxy clues regarding feature sensitivity, never causal proof of algorithmic discrimination. BiasAperture clearly demarcates correlation from causation in all audit outputs."*
 
 ---
@@ -150,22 +150,22 @@ Auditors and compliance officers can securely email, inspect, and archive the do
 ### Slide 15: Single-Command CLI Orchestration
 **Speaker: Aaradhya**
 > *"BiasAperture packages this multi-stage workflow behind an ergonomic Command Line Interface.  
-With a single invocation of `bias-aperture audit`, users supply predictions CSV files, specify protected demographic axes, activate dual-backend cross-checking, and generate the compliance dossier.  
+With a single invocation of `bias-aperture audit` (or `bias-aperture direct-audit` for one-click FairFace fetch and Hugging Face inference, and `bias-aperture ui` for the interactive Audit Studio), users supply predictions or checkpoints, specify protected demographic axes, activate dual-backend cross-checking, and generate the compliance dossier.  
 The telemetry provides real-time logging of sample validation, backend parity checks, bootstrap resampling, and disparity flags. It is production-ready for automated CI/CD regression testing."*
 
 ---
 
 ### Slide 16: Verification, Contract Testing & Claim Ledger
 **Speaker: Aaradhya**
-> *"Our engineering is backed by a rigorous test suite of 217 passing pytest cases covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
-Furthermore, we maintain an auditable Claim Ledger tracking 20 active literature claims and 5 formally falsified hypotheses — such as proving early that normal approximation intervals fail on bounded ratio metrics, and formally excluding UTKFace (cut per Cut-List #2) before its label noise could introduce downstream bias."*
+> *"Our engineering is backed by a rigorous test suite of 297 passing pytest cases and 108 deterministic verification checks covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, Visual XAI, Audit Studio, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
+Furthermore, we maintain an auditable Claim Ledger tracking 23 active claims and 10 documented invalidations — such as proving early that normal approximation intervals fail on bounded ratio metrics, and formally excluding UTKFace (cut per Cut-List #2) before its label noise could introduce downstream bias."*
 
 ---
 
 ### Slide 17: Execution Schedule & 5-Tier Descoping Strategy
 **Speaker: Tisha**
 > *"Our project roadmap progressed through five structured milestones from Milestone M1 schema locking through Milestone M5 benchmark audit execution.  
-To guarantee delivery under strict deadlines, we established an explicit 5-tier descoping sequence in advance. We formally executed Cut #1 (Web UI) in favor of the CLI and Cut #2 (UTKFace) due to taxonomy collapse. Importantly, our velocity allowed us to deliver the remaining tiers in full: Cut #3 was superseded by our completed cross-platform headless Blink PDF engine; Cut #4 was delivered with PyTorch in-process inference; and Cut #5 was delivered with full dual-backend Fairlearn and AIF360 harmonization.  
+To guarantee delivery under strict deadlines, we established an explicit 5-tier descoping sequence in advance. We formally executed Cut #2 (UTKFace) due to taxonomy collapse. Importantly, our sustained velocity allowed us to deliver all remaining tiers plus Phase 2 extensions in full: Cut #1 (Web UI) was delivered via our dual-runtime Audit Studio and Web Installer Portal alongside CLI parity; Cut #3 was superseded by our completed cross-platform headless Blink PDF engine; Cut #4 was delivered with PyTorch and Hugging Face `direct-audit` inference; and Cut #5 was delivered with full dual-backend Fairlearn and AIF360 harmonization.  
 Our non-negotiable core — ingestion, fairness metrics, statistical testing, and compliance reporting — remained completely insulated from delivery risk."*
 
 ---
@@ -179,7 +179,7 @@ Our non-negotiable core — ingestion, fairness metrics, statistical testing, an
 
 ### Slide 19: Conclusion & Q&A Transition
 **Speaker: Joint (Aaradhya & Tisha)**
-> **Aaradhya:** *"BiasAperture transforms theoretical fairness formulas into an automated, production-grade diagnostic pipeline. All code, 217 passing tests, canonical HTML dossiers, and companion A4 PDFs are accessible in our repository."*  
+> **Aaradhya:** *"BiasAperture transforms theoretical fairness formulas into an automated, production-grade diagnostic pipeline. All code, 297 passing tests, 108 verification checks, canonical HTML dossiers, companion A4 PDFs, and the interactive Audit Studio are accessible in our repository."*  
 > **Tisha:** *"Thank you for your time and attention. We now welcome questions and discussion from the evaluation committee."*
 
 ---

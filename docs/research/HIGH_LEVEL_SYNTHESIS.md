@@ -13,7 +13,7 @@
 
 Modern facial analysis systems exhibit well-documented performance disparities across intersectional demographic groups (e.g., race, gender, and age). While foundational academic toolkits exist for tabular algorithmic fairness (such as Fairlearn and AIF360), they remain disconnected from the realities of computer vision pipelines, lack standardized statistical safeguards against sample-size artifacts, and do not bridge the gap between technical metric outputs and emerging regulatory mandates.
 
-BiasAperture bridges this operational gap. It consumes facial image datasets and model predictions, executes dual-backend cross-validated fairness computations, enforces hard sample-size ($n \ge 30$) and uncertainty (bootstrap CI) guards, triggers targeted local explainability (SHAP) on statistically significant disparities, and exports a single-file, regulator-legible compliance report aligned with the **EU Artificial Intelligence Act (Regulation EU 2024/1689)** and the **NIST AI Risk Management Framework (AI 100-1)**.
+BiasAperture bridges this operational gap. It consumes facial image datasets and model predictions, executes dual-backend cross-validated fairness computations, enforces hard sample-size ($n \ge 30$) and uncertainty (bootstrap CI) guards, triggers targeted explainability (Surrogate SHAP and Visual XAI; image-native SHAP deferred) on statistically significant disparities, and exports a single-file, regulator-legible compliance report aligned with the **EU Artificial Intelligence Act (Regulation EU 2024/1689)** and the **NIST AI Risk Management Framework (AI 100-1)**.
 
 ```┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
 │                                  BIASAPERTURE ARCHITECTURAL FLOW                                │
@@ -56,7 +56,7 @@ BiasAperture is structured into five cohesive work packages (WPs) operating unde
    - Evaluates the **Core Four** fairness metrics: Demographic Parity Difference (DPD), Equalized Odds Difference (EOD), Equal Opportunity Difference (EOP), and Disparate Impact Ratio (DIR).
    - Enforces the **NFR-003 sample-size guard ($n \ge 30$)** to eliminate false-positive disparities caused by small-cell noise.
    - Computes exact $\chi^2$ independence tests ($p$-value, $\alpha=0.05$) and 95% Bootstrap Confidence Intervals ($B \ge 1,000$ resamples).
-   - Targeted local SHAP visual attribution and proxy variable detection.
+   - Targeted Surrogate SHAP attribution and Visual XAI suite (image-native pixel SHAP deferred).
 5. **WP5: System Orchestration & CLI (Integration)**
    - High-level facade orchestrating the pipeline from raw ingestion to the final exported compliance dossier.
 
@@ -71,7 +71,7 @@ To completely de-risk implementation, a comprehensive 20-track parallel research
 | **Stream A** | Data Ingestion | 01–04 | • FairFace uses a ResNet-34 backbone with a single 18-unit multi-task head and `dlib` 5-point alignment (not MTCNN).<br>• Released dataset on disk contains **97,698 images** (86,744 train, 10,954 val).<br>• **UTKFace is formally cut** due to 3/7 race-mapping collapses and DEX age noise. |
 | **Stream B** | Report Gen | 05–08 | • Single-file HTML generator with zero CDN/JS runtime dependencies.<br>• Custom Jinja2 implementation chosen over `model-card-toolkit` (avoids rigid TFX dependencies).<br>• Complete sub-clause mapping for EU AI Act Article 10(2)–10(5). |
 | **Stream C** | Fairness Math | 09–14 | • Discovered mathematical divergence between Fairlearn (max-of-gaps) and AIF360 (mean-of-gaps) for EOD; unified under max-of-gaps.<br>• Uncovered that AIF360 returns signed EOP while Fairlearn is unsigned (fixed with `abs()`).<br>• Proved $3\times$ disparity skew if $n < 30$ groups are filtered post-computation rather than pre-computation.<br>• Designed custom BCa/percentile bootstrap because `scipy.stats.bootstrap` fails on multi-group metrics. |
-| **Stream D** | Explainability | 15–16 | • Selected `PartitionExplainer` as black-box default and `GradientExplainer` for live PyTorch models.<br>• Designed dual-signal proxy detection combining spatial SHAP shift with Individual Typology Angle (ITA) skin-tone colorimetry.<br>• Grounded limitations in Bilodeau et al. (2022) impossibility results. |
+| **Stream D** | Explainability | 15–16 | • Selected `PartitionExplainer` as black-box default and `GradientExplainer` for live PyTorch models (later complemented by Surrogate SHAP and Visual XAI).<br>• Designed dual-signal proxy detection combining spatial SHAP (deferred) shift with Individual Typology Angle (ITA) skin-tone colorimetry.<br>• Grounded limitations in Bilodeau et al. (2022) impossibility results. |
 | **Stream E** | Architecture | 17–18 | • Formulated `FairnessBackend` Strategy pattern and `CrossValidationOrchestrator`.<br>• Built shared sample-size logic in `base.py` to prevent false backend divergence.<br>• Engineered known-answer 8-record test suite and Hypothesis property tests. |
 | **Stream F** | Defense | 19–20 | • Mapped platform directly to NIST AI RMF **Measure** function (2.11, 2.3, 1.1).<br>• Executed competitive audit against 7 industry tools confirming unique positioning. |
 
@@ -115,7 +115,7 @@ The novelty of BiasAperture lies not in reinventing individual mathematical equa
 ┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │                                COMPETITOR CAPABILITY LANDSCAPE (2026)                                 │
 ├───────────────────┬──────────────┬──────────────┬──────────────┬──────────────┬───────────────────────┤
-│ Tool / Framework  │ CV & 7-Race  │ Dual-Backend │ Stat Guards  │ Regulatory   │ Targeted Local SHAP   │
+│ Tool / Framework  │ CV & 7-Race  │ Dual-Backend │ Stat Guards  │ Regulatory   │ Surrogate SHAP / XAI  │
 │                   │ Ingestion    │ Cross-Check  │ (n≥30 + CI)  │ Mapping      │ on Flagged Disparity  │
 ├───────────────────┼──────────────┼──────────────┼──────────────┼──────────────┼───────────────────────┤
 │ Aequitas          │             │             │             │             │  (Global plots only) │
@@ -190,29 +190,30 @@ To guarantee deterministic, high-quality completion on the fellowship schedule, 
 In academic evaluation and technical auditing, we maintain an explicit distinction between specification, empirical verification, and implementation maturity:
 
 - **Research & Design Specification**: **Complete (100%)** — All mathematical harmonizations, backend strategies, and schema contracts are locked.
-- **Empirical Verification & Implementation**: **Largely Complete (90%)** — Formally tracked in [`docs/research/CLAIM_LEDGER.md`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/BiasAperture/docs/research/CLAIM_LEDGER.md) across 20 claims (10 codified in passing automated tests, 10 verified via primary sources, external datasets, and REPL probes).
-- **Implementation**: **Operational (56/56 tests passing)** — Core schema, model interfaces, data ingestion pipeline, dual fairness backends (`FairlearnBackend`, `AIF360Backend`), statistical confidence resampler (BCa bootstrap), standalone Jinja2 HTML compliance report compiler, and CLI orchestrator are fully implemented and verified.
-- **End-to-End Validation**: **In progress (WP5)** — validation inference is complete for 10,954/10,954 FairFace validation images, and the gender audit report has been generated; report review and empirical table finalization remain.
+- **Empirical Verification & Implementation**: **Complete (100%)** — Formally tracked in [`CLAIM_LEDGER.md`](CLAIM_LEDGER.md) across 23 tracked claims (11 codified in passing automated tests, 9 verified via primary sources/scripts, 3 scoped limits) plus 10 formally documented invalidations.
+- **Implementation**: **Operational (297/297 pytest tests passing, 108/108 `scripts/verify.py` checks)** — Core schema, model interfaces, data ingestion pipeline, dual fairness backends (`FairlearnBackend`, `AIF360Backend`), statistical confidence resampler (BCa bootstrap), standalone Jinja2 HTML compliance report compiler + Blink A4 PDF exporter, CLI orchestrator (`audit`, `direct-audit`, `ui`), Multi-Model Visual XAI suite, Interactive Audit Studio, and Web Installer Portal are fully implemented and verified.
+- **End-to-End Validation**: **Complete (M5 Canonical Benchmark)** — Full FairFace validation cohort ($N = 10,954$) audited across five vision architectures (`ResNet-34`, `ResNet-50`, `ViT-B/16 gc-1`, `ViT-B/16 gc-2`, `SigLIP`) with harmonized HTML/PDF compliance dossiers under `report/`.
 
 > **Methodology Chapter Formulation:**  
 > *"BiasAperture employed parallel AI-assisted reconnaissance to accelerate source exploration and hypothesis generation; all consequential technical claims were subsequently organized into an auditable claim ledger and subjected to primary-source inspection, isolated empirical probing, known-answer validation, and reproducibility testing before implementation."*
 
 ```
 Milestone Implementation State:
-Overall Progress: [██████████████████░░] 90%
+Overall Progress: [████████████████████] 100% (Core MVP + Phase 2 Studio/Visual XAI/Direct Audit)
 ├── WP1: Schema Lock & Baseline (100% - COMPLETED)
 ├── Research Synthesis & Claim Ledger (100% - LOCKED & TRACKED)
-├── WP2: Data Ingestion & Test Matrix (100% - COMPLETED, 17/17 tests passing)
-├── WP3: Compliance Reporting (100% - COMPLETED, standalone offline HTML generator verified)
-├── WP4: Fairness Engine & Explainability (100% - COMPLETED, dual-backend & bootstrap verified)
-└── WP5: Integration & CLI (90% - IN PROGRESS, inference and first audit report complete)
+├── WP2: Data Ingestion & Test Matrix (100% - COMPLETED)
+├── WP3: Compliance Reporting & Blink PDF (100% - COMPLETED, R-015 offline verified)
+├── WP4: Fairness Engine, Surrogate SHAP & Visual XAI (100% - COMPLETED)
+├── WP5: Integration, Direct Audit & CLI (100% - COMPLETED)
+└── Phase 2 Extensions: Audit Studio UI & Web Installer Portal (100% - DELIVERED)
 ```
 
-With the core diagnostic pipeline implemented and tested across 56 unit and integration tests, final work focuses on:
+With the full pipeline implemented and verified across 297 unit and integration tests, the delivered modules cover:
 
-1.  `bias_aperture/data_ingestion.py` complete with validation modes & OvR transformer (Stream A complete).
-2.  `bias_aperture/report/generator.py` and Jinja2 HTML templates complete with zero-network offline guarantee (Stream B complete).
-3.  `bias_aperture/fairness/` backends, statistical engines (BCa bootstrap, χ² FWER), and explainability module complete (WP4 complete).
-4.  `bias_aperture/cli.py` entrypoint wired and tested (WP5).
-5.  Generate the first gender audit report from `data/processed/fairface_predictions_val.csv` (`report/audit_report_val_gender.html`).
-6. Review the audit report and finalize the empirical tables in `report/main.pdf`.
+1.  `bias_aperture/data_ingestion.py`, `dataset_fetcher.py`, and `inference.py` for validated intake and cached HF inference.
+2.  `bias_aperture/report/generator.py`, `pdf.py`, and `reconciler.py` for zero-network offline HTML dossiers and companion A4 PDFs.
+3.  `bias_aperture/fairness/` and `bias_aperture/explainability/` for dual-backend fairness, BCa/$\chi^2$ rigor, Surrogate SHAP, and architecture-aware Visual XAI (`Grad-CAM`, `14x14` `Occlusion`, `GMAR`, `Contrastive`, `Eigen-CAM`; image-native pixel SHAP deferred).
+4.  `bias_aperture/cli.py`, `direct_runner.py`, `bias_aperture/ui/`, and `site/` for CLI, 1-click direct audit, interactive Audit Studio, and OS-detecting installer portal.
+5.  Canonical 5-model dossiers under `report/audit_report_val_*_race.{html,pdf}` (superseding historical `report/historical/audit_report_val_gender.html`).
+6.  Empirical tables and architecture figures synchronized in `report/main.pdf` and `presentation/main.pdf`.

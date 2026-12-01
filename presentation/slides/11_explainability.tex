@@ -9,11 +9,9 @@
         \scriptsize In high-throughput auditing, generating explanations for all images is computationally prohibitive.
         \vspace{0.15cm}
         \begin{itemize}\scriptsize
-          \item \textbf{Trigger Policy:} Attribution is computed \textbf{only} for demographic intersections flagged with \hlcoral{statistically significant disparities ($p < 0.05$ and $n \ge 30$)}.
-          \item \textbf{Implementation:} Demographic surrogate attribution model quantifying feature sensitivity across demographic slices.
-          \item \textbf{Skin Colorimetry (Tier 2):} $\text{ITA} = \arctan\left(\frac{L^* - 50}{b^*}\right) \times \frac{180}{\pi}$ for objective pigmentation without racial proxies (planned Tier 2 roadmap extension).
-
-
+          \item \textbf{Trigger Policy:} Attribution runs \textbf{only} for demographic intersections flagged with \hlcoral{statistically significant disparities ($p < 0.05$ and $n \ge 30$)}.
+          \item \textbf{Surrogate Attribution:} Demographic logistic surrogate quantifying subgroup associations (image-native pixel \gls{shap} deferred).
+          \item \textbf{Visual XAI Suite:} Architecture-aware auto-dispatch (\texttt{Grad-CAM} for CNNs, $14\times 14$ Occlusion / \texttt{GMAR} for ViTs, Contrastive for SigLIP, \texttt{Eigen-CAM} for Edge).
         \end{itemize}
       \end{card}
     \end{column}

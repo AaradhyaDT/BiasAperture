@@ -24,8 +24,9 @@ BiasAperture addresses these challenges through a non-invasive, diagnostic pipel
 
 - **Dual-Backend Verification**: Obtains binary group-rate primitives from **Fairlearn** and **AIF360** and compares canonical unsigned disparities. Agreement checks point estimates; bootstrap, hypothesis tests, and report code are shared and are not independently cross-validated.
 - **Statistical Inference & Safeguards**: Couples every disparity metric with a 95% BCa Bootstrap Confidence Interval ($B \ge 1,000$), Pearson's $\chi^2$ test of independence (with Fisher's exact test fallback for sparse contingency tables), and automated suppression guards for underrepresented cohorts ($n < 30$).
-- **Surrogate Attribution**: Summarizes associations between demographic indicators and predicted labels. These associations do not establish causes of disparity or explain image pixels.
-- **Offline Compliance Reporting**: Compiles comprehensive, standalone HTML audit reports with inline vector visualizations and metadata cards, fully compatible with air-gapped evaluation environments.
+- **Surrogate Attribution & Architecture-Aware Visual XAI**: Summarizes associations between demographic indicators and predicted labels via additive logistic Surrogate SHAP (associational, not causal), alongside optional architecture-aware visual saliency overlays (Grad-CAM for CNNs, $14\times 14$ Patch Occlusion or legacy GMAR for ViTs, Contrastive Saliency for SigLIP/CLIP, and Eigen-CAM for Edge CNNs). Image-native pixel SHAP remains optional/deferred.
+- **Interactive Audit Studio & One-Click Direct Audit**: Includes a dual-runtime local web and zero-Python browser studio ([`BiasAperture_Audit_Studio.html`](BiasAperture_Audit_Studio.html)) with sample CSV preview, cohort benchmark ticks, Guided Demo Tour, and Visual XAI inspection, plus `bias-aperture direct-audit` for one-click FairFace fetch and Hugging Face inference.
+- **Offline Compliance Reporting & Companion PDF**: Compiles comprehensive, standalone HTML audit reports with inline vector visualizations, metadata cards, and machine-readable JSON-LD, paired with immutable A4 companion PDFs via `scripts/export_report_pdf.py`.
 - **Regulatory Traceability**: Maps all evaluation metrics and data governance checks directly to international standards, including **Articles 10 and 13 of the EU AI Act** and **NIST AI RMF 1.0 (Measure 2.11)**.
 
 ---
@@ -36,20 +37,20 @@ BiasAperture benchmarks five distinct computer vision architectures across all *
 
 Every audit produces a standalone, zero-network HTML compliance dossier and an immutable, paginated A4 companion PDF compiled via our headless Blink rendering engine (`scripts/export_report_pdf.py`).
 
-| Model Architecture | Parameters | Accuracy | DPD | DIR ($\\ge 0.80$) | EOD ($\\le 0.10$) | Compliance Dossiers |
+| Model Architecture | Parameters | Accuracy | DPD | DIR ($\ge 0.80$) | EOD ($\le 0.10$) | Compliance Dossiers |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **ResNet-34** (Baseline CNN) | 21.3M | 91.7% | 0.192 | 0.713 | **0.053** (PASS) | [HTML](report/audit_report_val_resnet_race.html) · [PDF](report/audit_report_val_resnet_race.pdf) |
-| **ResNet-50** (Deeper CNN) | 23.5M | **92.3%** | 0.184 | 0.725 | 0.112 | [HTML](report/audit_report_val_resnet50_race.html) · [PDF](report/audit_report_val_resnet50_race.pdf) |
-| **ViT-B/16 gc-1** (Vision Transformer) | 85.8M | 78.1% | **0.112** | **0.851** (PASS) | 0.232 | [HTML](report/audit_report_val_vit_gc1_race.html) · [PDF](report/audit_report_val_vit_gc1_race.pdf) |
-| **ViT-B/16 gc-2** (Fine-Tuned ViT) | 85.8M | 74.2% | 0.277 | 0.527 | 0.276 | [HTML](report/audit_report_val_vit_gc2_race.html) · [PDF](report/audit_report_val_vit_gc2_race.pdf) |
-| **SigLIP** (Multimodal Vision) | 92.9M | 77.1% | 0.283 | 0.557 | 0.246 | [HTML](report/audit_report_val_siglip_race.html) · [PDF](report/audit_report_val_siglip_race.pdf) |
+| **ResNet-34** (Baseline CNN) | 21.3M | **96.2%** | 0.192 | 0.713 | **0.053** (PASS) | [HTML](report/audit_report_val_resnet_race.html) · [PDF](report/audit_report_val_resnet_race.pdf) |
+| **ResNet-50** (Deeper CNN) | 25.6M | 91.0% | 0.184 | 0.725 | 0.112 | [HTML](report/audit_report_val_resnet50_race.html) · [PDF](report/audit_report_val_resnet50_race.pdf) |
+| **ViT-B/16 gc-1** (Vision Transformer) | 85.8M | 80.2% | **0.112** | **0.851** (PASS) | 0.232 | [HTML](report/audit_report_val_mobilenet_race.html) · [PDF](report/audit_report_val_mobilenet_race.pdf) |
+| **ViT-B/16 gc-2** (Fine-Tuned ViT) | 85.8M | 82.8% | 0.277 | 0.527 | 0.276 | [HTML](report/audit_report_val_vit_race.html) · [PDF](report/audit_report_val_vit_race.pdf) |
+| **SigLIP** (Multimodal Vision) | 92.9M | 85.3% | 0.283 | 0.557 | 0.246 | [HTML](report/audit_report_val_siglip_race.html) · [PDF](report/audit_report_val_siglip_race.pdf) |
 
 ### Key Empirical Findings
 
-1. **The Kleinberg--Chouldechova Pareto Trade-Off**: No audited model simultaneously satisfies both Selection Parity ($\\text{DIR} \\ge 0.80$) and Error Parity ($\\text{EOD} \\le 0.10$). Under unequal demographic base rates (FairFace validation gender base rate varies from 44.8% to 63.2% across racial cohorts), simultaneously satisfying both criteria is mathematically impossible (Kleinberg et al., 2016; Chouldechova, 2017). ResNet-34 minimizes error disparity ($\\text{EOD}=0.053$), while ViT-B/16 gc-1 satisfies selection parity ($\\text{DIR}=0.851$).
-2. **Fine-Tuning Lineage Dominates Model Scale**: Comparing the two ViT-B/16 checkpoints (85.8M parameters, previously mislabelled MobileNetV2) demonstrates that downstream fine-tuning decisions drive fairness far more than base architecture: gc-1 achieves $\\text{DIR}=0.851$, whereas gc-2 collapses to $\\text{DIR}=0.527$ ($\\Delta \\text{DIR} = -0.324$) on identical backbone weights.
-3. **Pretraining Scale Does Not Confer Fairness**: The largest model, SigLIP (92.9M parameters), exhibits severe demographic disparity ($\\text{EOD}=0.246$, $\\text{DIR}=0.557$), confirming that large-scale contrastive pretraining does not inherently resolve demographic bias.
-Detailed derivation, step-by-step confusion counts, and reproduction traces are documented in the [Reference Walkthrough](docs/research/reference_audit_walkthrough.md), [Canonical Comparison Benchmark](docs/research/canonical_model_comparison_benchmark.md), and [Report Review Guide](docs/REPORT_REVIEW_GUIDE.md). Run `make audit` (Windows: `make.bat audit`) to regenerate all dossiers.
+1. **The Kleinberg--Chouldechova Pareto Trade-Off**: No audited model simultaneously satisfies both Selection Parity ($\text{DIR} \ge 0.80$) and Error Parity ($\text{EOD} \le 0.10$). Under unequal demographic base rates (FairFace validation gender base rate varies across racial cohorts, yielding an intrinsic ground-truth base-rate DPD of $0.184$), simultaneously satisfying both criteria is mathematically impossible (Kleinberg et al., 2016; Chouldechova, 2017). ResNet-34 minimizes error disparity ($\text{EOD}=0.053$), while ViT-B/16 gc-1 satisfies selection parity ($\text{DIR}=0.851$).
+2. **Fine-Tuning Lineage Dominates Model Scale**: Comparing the two ViT-B/16 checkpoints (85.8M parameters, where gc-1 was previously mislabelled MobileNetV2) demonstrates that downstream fine-tuning decisions drive fairness far more than base architecture: gc-1 achieves $\text{DIR}=0.851$, whereas gc-2 collapses to $\text{DIR}=0.527$ ($\Delta \text{DIR} = -0.324$) on identical backbone weights.
+3. **Pretraining Scale Does Not Confer Fairness**: The largest model, SigLIP (92.9M parameters), exhibits severe demographic disparity ($\text{EOD}=0.246$, $\text{DIR}=0.557$), confirming that large-scale contrastive pretraining does not inherently resolve demographic bias.
+Detailed derivation, step-by-step confusion counts, and reproduction traces are documented in the [Reference Walkthrough](docs/research/reference_audit_walkthrough.md), [Canonical Comparison Benchmark](docs/research/canonical_model_comparison_benchmark.md), and [Report Review Guide](docs/REPORT_REVIEW_GUIDE.md). Run `make audit` (Windows: `make.bat audit`) or `make reconcile` to inspect or regenerate dossiers.
 ---
 
 ## Core Principles & Scope Boundaries
@@ -64,9 +65,10 @@ Detailed derivation, step-by-step confusion counts, and reproduction traces are 
 
 ```mermaid
 flowchart TD
-    subgraph INTAKE["Intake & Ingestion"]
+    subgraph INTAKE["Intake & Direct Inference"]
         D1[("Demographic Dataset<br/>(e.g., FairFace)")]
         P1[/"Model Predictions<br/>(CSV / JSON)"/]
+        HF["Direct HF Fetch & Inference<br/><code>dataset_fetcher.py</code> · <code>inference.py</code>"]
     end
 
     subgraph CORE["BiasAperture Core Pipeline"]
@@ -74,16 +76,19 @@ flowchart TD
         MIF["Model Interface<br/><code>model_interface.py</code>"]
         ENG["Harmonized Fairness Engine<br/><code>FairlearnBackend</code> · <code>AIF360Backend</code>"]
         STAT["Statistical Validation Layer<br/>BCa Bootstrap CIs · χ² Tests · n≥30 Guards"]
-        EXP["Surrogate Attribution Layer<br/><code>explainability.py</code>"]
+        EXP["Surrogate SHAP & Visual XAI Suite<br/><code>explainability/</code> (Grad-CAM · Occlusion · GMAR · Contrastive · Eigen-CAM)"]
     end
 
-    subgraph OUTPUT["Compliance & Deliverables"]
-        REP["Report Generator<br/><code>report/generator.py</code>"]
-        HTML["Standalone Compliance Report (HTML)"]
+    subgraph OUTPUT["Compliance, PDF & Interactive Studio"]
+        REP["Report Generator & Reconciler<br/><code>report/generator.py</code> · <code>report/reconciler.py</code>"]
+        HTML["Standalone Dossier (HTML) & A4 PDF"]
+        UI["Interactive Audit Studio<br/><code>src/bias_aperture/ui/</code> · <code>BiasAperture_Audit_Studio.html</code>"]
         REG["Regulatory Mapping<br/>EU AI Act Art. 10/13 · NIST AI RMF"]
     end
 
     D1 --> ING
+    D1 --> HF
+    HF --> MIF
     P1 --> MIF
     ING --> ENG
     MIF --> ENG
@@ -93,6 +98,7 @@ flowchart TD
     EXP --> REP
     REG --> REP
     REP --> HTML
+    REP --> UI
 ```
 
 ### Module Breakdown
@@ -100,13 +106,14 @@ flowchart TD
 | Module | Location | Primary Responsibility |
 | :--- | :--- | :--- |
 | **Schema & Contracts** | `src/bias_aperture/schema.py` | Locked data models, demographic taxonomies, and metric container definitions. |
-| **Data Ingestion** | `src/bias_aperture/data_ingestion.py` | Column alias mapping, demographic validation, missing value handling, and cohort support profiling. |
-| **Model Interface** | `src/bias_aperture/model_interface.py` | Prediction ingestion contracts supporting batch CSV/JSON formats and extensible model abstractions. |
+| **Data Ingestion & Fetcher** | `src/bias_aperture/data_ingestion.py`, `dataset_fetcher.py`, `dataset_adapters.py` | Column alias mapping, demographic validation, FairFace auto-provisioning, and cohort profiling. |
+| **Model Interface & Direct Runner** | `src/bias_aperture/model_interface.py`, `inference.py`, `direct_runner.py` | Prediction ingestion contracts (CSV/JSON) and cached Hugging Face direct inference orchestration. |
 | **Fairness Metrics** | `src/bias_aperture/fairness/` | Dual-backend strategy pattern cross-validating binary Core Four metrics; general multiclass auditing is deferred. |
-| **Statistical Analysis** | `src/bias_aperture/fairness/statistics.py` | BCa bootstrap confidence intervals, chi-square and Fisher's exact tests, and backend divergence checks. |
-| **Explainability** | `src/bias_aperture/explainability.py` | Surrogate feature attribution on statistically flagged disparities to identify influential demographic axes. |
-| **Report Generation** | `src/bias_aperture/report/` | Offline Jinja2 HTML report generator embedding interactive CSS, vector charts, and regulatory matrices. |
-| **CLI Orchestration** | `src/bias_aperture/cli.py` | Command-line interface coordinating end-to-end audit runs and configuration. |
+| **Statistical Analysis** | `src/bias_aperture/fairness/statistics.py` | BCa bootstrap confidence intervals, metric-specific chi-square / Fisher's exact tests, Holm–Bonferroni FWER, and backend divergence checks. |
+| **Explainability & Visual XAI** | `src/bias_aperture/explainability/` | Demographic Surrogate SHAP on statistically flagged disparities plus architecture-aware Visual XAI (Grad-CAM, 14×14 Patch Occlusion, GMAR, Contrastive Saliency, Eigen-CAM; image-native pixel SHAP deferred). |
+| **Report Generation & PDF** | `src/bias_aperture/report/` | Offline Jinja2 HTML compliance report generator, headless Blink A4 PDF exporter, and self-healing `ReportReconciler`. |
+| **Audit Studio & Portal** | `src/bias_aperture/ui/`, `site/` | Local web & standalone browser Audit Studio (`BiasAperture_Audit_Studio.html`), Guided Demo Tour, and OS-detecting installer portal. |
+| **CLI Orchestration** | `src/bias_aperture/cli.py`, `cli_parser.py`, `pipeline.py` | Command-line interface coordinating `audit`, `direct-audit`, and `ui`/`gui`/`studio` workflows. |
 
 ---
 
@@ -157,15 +164,15 @@ Build the static download portal (`site/index.html` + hosted `studio.html` + rem
 python scripts/build_site.py --output dist/site
 ```
 
-Once deployed via GitHub Pages (`.github/workflows/pages.yml`), users can either launch the zero-dependency Web Studio directly in the browser or install `bias-aperture` onto `PATH` in one command:
+Once deployed via GitHub Pages (`.github/workflows/pages.yml` on the public mirror `AaradhyaDT/BiasAperture`), users can either launch the zero-dependency Web Studio directly in the browser or install `bias-aperture` onto `PATH` in one command:
 
 - **Windows (PowerShell)**:
   ```powershell
-  irm https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.ps1 | iex
+  irm https://aaradhyadt.github.io/BiasAperture/install.ps1 | iex
   ```
 - **macOS / Linux (Bash)**:
   ```bash
-  curl -LsSf https://fuseai-fellowship.github.io/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/install.sh | sh
+  curl -LsSf https://aaradhyadt.github.io/BiasAperture/install.sh | sh
   ```
 
 ### One-Click Direct Dataset → Inference → Audit (CLI)
@@ -182,12 +189,16 @@ bias-aperture direct-audit \
 
 ### 2. Run Quality Checks & Test Suite
 
-Using standard `make` (cross-platform / Linux / macOS):
+Using standard `make` (Windows: `make.bat`):
 ```bash
-make test        # Run pytest test suite (217 passed)
+make test        # Run pytest test suite (297 tests)
 make lint        # Check Ruff linting
 make format      # Format codebase
-make verify      # Deterministic verification suite (80/80 passing checks)
+make verify      # Deterministic verification suite (108/108 passing checks)
+make ci          # Full local CI gate (format check, lint, verify, pytest)
+make ui          # Launch interactive Audit Studio GUI
+make ui-static   # Rebuild standalone BiasAperture_Audit_Studio.html
+make reconcile   # Self-heal and regenerate HTML dossiers and companion PDFs
 ```
 
 Or directly via `uv`:
@@ -274,14 +285,21 @@ Open the generated HTML report in any browser to inspect:
 
 ```
 BiasAperture/
-├── data/                       # Dataset schemas, alignment notes, and test predictions
-│   ├── README.md               # Dataset sourcing and preprocessing instructions
-│   └── processed/              # Validation prediction datasets
-├── docs/                       # Project documentation, specifications, and literature reviews
+├── BiasAperture_Audit_Studio.html # Standalone zero-Python interactive browser Audit Studio
+├── Makefile / make.bat            # Universal cross-platform task runner (test, lint, verify, ci, ui, sync)
+├── install.bat / install.sh       # One-click local installers (--direct for PyTorch & Visual XAI)
+├── launch_studio.bat / .sh        # One-click Audit Studio launchers
+├── sync.bat / gh.bat              # Root VCS sync and GitHub workflow wrappers
+├── data/                          # Dataset schemas, alignment notes, and test predictions
+│   ├── README.md                  # Dataset sourcing and preprocessing instructions
+│   └── processed/                 # Validation prediction datasets (5 canonical models)
+├── docs/                          # Project documentation, specifications, and literature reviews
+│   ├── CHANGELOG.md               # Versioned release & PR history
+│   ├── REPORT_REVIEW_GUIDE.md     # Audit dossier & PDF interpretation guide
 │   ├── literature-review-matrix.md # Survey of 20 foundational fairness and CV papers
-│   ├── DATA_GOVERNANCE.md      # Data governance and ethics protocol
-│   ├── schema-lock-m1.md       # Canonical schema definition
-│   └── PROPOSAL_DEFENSE_MASTER_DOSSIER.md # Comprehensive defense and evaluation dossier
+│   ├── DATA_GOVERNANCE.md         # Data governance and ethics protocol
+│   ├── schema-lock-m1.md          # Canonical schema definition
+│   └── research/                  # Claim ledger, canonical benchmark JSON/CSV, walkthroughs
 ├── presentation/               # Capstone defense slide deck (LaTeX Beamer & Canva blueprints)
 │   ├── main.tex                # 20-slide Beamer presentation source
 │   ├── main.pdf                # Compiled slide deck

@@ -1,10 +1,10 @@
 # 08 - Report and Compliance
 
-**Status:** Standalone HTML report implemented; final evidence review active
+**Status:** Standalone HTML dossier, headless Blink A4 PDF exporter, and `ReportReconciler` implemented and verified
 
 ## Output contract
 
-The report is a standalone HTML file suitable for offline opening. It contains model and dataset metadata, audit configuration, metric rows, statistical evidence, limitations, and governance context. Embedded charts or explainability artifacts must not require an external CDN or service.
+The report is a standalone HTML file suitable for offline opening, paired with an optional or companion A4 PDF compiled via `scripts/export_report_pdf.py` (`src/bias_aperture/report/pdf.py`). It contains model and dataset metadata, audit configuration, metric rows, statistical evidence, limitations, governance context, and machine-readable JSON-LD (`schema.org`) + `.manifest.json` / `.pdf.provenance.json` hashes. Embedded charts or explainability artifacts require zero external CDN or network requests (R-015).
 
 Every metric row must show:
 
@@ -21,4 +21,11 @@ The report is organized using Model Card and Dataset Datasheet ideas. Regulatory
 
 The training-data section must preserve the diagnostic boundary: BiasAperture audits a supplied model and does not train or modify it.
 
-The generated artifact currently used for the case study is `report/audit_report_val_gender.html`. Its contents must be inspected before empirical claims are finalized.
+The canonical case-study dossiers are the five FairFace validation race-axis audits under `report/`:
+- `report/audit_report_val_resnet_race.{html,pdf}` (ResNet-34 baseline)
+- `report/audit_report_val_resnet50_race.{html,pdf}` (ResNet-50)
+- `report/audit_report_val_mobilenet_race.{html,pdf}` (ViT-B/16 gc-1)
+- `report/audit_report_val_vit_race.{html,pdf}` (ViT-B/16 gc-2)
+- `report/audit_report_val_siglip_race.{html,pdf}` (SigLIP)
+
+Integrity and template parity across all canonical dossiers are verified by `ReportReconciler` (`make check-reports` / `make reconcile` / `scripts/verify.py`).

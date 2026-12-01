@@ -1,7 +1,7 @@
 # Reference audit walkthrough - retained FairFace predictions
 
 This reference traces a reproduced numerical audit of 10,954 retained prediction
-records. The historical model label is ResNet-34; exact inference/checkpoint
+records. The historical model label is ResNet-34 (21.3M parameters); exact inference/checkpoint
 provenance remains unverified. The [manifest](reference_audit_manifest.json),
 [records](reference_audit_records.csv), [exact metric evidence](reference_audit_evidence.json)
 and [machine-readable confusion counts](reference_audit_confusion_counts.csv) are
@@ -107,7 +107,7 @@ support review; see the [Commission Article 10 text](https://ai-act-service-desk
 and [EEOC four-fifths interpretation](https://www.eeoc.gov/laws/guidance/questions-and-answers-clarify-and-provide-common-interpretation-uniform-guidelines).
 The demographic logistic surrogate describes associations with prediction
 log-odds. It does not explain facial pixels, establish causes, or prove why a
-disparity exists. Native-SHAP speedup/fidelity figures are unavailable.
+disparity exists. Native-SHAP (deferred) speedup/fidelity figures are unavailable.
 
 ## Joint explanation and remaining acceptance
 

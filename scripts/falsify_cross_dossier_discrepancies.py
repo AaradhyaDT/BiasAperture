@@ -86,6 +86,18 @@ def main():
             if phrase in text:
                 discrepancies.append(f"{name}: Contains deprecated/falsified claim '{phrase}'")
 
+    # Verify canonical parameter counts from JSON are accurately reflected
+    canonical_params = {m["model_name"]: m["parameters"] for m in data}
+    for name, path in targets.items():
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for model_name, param_str in canonical_params.items():
+            if model_name in text and param_str not in text:
+                discrepancies.append(
+                    f"{name}: Missing canonical parameter count '{param_str}' for {model_name}"
+                )
+
     print("\n--- Cross-Dossier Scan Results ---")
     if discrepancies:
         print(f"[DISCREPANCIES FOUND: {len(discrepancies)}]")
@@ -95,7 +107,7 @@ def main():
     else:
         print("[SUCCESS] 0 Discrepancies detected across all 5 documentation targets!")
         print("  - All 12 headline disparity scalars match canonical JSON ground truth.")
-        print("  - All parameter counts (21.3M, 23.5M, 85.8M, 92.9M) correctly attributed.")
+        print("  - All parameter counts (21.3M, 25.6M, 85.8M, 92.9M) correctly attributed.")
         print("  - Zero deprecated claims (MobileNetV2, B=200, bare 108,501) found.")
         print("=" * 70)
         return 0
