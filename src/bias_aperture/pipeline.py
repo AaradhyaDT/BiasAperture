@@ -35,6 +35,7 @@ class AuditResult:
     report_path: Path | None
     gradcam_count: int = 0
     visual_explainability_paths: tuple[str, ...] = ()
+    visual_explainability_metadata: tuple[dict[str, Any], ...] = ()
 
 
 class AuditPipeline:
@@ -164,6 +165,7 @@ class AuditPipeline:
         # 3. Conditional Explainability
         explanations: list[ExplanationResult] = []
         visual_explainability_paths: list[str] = []
+        visual_explainability_metadata: list[dict[str, Any]] = []
         if explain:
             # Additive Logistic Surrogate (SHAP) is the core tabular explainer
             explanations = list(self._run_explainability(metrics, records))
@@ -195,6 +197,9 @@ class AuditPipeline:
                 visual_explainability_paths = list(
                     getattr(visual_explainer, "generated_paths", [])
                 )
+                visual_explainability_metadata = list(
+                    getattr(visual_explainer, "generated_metadata", [])
+                )
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
         # 4. Report Generation
@@ -224,6 +229,7 @@ class AuditPipeline:
                 report_format=report_format,
                 dataset_limitations=result.label_limitations,
                 visual_explainability_paths=visual_explainability_paths,
+                visual_explainability_metadata=visual_explainability_metadata,
             )
 
         return AuditResult(
@@ -235,6 +241,7 @@ class AuditPipeline:
             report_path=saved_path,
             gradcam_count=len(visual_explainability_paths),
             visual_explainability_paths=tuple(visual_explainability_paths),
+            visual_explainability_metadata=tuple(visual_explainability_metadata),
         )
 
     @staticmethod
@@ -292,6 +299,7 @@ class AuditPipeline:
         report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
         visual_explainability_paths: Sequence[str] = (),
+        visual_explainability_metadata: Sequence[dict[str, Any]] = (),
     ) -> Path:
         """Compile and save compliance reports in HTML, PDF, or both formats."""
         logger.info("Compiling offline compliance report to: %s...", output_report)
@@ -307,6 +315,7 @@ class AuditPipeline:
             "backend_status": backend_status,
             "dataset_limitations": dataset_limitations,
             "visual_explainability_paths": visual_explainability_paths,
+            "visual_explainability_metadata": tuple(visual_explainability_metadata),
         }
         truth, predictions = encode_binary_labels(
             [record.true_label for record in records],

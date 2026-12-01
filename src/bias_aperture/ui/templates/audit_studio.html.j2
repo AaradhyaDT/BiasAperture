@@ -4147,10 +4147,68 @@
                     return;
                 }
 
-                const intro = document.createElement("p");
-                intro.style.cssText = "color: var(--text-secondary); margin-bottom: 8px;";
-                intro.textContent = "Visual explanation overlays for sampled images highlight regions associated with model predictions.";
-                gradcamGallery.appendChild(intro);
+                const firstMeta = metaList[0] || {};
+                const firstSrc = typeof items[0] === "string"
+                    ? items[0]
+                    : (items[0] && (items[0].path || items[0].src || "")) || "";
+                let detectedMethod = String(firstMeta.method || "").toLowerCase();
+                if (!detectedMethod) {
+                    if (/occlusion_/i.test(firstSrc)) detectedMethod = "occlusion";
+                    else if (/contrastive_/i.test(firstSrc)) detectedMethod = "contrastive";
+                    else if (/eigencam_/i.test(firstSrc)) detectedMethod = "eigencam";
+                    else if (/gmar_/i.test(firstSrc)) detectedMethod = "gmar";
+                    else if (/gradcam_/i.test(firstSrc)) detectedMethod = "gradcam";
+                }
+                const methodExplainers = {
+                    occlusion: {
+                        label: "14×14 Patch Occlusion Sensitivity",
+                        desc: "Measures how much the model's prediction confidence drops when each 16×16 face region is masked. Red regions most strongly support the predicted label.",
+                    },
+                    gradcam: {
+                        label: "Grad-CAM (CNN Feature Saliency)",
+                        desc: "Highlights convolutional feature regions most strongly weighted toward the model's predicted label.",
+                    },
+                    contrastive: {
+                        label: "Contrastive Saliency (Vision-Language)",
+                        desc: "Highlights image regions that support the predicted class over the competing class, suppressing background bias.",
+                    },
+                    eigencam: {
+                        label: "Eigen-CAM (Edge-CNN Activation)",
+                        desc: "Highlights the dominant principal activation patterns across edge-CNN feature maps.",
+                    },
+                    gmar: {
+                        label: "GMAR (Attention Rollout)",
+                        desc: "Visualizes multi-head attention routing across transformer layers (shows internal token routing rather than causal pixel sensitivity).",
+                    },
+                };
+                const methodInfo = methodExplainers[detectedMethod] || {
+                    label: "Visual Saliency Overlays",
+                    desc: "Highlights spatial image regions most strongly associated with each sample's predicted label.",
+                };
+
+                const guideBox = document.createElement("div");
+                guideBox.style.cssText = "background: var(--bg-subtle, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary);";
+                const guideTitle = document.createElement("div");
+                guideTitle.style.cssText = "font-weight: 700; color: var(--text-primary); margin-bottom: 4px;";
+                guideTitle.textContent = `How to read these heatmaps · ${methodInfo.label}`;
+                const guideDesc = document.createElement("div");
+                guideDesc.style.cssText = "margin-bottom: 8px;";
+                guideDesc.textContent = methodInfo.desc;
+                const legendRow = document.createElement("div");
+                legendRow.style.cssText = "display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.72rem;";
+                const lowLbl = document.createElement("span");
+                lowLbl.textContent = "Low / Neutral (Blue)";
+                const gradBar = document.createElement("span");
+                gradBar.style.cssText = "display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8, #06b6d4, #eab308, #dc2626);";
+                const highLbl = document.createElement("span");
+                highLbl.textContent = "High Influence on Prediction (Red)";
+                legendRow.appendChild(lowLbl);
+                legendRow.appendChild(gradBar);
+                legendRow.appendChild(highLbl);
+                guideBox.appendChild(guideTitle);
+                guideBox.appendChild(guideDesc);
+                guideBox.appendChild(legendRow);
+                gradcamGallery.appendChild(guideBox);
 
                 const grid = document.createElement("div");
                 grid.className = "gradcam-grid";
@@ -4174,12 +4232,37 @@
                     const cap = document.createElement("figcaption");
                     cap.className = "gradcam-caption";
                     const srcObj = (item && typeof item === "object") ? item : meta;
-                    const parts = [
-                        srcObj.subgroup || srcObj.race || srcObj.label || `Sample ${index + 1}`,
-                        (srcObj.prediction ?? srcObj.predicted_label) != null ? `Pred: ${srcObj.prediction ?? srcObj.predicted_label}` : null,
-                        srcObj.caption || null,
-                    ].filter(Boolean);
-                    cap.textContent = parts.join(" · ");
+                    const sampleNum = srcObj.sample_index || (index + 1);
+                    const raceText = srcObj.subgroup || srcObj.race || srcObj.label || "";
+                    const ageText = srcObj.age ? ` (${srcObj.age})` : "";
+                    const headerLine = document.createElement("div");
+                    headerLine.style.cssText = "font-weight: 600; color: var(--text-primary);";
+                    headerLine.textContent = raceText ? `Sample ${sampleNum} · ${raceText}${ageText}` : `Sample ${sampleNum}`;
+                    cap.appendChild(headerLine);
+
+                    const predVal = srcObj.prediction ?? srcObj.predicted_label ?? "";
+                    const trueVal = srcObj.true_label ?? "";
+                    if (predVal || trueVal) {
+                        const predLine = document.createElement("div");
+                        predLine.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; font-size: 0.7rem; flex-wrap: wrap;";
+                        const lblSpan = document.createElement("span");
+                        lblSpan.textContent = trueVal ? `Pred: ${predVal} · True: ${trueVal}` : `Pred: ${predVal}`;
+                        predLine.appendChild(lblSpan);
+                        if (predVal && trueVal) {
+                            const isMatch = String(predVal).toLowerCase() === String(trueVal).toLowerCase();
+                            const statusPill = document.createElement("span");
+                            statusPill.textContent = isMatch ? "Correct" : "Misclassified";
+                            statusPill.style.cssText = isMatch
+                                ? "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #dcfce7; color: #166534;"
+                                : "padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #fee2e2; color: #991b1b;";
+                            predLine.appendChild(statusPill);
+                        }
+                        cap.appendChild(predLine);
+                    } else if (srcObj.caption) {
+                        const extraLine = document.createElement("div");
+                        extraLine.textContent = srcObj.caption;
+                        cap.appendChild(extraLine);
+                    }
                     fig.appendChild(cap);
                     grid.appendChild(fig);
                 });

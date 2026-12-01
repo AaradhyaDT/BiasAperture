@@ -618,6 +618,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 pass
 
             result_vex_paths = getattr(result, "visual_explainability_paths", ())
+            result_vex_meta = getattr(result, "visual_explainability_metadata", ())
             if (
                 context is not None
                 and result_vex_paths
@@ -626,6 +627,16 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 context = replace(
                     context,
                     visual_explainability_paths=result_vex_paths,
+                    visual_explainability_metadata=result_vex_meta,
+                )
+            elif (
+                context is not None
+                and result_vex_meta
+                and not context.visual_explainability_metadata
+            ):
+                context = replace(
+                    context,
+                    visual_explainability_metadata=result_vex_meta,
                 )
 
             if context is None:
@@ -645,6 +656,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                         f"{result.divergence_count} backend discrepancies."
                     ),
                     visual_explainability_paths=result_vex_paths,
+                    visual_explainability_metadata=result_vex_meta,
                 )
 
             serialized = serialize_report_context_for_ui(
