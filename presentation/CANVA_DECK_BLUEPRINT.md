@@ -3,7 +3,9 @@
 
 **Project Title:** BiasAperture: A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems  
 **Authors / Presenters:** Aaradhya Dev Tamrakar & Tisha Manandhar  
-**Institutional Program:** Fusemachines AI Fellowship (AIF) 2026 / Department of Electronics and Computer Engineering, Thapathali Campus, IOE  
+**Institutional Program:** Fusemachines AI Fellowship (AIF) 2026\
+**Aaradhya:** Electronics, Communication and Information Engineering, Kathmandu Engineering College\
+**Tisha:** Computer Engineering, Sagarmatha Engineering College\
 **Supervisor:** Shreejan Kisee (Teaching Assistant, Fusemachines AI Fellowship)  
 **Target Duration:** 15 Minutes Presentation + 10–15 Minutes Defense Scrutiny & Q&A  
 **Design Standard:** Publication-Grade 16:9 Widescreen (1920 × 1080 px), 60-30-10 Rule, Air-Gapped Visual Hierarchy
@@ -39,8 +41,8 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Canva Layout:** 2-column hero layout with deep navy header bar (`#1E40AF`).
 - **Visual Elements:**
   - Left Hero: Large bold title (`#1B365D`), subtitle in muted slate (`#475569`), fellowship cohort badge (`Fusemachines AI Fellowship 2026`).
-  - Right: Institutional logos (Fusemachines, IOE Thapathali Campus).
-  - Bottom Split Cards: Presenters (Aaradhya Dev Tamrakar & Tisha Manandhar) | Supervisor (Shreejan Kisee) & Date.
+  - Right: Fusemachines fellowship logo.
+  - Bottom Split Cards: Presenters (Aaradhya Dev Tamrakar & Tisha Manandhar, with their respective programs and colleges) | Supervisor (Shreejan Kisee) & Date.
 - **Key Takeaway:** Establishes academic rigor, institutional credibility, and project positioning.
 
 ---
