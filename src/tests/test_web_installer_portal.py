@@ -9,7 +9,7 @@ from pathlib import Path
 
 import tomllib
 
-from scripts.build_site import build_site
+from scripts.build_site import CANONICAL_SAMPLE_CSV_FILES, build_site
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SITE_DIR = REPO_ROOT / "site"
@@ -26,11 +26,15 @@ def test_pyproject_declares_template_package_data() -> None:
 
 
 def test_build_site_produces_self_contained_bundle(tmp_path: Path) -> None:
-    """Site builder emits portal HTML, studio HTML, bootstrappers, and .nojekyll."""
+    """Site builder emits portal, studio, samples, bootstrappers, and .nojekyll."""
     out_dir = build_site(tmp_path / "site_out")
     for name in ("index.html", "studio.html", "install.ps1", "install.sh", ".nojekyll"):
         assert (out_dir / name).is_file(), f"Missing built portal file: {name}"
     assert (out_dir / "studio.html").stat().st_size > 10_000
+    for csv_name in CANONICAL_SAMPLE_CSV_FILES:
+        sample_path = out_dir / "samples" / csv_name
+        assert sample_path.is_file(), f"Missing built sample CSV: {csv_name}"
+        assert sample_path.stat().st_size > 100_000
 
 
 def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:

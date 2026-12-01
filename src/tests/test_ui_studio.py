@@ -45,9 +45,11 @@ from bias_aperture.ui.serializer import (
     serialize_report_context_for_ui,
 )
 from bias_aperture.ui.server import (
+    CANONICAL_SAMPLE_CSVS,
     STUDIO_TEMPLATE_NAME,
     TEMPLATES_DIR,
     StudioHTTPRequestHandler,
+    load_sample_csv_catalog,
 )
 
 
@@ -1320,3 +1322,63 @@ def test_studio_inline_javascript_parses_cleanly(tmp_path: Path) -> None:
             assert proc.returncode == 0, (
                 f"Inline script #{idx} failed node --check:\n{proc.stderr}"
             )
+
+
+def test_sample_csv_catalog_and_studio_preview_contract() -> None:
+    """Verify embedded sample CSV catalog and preview modal markers in Studio HTML."""
+    catalog = load_sample_csv_catalog()
+    assert set(catalog.keys()) == set(CANONICAL_SAMPLE_CSVS.keys())
+    for preset_key, entry in catalog.items():
+        assert entry["preset"] == preset_key
+        assert entry["filename"] == CANONICAL_SAMPLE_CSVS[preset_key]["filename"]
+        assert entry["url"] == f"./samples/{entry['filename']}"
+        assert entry["total_rows"] == 10954
+        assert entry["columns"][:6] == [
+            "image_id",
+            "race",
+            "gender",
+            "age",
+            "true_label",
+            "predicted_label",
+        ]
+        preview_lines = [line for line in entry["preview_csv"].splitlines() if line]
+        assert len(preview_lines) == 26  # header + 25 rows
+
+    html = build_standalone_studio_html()
+    for token in (
+        'id="bias-aperture-studio-sample-csvs"',
+        'id="open-sample-csv-btn"',
+        'id="quick-download-csv-link"',
+        'id="sample-csv-modal"',
+        'id="csv-modal-source-select"',
+        'id="csv-modal-load-btn"',
+        'id="csv-modal-download-btn"',
+        ".csv-modal-backdrop",
+    ):
+        assert token in html
+
+
+def test_server_sample_csv_allowlist_and_traversal_guard() -> None:
+    """Verify /samples/<file> serves allowlisted canonical CSVs and blocks traversal."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    assigned_port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{assigned_port}"
+
+    try:
+        with urllib.request.urlopen(
+            f"{base_url}/samples/reference_audit_records.csv", timeout=10
+        ) as response:
+            assert response.status == 200
+            assert "text/csv" in response.headers.get("Content-Type", "")
+            first_line = response.readline().decode("utf-8").strip()
+            assert first_line == "image_id,race,gender,age,true_label,predicted_label"
+
+        for bad_path in ("/samples/nope.csv", "/samples/../../pyproject.toml"):
+            with pytest.raises(urllib.error.HTTPError) as exc_info:
+                urllib.request.urlopen(f"{base_url}{bad_path}", timeout=10)
+            assert exc_info.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/research/*.csv"
       - "BiasAperture_Audit_Studio.html"
       - "scripts/build_site.py"
       - ".github/workflows/pages.yml"

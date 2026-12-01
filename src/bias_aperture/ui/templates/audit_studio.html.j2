@@ -690,6 +690,167 @@
 
         }
 
+        .sample-csv-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .sample-csv-actions .btn {
+            flex: 1;
+            justify-content: center;
+            padding: 5px 8px;
+            font-size: 0.72rem;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .csv-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            z-index: 950;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .csv-modal-backdrop[hidden] {
+            display: none;
+        }
+        .csv-modal {
+            background: var(--surface);
+            border: 1px solid var(--border-prominent);
+            border-radius: 10px;
+            box-shadow: var(--shadow-md);
+            width: min(960px, 100%);
+            max-height: 84vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+        .csv-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+        .csv-modal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .csv-modal-title-wrap h3 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 700;
+        }
+        .csv-modal-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+        .csv-modal-toolbar .form-select {
+            width: auto;
+            min-width: 190px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+        .csv-modal-toolbar .form-control {
+            flex: 1;
+            min-width: 170px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+        .csv-modal-toolbar .btn {
+            padding: 6px 11px;
+            font-size: 0.78rem;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .csv-view-toggle {
+            display: inline-flex;
+            padding: 2px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface-subtle);
+            gap: 2px;
+        }
+        .csv-view-toggle button {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .csv-view-toggle button.active {
+            background: var(--surface);
+            color: var(--brand-navy);
+            box-shadow: var(--shadow-sm);
+        }
+        .csv-modal-status {
+            padding: 7px 16px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: var(--surface-subtle);
+            border-bottom: 1px solid var(--border);
+        }
+        .csv-modal-body {
+            overflow: auto;
+            flex: 1;
+            background: var(--surface);
+        }
+        .csv-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .csv-preview-table th {
+            position: sticky;
+            top: 0;
+            background: var(--surface-subtle);
+            color: var(--text-primary);
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-prominent);
+            font-weight: 700;
+            white-space: nowrap;
+            z-index: 1;
+        }
+        .csv-preview-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .csv-preview-table tr.csv-row-mismatch td {
+            background: var(--fail-bg);
+        }
+        .csv-preview-table td.csv-col-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.75rem;
+        }
+        .csv-preview-raw {
+            margin: 0;
+            padding: 14px 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            white-space: pre;
+            overflow-x: auto;
+            color: var(--text-primary);
+        }
+
         .dataset-status-card {
 
             border: 1px solid var(--border);
@@ -1913,6 +2074,9 @@
                 display: none !important;
 
             }
+            .csv-modal-backdrop {
+                display: none !important;
+            }
 
             .app-container {
 
@@ -2088,6 +2252,10 @@
 
                     </div>
                     <p class="mode-helper-note">Works without local FairFace images (browser or local server).</p>
+                    <div class="sample-csv-actions">
+                        <button type="button" class="btn btn-subtle" id="open-sample-csv-btn">Preview Sample CSV</button>
+                        <a class="btn btn-subtle" id="quick-download-csv-link" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
+                    </div>
                 </div>
 
                 <div class="direct-model-panel" id="panel-direct-model" style="display: none;">
@@ -2735,6 +2903,30 @@
         </div>
     </div>
 
+    <div class="csv-modal-backdrop" id="sample-csv-modal" role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" hidden>
+        <div class="csv-modal">
+            <div class="csv-modal-header">
+                <div class="csv-modal-title-wrap">
+                    <h3 id="csv-modal-title">Predictions CSV Preview</h3>
+                    <span class="badge badge-guard" id="csv-modal-meta">0 rows</span>
+                </div>
+                <button type="button" class="btn btn-subtle" id="csv-modal-close-btn" aria-label="Close CSV preview">Esc</button>
+            </div>
+            <div class="csv-modal-toolbar">
+                <select class="form-select" id="csv-modal-source-select" aria-label="Select predictions CSV source"></select>
+                <div class="csv-view-toggle" role="group" aria-label="CSV preview format">
+                    <button type="button" class="active" id="csv-view-table-btn">Table</button>
+                    <button type="button" id="csv-view-raw-btn">Raw CSV</button>
+                </div>
+                <input type="search" class="form-control" id="csv-modal-filter" placeholder="Filter rows (race, gender, age, image_id)..." aria-label="Filter CSV rows">
+                <button type="button" class="btn btn-primary" id="csv-modal-load-btn">Load into Audit</button>
+                <a class="btn" id="csv-modal-download-btn" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
+            </div>
+            <div class="csv-modal-status" id="csv-modal-status">Loading sample predictions CSV...</div>
+            <div class="csv-modal-body" id="csv-modal-body"></div>
+        </div>
+    </div>
+
     <!-- Embedded Lossless Pre-Computed Canonical Model Payloads -->
 
     <script id="bias-aperture-studio-presets" type="application/json">
@@ -2746,6 +2938,12 @@
     <script id="bias-aperture-studio-pareto" type="application/json">
 
         {{ pareto_points | tojson }}
+
+    </script>
+
+    <script id="bias-aperture-studio-sample-csvs" type="application/json">
+
+        {{ (sample_csv_catalog or {}) | tojson }}
 
     </script>
 
@@ -2766,6 +2964,8 @@
             const presetsData = JSON.parse(document.getElementById("bias-aperture-studio-presets").textContent || "{}");
 
             let paretoPoints = JSON.parse(document.getElementById("bias-aperture-studio-pareto").textContent || "[]");
+
+            const sampleCsvCatalog = JSON.parse(document.getElementById("bias-aperture-studio-sample-csvs")?.textContent || "{}");
 
             const defaultModelKey = "{{ default_preset or 'resnet34' }}";
 
@@ -3010,6 +3210,7 @@
                     p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
                 });
                 syncEmbeddedStudioState();
+                syncQuickDownloadCsvLink();
 
 
 
@@ -5157,7 +5358,362 @@
             window.addEventListener("resize", queueTourReposition);
             window.addEventListener("scroll", queueTourReposition, true);
 
+            // On-Site Sample CSV Preview, Download & One-Click Load
+            const openSampleCsvBtn = document.getElementById("open-sample-csv-btn");
+            const quickDownloadCsvLink = document.getElementById("quick-download-csv-link");
+            const sampleCsvModal = document.getElementById("sample-csv-modal");
+            const csvModalCloseBtn = document.getElementById("csv-modal-close-btn");
+            const csvModalTitle = document.getElementById("csv-modal-title");
+            const csvModalMeta = document.getElementById("csv-modal-meta");
+            const csvModalSourceSelect = document.getElementById("csv-modal-source-select");
+            const csvViewTableBtn = document.getElementById("csv-view-table-btn");
+            const csvViewRawBtn = document.getElementById("csv-view-raw-btn");
+            const csvModalFilter = document.getElementById("csv-modal-filter");
+            const csvModalLoadBtn = document.getElementById("csv-modal-load-btn");
+            const csvModalDownloadBtn = document.getElementById("csv-modal-download-btn");
+            const csvModalStatus = document.getElementById("csv-modal-status");
+            const csvModalBody = document.getElementById("csv-modal-body");
+
+            const fetchedSampleCsvCache = {};
+            let csvModalViewMode = "table";
+            let csvModalLastFocus = null;
+            let csvModalActiveText = "";
+            let csvModalActiveFile = "reference_audit_records.csv";
+            let csvModalIsFull = false;
+
+            function escapeHtml(value) {
+                return String(value == null ? "" : value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function parseCsvRows(text) {
+                const rows = [];
+                let row = [], field = "", quoted = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === '"') {
+                        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+                        else quoted = !quoted;
+                    } else if (!quoted && c === ",") {
+                        row.push(field);
+                        field = "";
+                    } else if (!quoted && (c === "\n" || c === "\r")) {
+                        if (c === "\r" && text[i + 1] === "\n") i++;
+                        row.push(field);
+                        if (row.some(v => v !== "")) rows.push(row);
+                        row = [];
+                        field = "";
+                    } else {
+                        field += c;
+                    }
+                }
+                if (field || row.length) {
+                    row.push(field);
+                    if (row.some(v => v !== "")) rows.push(row);
+                }
+                return rows;
+            }
+
+            function getActiveSampleCsvEntry() {
+                if (sampleCsvCatalog[currentModelKey]) return sampleCsvCatalog[currentModelKey];
+                if (sampleCsvCatalog["resnet34"]) return sampleCsvCatalog["resnet34"];
+                const keys = Object.keys(sampleCsvCatalog);
+                return keys.length ? sampleCsvCatalog[keys[0]] : null;
+            }
+
+            function syncQuickDownloadCsvLink() {
+                if (!quickDownloadCsvLink) return;
+                const entry = getActiveSampleCsvEntry();
+                if (!entry) {
+                    quickDownloadCsvLink.style.display = "none";
+                    return;
+                }
+                quickDownloadCsvLink.style.display = "";
+                quickDownloadCsvLink.href = entry.url;
+                quickDownloadCsvLink.setAttribute("download", entry.filename);
+                quickDownloadCsvLink.title = `Download ${entry.label} predictions (${entry.filename})`;
+            }
+
+            function populateCsvModalSourceOptions(preferredKey) {
+                if (!csvModalSourceSelect) return;
+                csvModalSourceSelect.innerHTML = "";
+                if (uploadedCsvContent && uploadedCsvFileName) {
+                    const opt = document.createElement("option");
+                    opt.value = "__uploaded__";
+                    opt.textContent = `Uploaded: ${uploadedCsvFileName}`;
+                    csvModalSourceSelect.appendChild(opt);
+                }
+                Object.keys(sampleCsvCatalog).forEach((key) => {
+                    const entry = sampleCsvCatalog[key];
+                    const opt = document.createElement("option");
+                    opt.value = key;
+                    opt.textContent = `${entry.label} · ${entry.filename}`;
+                    csvModalSourceSelect.appendChild(opt);
+                });
+                const availableValues = Array.from(csvModalSourceSelect.options).map(o => o.value);
+                if (preferredKey && availableValues.includes(preferredKey)) {
+                    csvModalSourceSelect.value = preferredKey;
+                } else if (availableValues.length) {
+                    csvModalSourceSelect.value = availableValues[0];
+                }
+            }
+
+            async function resolveCsvModalSourceText(sourceKey) {
+                if (sourceKey === "__uploaded__" && uploadedCsvContent) {
+                    return {
+                        text: uploadedCsvContent,
+                        filename: uploadedCsvFileName || "uploaded_predictions.csv",
+                        title: `Uploaded Predictions (${uploadedCsvFileName || "custom"})`,
+                        url: null,
+                        totalRows: null,
+                        isFull: true,
+                    };
+                }
+                const entry = sampleCsvCatalog[sourceKey] || getActiveSampleCsvEntry();
+                if (!entry) {
+                    return {
+                        text: "",
+                        filename: "predictions.csv",
+                        title: "No sample CSV available",
+                        url: null,
+                        totalRows: 0,
+                        isFull: false,
+                    };
+                }
+                if (fetchedSampleCsvCache[entry.preset]) {
+                    return {
+                        text: fetchedSampleCsvCache[entry.preset],
+                        filename: entry.filename,
+                        title: `${entry.model_name} (${entry.filename})`,
+                        url: entry.url,
+                        totalRows: entry.total_rows,
+                        isFull: true,
+                    };
+                }
+                if (window.location.protocol !== "file:") {
+                    try {
+                        const resp = await fetch(entry.url);
+                        if (resp.ok) {
+                            const fullText = await resp.text();
+                            fetchedSampleCsvCache[entry.preset] = fullText;
+                            return {
+                                text: fullText,
+                                filename: entry.filename,
+                                title: `${entry.model_name} (${entry.filename})`,
+                                url: entry.url,
+                                totalRows: entry.total_rows,
+                                isFull: true,
+                            };
+                        }
+                    } catch (err) {
+                        console.warn("Could not fetch full sample CSV, using offline snippet:", err);
+                    }
+                }
+                return {
+                    text: entry.preview_csv || "",
+                    filename: entry.filename,
+                    title: `${entry.model_name} (${entry.filename})`,
+                    url: entry.url,
+                    totalRows: entry.total_rows,
+                    isFull: false,
+                };
+            }
+
+            function renderSampleCsvBody() {
+                if (!csvModalBody) return;
+                const query = (csvModalFilter?.value || "").trim().toLowerCase();
+                if (!csvModalActiveText) {
+                    if (csvModalMeta) csvModalMeta.textContent = "0 rows";
+                    csvModalBody.innerHTML = '<div style="padding:18px;font-size:0.84rem;color:var(--text-secondary);">No CSV rows available to preview.</div>';
+                    return;
+                }
+
+                if (csvModalViewMode === "raw") {
+                    const allLines = csvModalActiveText.split(/\r?\n/);
+                    const headerLine = allLines[0] || "";
+                    const bodyLines = allLines.slice(1).filter(l => l.trim() !== "");
+                    const matched = query ? bodyLines.filter(l => l.toLowerCase().includes(query)) : bodyLines;
+                    const shown = matched.slice(0, 100);
+                    if (csvModalMeta) {
+                        csvModalMeta.textContent = `Showing ${shown.length} of ${matched.length.toLocaleString()} matching rows`;
+                    }
+                    const rawText = [headerLine, ...shown].join("\n");
+                    csvModalBody.innerHTML = `<pre class="csv-preview-raw">${escapeHtml(rawText)}</pre>`;
+                    return;
+                }
+
+                const parsed = parseCsvRows(csvModalActiveText);
+                const headers = (parsed[0] || []).map(h => h.trim().replace(/^\uFEFF/, ""));
+                const dataRows = parsed.slice(1);
+                const matchedRows = query
+                    ? dataRows.filter(r => r.some(cell => String(cell).toLowerCase().includes(query)))
+                    : dataRows;
+                const shownRows = matchedRows.slice(0, 100);
+
+                if (csvModalMeta) {
+                    csvModalMeta.textContent = `Showing ${shownRows.length} of ${matchedRows.length.toLocaleString()} matching rows · ${headers.length} cols`;
+                }
+
+                const trueIdx = headers.findIndex(h => h.toLowerCase() === "true_label" || h.toLowerCase() === "true_gender");
+                const predIdx = headers.findIndex(h => h.toLowerCase() === "predicted_label" || h.toLowerCase() === "predicted_gender");
+                const idIdx = headers.findIndex(h => h.toLowerCase() === "image_id" || h.toLowerCase() === "image");
+
+                const theadHtml = headers.map(h => `<th>${escapeHtml(h)}</th>`).join("");
+                const tbodyHtml = shownRows.map((r) => {
+                    const isMismatch = trueIdx >= 0 && predIdx >= 0 && r[trueIdx] !== undefined && r[predIdx] !== undefined && r[trueIdx] !== r[predIdx];
+                    const cells = headers.map((_, idx) => {
+                        const cls = idx === idIdx ? ' class="csv-col-mono"' : "";
+                        return `<td${cls}>${escapeHtml(r[idx] ?? "")}</td>`;
+                    }).join("");
+                    return `<tr${isMismatch ? ' class="csv-row-mismatch"' : ""}>${cells}</tr>`;
+                }).join("");
+
+                csvModalBody.innerHTML = `
+                    <table class="csv-preview-table">
+                        <thead><tr>${theadHtml}</tr></thead>
+                        <tbody>${tbodyHtml || `<tr><td colspan="${Math.max(headers.length, 1)}">No matching rows found.</td></tr>`}</tbody>
+                    </table>
+                `;
+            }
+
+            async function loadSelectedSampleCsvIntoModal(sourceKey) {
+                if (csvModalStatus) csvModalStatus.textContent = "Loading predictions CSV...";
+                const resolved = await resolveCsvModalSourceText(sourceKey);
+                csvModalActiveText = resolved.text;
+                csvModalActiveFile = resolved.filename;
+                csvModalIsFull = resolved.isFull;
+
+                if (csvModalTitle) csvModalTitle.textContent = resolved.title;
+                if (csvModalDownloadBtn) {
+                    csvModalDownloadBtn.setAttribute("download", resolved.filename);
+                    csvModalDownloadBtn.href = resolved.url || "#";
+                }
+                if (csvModalLoadBtn) {
+                    csvModalLoadBtn.style.display = sourceKey === "__uploaded__" ? "none" : "";
+                }
+                if (csvModalStatus) {
+                    if (sourceKey === "__uploaded__") {
+                        csvModalStatus.textContent = `Previewing currently loaded upload (${resolved.filename}). Rows shaded red indicate true_label != predicted_label.`;
+                    } else if (resolved.isFull) {
+                        const kb = (resolved.text.length / 1024).toFixed(1);
+                        csvModalStatus.textContent = `Full canonical CSV loaded (${Number(resolved.totalRows || 0).toLocaleString()} rows, ${kb} KB). Rows shaded red indicate true_label != predicted_label.`;
+                    } else {
+                        csvModalStatus.textContent = `Offline file:// preview (first 25 of ${Number(resolved.totalRows || 0).toLocaleString()} rows). Open via GitHub Pages or 'bias-aperture ui' for the full CSV.`;
+                    }
+                }
+                renderSampleCsvBody();
+            }
+
+            function triggerCsvDownload(filename, textContent) {
+                const blob = new Blob([textContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+
+            function openSampleCsvModal(preferredKey) {
+                if (!sampleCsvModal) return;
+                csvModalLastFocus = document.activeElement;
+                const defaultKey = preferredKey || (currentModelKey === "custom" && uploadedCsvContent ? "__uploaded__" : (sampleCsvCatalog[currentModelKey] ? currentModelKey : "resnet34"));
+                populateCsvModalSourceOptions(defaultKey);
+                sampleCsvModal.hidden = false;
+                if (csvModalCloseBtn) csvModalCloseBtn.focus();
+                loadSelectedSampleCsvIntoModal(csvModalSourceSelect ? csvModalSourceSelect.value : defaultKey);
+            }
+
+            function closeSampleCsvModal() {
+                if (!sampleCsvModal || sampleCsvModal.hidden) return;
+                sampleCsvModal.hidden = true;
+                if (csvModalLastFocus && typeof csvModalLastFocus.focus === "function") {
+                    csvModalLastFocus.focus();
+                }
+            }
+
+            if (openSampleCsvBtn) {
+                openSampleCsvBtn.addEventListener("click", () => openSampleCsvModal());
+            }
+            if (quickDownloadCsvLink) {
+                quickDownloadCsvLink.addEventListener("click", (evt) => {
+                    if (window.location.protocol === "file:") {
+                        const entry = getActiveSampleCsvEntry();
+                        if (entry && entry.preview_csv) {
+                            evt.preventDefault();
+                            triggerCsvDownload(entry.filename, entry.preview_csv);
+                        }
+                    }
+                });
+            }
+            if (csvModalCloseBtn) {
+                csvModalCloseBtn.addEventListener("click", closeSampleCsvModal);
+            }
+            if (sampleCsvModal) {
+                sampleCsvModal.addEventListener("click", (evt) => {
+                    if (evt.target === sampleCsvModal) closeSampleCsvModal();
+                });
+            }
+            if (csvModalSourceSelect) {
+                csvModalSourceSelect.addEventListener("change", () => {
+                    loadSelectedSampleCsvIntoModal(csvModalSourceSelect.value);
+                });
+            }
+            if (csvViewTableBtn && csvViewRawBtn) {
+                csvViewTableBtn.addEventListener("click", () => {
+                    csvModalViewMode = "table";
+                    csvViewTableBtn.classList.add("active");
+                    csvViewRawBtn.classList.remove("active");
+                    renderSampleCsvBody();
+                });
+                csvViewRawBtn.addEventListener("click", () => {
+                    csvModalViewMode = "raw";
+                    csvViewRawBtn.classList.add("active");
+                    csvViewTableBtn.classList.remove("active");
+                    renderSampleCsvBody();
+                });
+            }
+            if (csvModalFilter) {
+                csvModalFilter.addEventListener("input", renderSampleCsvBody);
+            }
+            if (csvModalLoadBtn) {
+                csvModalLoadBtn.addEventListener("click", async () => {
+                    const key = csvModalSourceSelect ? csvModalSourceSelect.value : "resnet34";
+                    const resolved = await resolveCsvModalSourceText(key);
+                    if (!resolved.text) return;
+                    uploadedCsvFileName = resolved.filename;
+                    uploadedCsvContent = resolved.text;
+                    runAuditBtn.disabled = false;
+                    document.getElementById("dropzone-prompt").textContent =
+                        `Loaded: ${resolved.filename} (${(resolved.text.length / 1024).toFixed(1)} KB)`;
+                    await inspectUploadedCsv(resolved.text, resolved.filename);
+                    closeSampleCsvModal();
+                });
+            }
+            if (csvModalDownloadBtn) {
+                csvModalDownloadBtn.addEventListener("click", (evt) => {
+                    const key = csvModalSourceSelect ? csvModalSourceSelect.value : "resnet34";
+                    if (key === "__uploaded__" || !csvModalDownloadBtn.getAttribute("href") || csvModalDownloadBtn.getAttribute("href") === "#" || window.location.protocol === "file:") {
+                        if (csvModalActiveText) {
+                            evt.preventDefault();
+                            triggerCsvDownload(csvModalActiveFile, csvModalActiveText);
+                        }
+                    }
+                });
+            }
+
             document.addEventListener("keydown", (evt) => {
+                if (evt.key === "Escape" && sampleCsvModal && !sampleCsvModal.hidden) {
+                    evt.preventDefault();
+                    closeSampleCsvModal();
+                    return;
+                }
                 const tag = (evt.target && evt.target.tagName) ? evt.target.tagName.toLowerCase() : "";
                 const isTyping = tag === "input" || tag === "textarea" || tag === "select";
                 if (!isTyping && evt.shiftKey && (evt.key === "T" || evt.key === "t")) {
