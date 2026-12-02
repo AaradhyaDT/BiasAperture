@@ -26,7 +26,7 @@ cross-validation layer flags differences beyond configured thresholds
 Bootstrap, hypothesis tests and reporting are shared; library agreement does
 not independently validate those components.
 
-Install the `fairness` extra for runtime backends. Fairlearn never substitutes
+Install the `fairness` extra for runtime backends (`all` or `dev` for direct Hugging Face inference and Visual XAI). Fairlearn never substitutes
 local formulas when its imports fail. A canonical-backend failure aborts the
 audit with a clear error and no newly generated report. Secondary failures remain
 isolated and produce missing-value divergence alerts when the canonical backend

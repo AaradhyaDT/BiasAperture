@@ -1,6 +1,6 @@
 # Explainability timing evidence and limits
 
-No verified native-image-SHAP comparison is currently retained. Previous claims
+No verified native-image SHAP (deferred) comparison is currently retained. Previous claims
 of 36x or 104x speedup, rank correlation rho=0.892, image-space mass ratios,
 fixed native timing/memory, and full-population latency projections are withdrawn
 from the current study. Their earlier appearance in reports is not measurement

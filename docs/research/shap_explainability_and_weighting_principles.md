@@ -1,17 +1,17 @@
-# Research Report: SHAP Explainability Principles & Feature Weighting
+# Research Report: Surrogate & Deferred SHAP Explainability Principles
 
 **Project:** BiasAperture — A Diagnostic Framework for Demographic Bias Auditing in Facial Analysis Models  
 **Workstream:** WP4 (Explainability / FR-005) · Stream D (Tracks 15 & 16)  
 **Authors:** Aaradhya Dev Tamrakar (`@AaradhyaDT`), Tisha Manandhar (`@tiixsha`)  
 **Supervised by:** Shreejan Kisee (Teaching Assistant, Fusemachines AI Fellowship)  
 **Date:** September 2026  
-**Implementation Anchor:** [`src/bias_aperture/explainability.py`](../../src/bias_aperture/explainability.py)
+**Implementation Anchor:** Surrogate attribution module [`src/bias_aperture/explainability/shap.py`](../../src/bias_aperture/explainability/shap.py)
 
 ---
 
 ## 1. Executive Summary
 
-This research document addresses the formal explainability foundations of SHAP (SHapley Additive exPlanations) and answers the core theoretical question: **how do we decide what values receive what weight in feature attribution?**
+This research document addresses the formal explainability foundations of surrogate and deferred spatial SHAP (SHapley Additive exPlanations) and answers the core theoretical question: **how do we decide what values receive what weight in feature attribution?**
 
 In summary:
 
@@ -24,11 +24,11 @@ In summary:
      $$\pi_x(z') = \frac{M - 1}{\binom{M}{|z'|} \cdot |z'| \cdot (M - |z'|)}$$
      This forms a **U-shaped weighting curve** that heavily prioritizes single-feature main effects ($|z'|=1$) and total interactive effects ($|z'|=M-1$), while down-weighting intermediate coalitions.
 3. **What "Values" Mean:** Features cannot be natively omitted from a trained neural network. Instead, "absent" features are marginalized over a reference background distribution $D_{\text{bg}}$: $v(S) = \frac{1}{|D_{\text{bg}}|} \sum_{x' \in D_{\text{bg}}} f(x_S, x'_{\bar{S}})$. The choice of baseline (zero pixels, dataset mean, or demographic cohort exemplars) directly governs what the attributions measure — deviation from a neutral state vs. deviation from a population mean.
-4. **Diagnostic Application to BiasAperture:** For facial analysis models (ResNet-34 on FairFace), pixel-level SHAP is computationally intractable ($50,176$ features). BiasAperture structures explainability by partitioning faces into semantic anatomical regions (skin tone, hair, facial geometry, background) to detect **proxy variable entanglement** (Stanley et al. 2025; EU AI Act Article 13/15) when demographic disparities are statistically flagged ($p < 0.05, n \ge 30$).
+4. **Diagnostic Application to BiasAperture:** For facial analysis models (ResNet-34 on FairFace), pixel-level SHAP is computationally intractable ($50,176$ features) and remains deferred; BiasAperture executes an exact demographic-dummy logistic surrogate by default alongside optional post-hoc Visual XAI overlays (Grad-CAM, Patch Occlusion, GMAR, Contrastive, Eigen-CAM). Future spatial partitioning (skin tone, hair, facial geometry, background) for **proxy variable entanglement** (Stanley et al. 2025; EU AI Act Article 13/15) is documented below as theoretical design.
 
 ---
 
-## 2. Theoretical Foundations of SHAP
+## 2. Theoretical Foundations of Surrogate & Deferred SHAP
 
 ### 2.1 The Cooperative Game Theory Formulation
 
@@ -79,7 +79,7 @@ _If adding feature $i$ never changes the expected prediction in any coalition, i
 $$\text{If } f(x) = f_1(x) + f_2(x), \quad \text{then } \phi_i(f_1 + f_2) = \phi_i(f_1) + \phi_i(f_2)$$
 _If the model output is an ensemble or linear combination of sub-models, the overall attribution is the sum of attributions from each sub-model._
 
-> **Significance for Bias Auditing:** Alternative attribution approaches (e.g., LIME with heuristic exponential kernels, raw saliency gradients, or decision tree Gini impurity decrease) violate one or more of these axioms. In particular, non-Shapley methods frequently violate _Consistency_ (where a feature's true impact increases, yet its assigned score paradoxically decreases). SHAP prevents this failure mode.
+> **Significance for Bias Auditing:** Alternative attribution approaches (e.g., LIME with heuristic exponential kernels, raw saliency gradients, or decision tree Gini impurity decrease) violate one or more of these axioms. In particular, non-Shapley methods frequently violate _Consistency_ (where a feature's true impact increases, yet its assigned score paradoxically decreases). Additive Shapley/SHAP surrogate methods avoid this failure mode.
 
 ---
 
@@ -202,10 +202,10 @@ $$v(S) = \frac{1}{|D_{\text{bg}}|} \sum_{x' \in D_{\text{bg}}} f(x_S, x'_{\bar{S
 
 ### 3.4 Exact Shapley Weights in Linear Surrogate Models (BiasAperture Implementation)
 
-In [`src/bias_aperture/explainability.py`](../../src/bias_aperture/explainability.py), BiasAperture implements an exact additive Shapley surrogate over demographic dummy variables:
+In [`src/bias_aperture/explainability/shap.py`](../../src/bias_aperture/explainability/shap.py), BiasAperture implements an exact additive Shapley surrogate over demographic dummy variables:
 
 ```python
-# Extracted from src/bias_aperture/explainability.py (lines 146-148)
+# Extracted from surrogate module src/bias_aperture/explainability/shap.py (lines 142-143)
 shapley_values = (X - baseline) * weights
 mean_importance = np.abs(shapley_values).mean(axis=0)
 ```
@@ -231,16 +231,16 @@ $$\phi_i = \sum_{S \subseteq N \setminus \{i\}} W(|S|) \cdot \left[ w_i (x_i - \
 
 ---
 
-## 4. Application to Facial Analysis Models (BiasAperture & ResNet-34)
+## 4. Application to Facial Analysis Models (Deferred Spatial Design)
 
-### 4.1 The Pixel Tractability Challenge & Semantic Partitioning
+### 4.1 The Pixel Tractability Challenge & Semantic Partitioning *(Deferred)*
 
 Evaluating individual pixels ($224 \times 224 = 50,176$) via KernelSHAP is computationally intractable ($2^{50176}$ combinations).
 
-BiasAperture resolves this through a two-tiered strategy:
+A future spatial-SHAP extension (currently deferred in favor of the implemented demographic logistic surrogate and post-hoc Visual XAI overlays) addresses this via two stages:
 
-1. **Hierarchical Partitioning (`shap.PartitionExplainer`):** Evaluates image superpixels using hierarchical spatial trees, drastically reducing forward passes.
-2. **Semantic Region Mapping (Face Parsing):** Groups pixels into anatomical face masks:
+1. **Hierarchical Partitioning (`shap.PartitionExplainer`, deferred):** Evaluates image superpixels using hierarchical spatial trees, drastically reducing forward passes.
+2. **Semantic Region Mapping (Face Parsing, unimplemented/deferred):** Groups pixels into anatomical face masks:
    - Skin tone / Cheeks ($R_{\text{skin}}$)
    - Hair texture ($R_{\text{hair}}$)
    - Primary facial geometry: Eyes, Nose, Mouth ($R_{\text{geo}}$)
@@ -269,9 +269,9 @@ $$\text{Attribution Mass}(R) = \frac{\sum_{(u,v) \in R} |\phi_{(u,v)}|}{\sum_{(u
 
 - **Legitimate Classification:** Attribution mass concentrates on task-relevant anatomy ($R_{\text{geo}}$: eyes, nose, mouth lines).
 - **Proxy Entanglement:** Attribution mass shifts significantly to non-target regions ($R_{\text{skin}}$ or $R_{\text{env}}$) specifically in the flagged demographic subgroup.
-- **Dual-Signal Cross-Validation:** Attribution shifts are cross-checked with the **Individual Typology Angle (ITA)** skin-tone colorimetry from [`src/bias_aperture/explainability.py`](../../src/bias_aperture/explainability.py):
+- **Optional / Deferred Dual-Signal Cross-Validation:** Planned cross-checking against the **Individual Typology Angle (ITA)** skin-tone colorimetry (currently unimplemented / reserved field `ita_value` in the surrogate module [`ExplanationResult`](../../src/bias_aperture/explainability/shap.py)):
   $$\text{ITA} = \arctan\left(\frac{L^* - 50}{b^*}\right) \times \frac{180}{\pi}$$
-  Agreement between high skin SHAP mass and extreme ITA values validates a candidate proxy variable channel.
+  Agreement between high skin deferred-SHAP mass and extreme ITA values illustrates a candidate proxy variable channel.
 
 ---
 
@@ -280,13 +280,13 @@ $$\text{Attribution Mass}(R) = \frac{\sum_{(u,v) \in R} |\phi_{(u,v)}|}{\sum_{(u
 When presenting this work during project defense or review, cite these theoretical constraints:
 
 1. **Bilodeau et al. (2022) Impossibility Theorem:**  
-   Any attribution method that is both **complete** (Efficiency) and **linear** (Additivity) **cannot reliably distinguish true causal drivers from spurious correlations or random guessing** for non-trivial model classes. SHAP reveals what features the model attended to, not whether the relationship is causal.
+   Any attribution method that is both **complete** (Efficiency) and **linear** (Additivity) **cannot reliably distinguish true causal drivers from spurious correlations or random guessing** for non-trivial model classes. Surrogate/deferred SHAP reveals what features the model attended to, not whether the relationship is causal.
 2. **Credit-Splitting Across Collinear Features:**  
    If a model relies on both skin reflectance and hair texture as joint proxies for race, Shapley's equal-division property splits attribution between them. As a result, individual feature scores may fail to reach significance unless aggregated into region masks.
 3. **Adversarial Scaffolding (Slack et al. 2020):**  
    Adversarial models can disguise discriminatory behavior by detecting when an input is being perturbed by an explainer's masking distribution, temporarily reverting to neutral predictions during audit runs.
 4. **Statutory Reporting Standard (EU AI Act Art. 13/15):**  
-   An absence of SHAP proxy signal must be documented as _"no proxy channel identified under this method"_, never as _"confirmed absence of proxy reliance"_.
+   An absence of surrogate or deferred SHAP proxy signal must be documented as _"no proxy channel identified under this method"_, never as _"confirmed absence of proxy reliance"_.
 
 ---
 
@@ -294,8 +294,8 @@ When presenting this work during project defense or review, cite these theoretic
 
 | Question                                                       | Core Technical Response                                                                                                                                                                                                                                                                                |
 | :------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **What is the mathematical foundation of SHAP?**               | Adapts Lloyd Shapley's (1953) cooperative game theory. It models input features as players cooperating to produce the prediction payout $\Delta = f(x) - \mathbb{E}[f(X)]$. It is uniquely guaranteed to satisfy Efficiency, Symmetry, Dummy, and Additivity.                                          |
+| **What is the mathematical foundation of surrogate/deferred SHAP?** | Adapts Lloyd Shapley's (1953) cooperative game theory. It models input features as players cooperating to produce the prediction payout $\Delta = f(x) - \mathbb{E}[f(X)]$. It is uniquely guaranteed to satisfy Efficiency, Symmetry, Dummy, and Additivity.                                          |
 | **Why is the subset weight $\frac{\|S\|!(M-\|S\|-1)!}{M!}$?**  | It represents the exact probability of feature $i$ joining coalition $S$ when features arrive in a uniformly random permutation. Equivalently, it is a two-stage fair draw: choose a coalition size $k$ with probability $1/M$, then choose a subset of that size with probability $1/\binom{M-1}{k}$. |
 | **How does KernelSHAP decide weights in practice?**            | KernelSHAP formulates attribution as a weighted linear regression. The Shapley Kernel $\pi_x(z')$ forms a U-shaped weighting curve that heavily weights size-1 coalitions (main effects) and size-(M-1) coalitions (total interactive effects), while suppressing noisy intermediate coalitions.       |
 | **What does the baseline value $\mathbb{E}[f(X)]$ represent?** | Missing features are marginalized over a reference background dataset $D_{\text{bg}}$. The baseline defines the "neutral reference state," so attributions represent deviations from population expectation.                                                                                           |
-| **How does BiasAperture use this in code?**                    | In `explainability.py`, when disparities are flagged ($p < 0.05, n \ge 30$), we compute exact additive Shapley values $\phi_i = w_i \cdot (x_i - \mathbb{E}[x_i])$ across demographic dummy axes via a surrogate linear model, and evaluate visual proxy attribution mass across face regions.         |
+| **How does BiasAperture use this in code?**                    | In surrogate module `src/bias_aperture/explainability/shap.py`, when disparities are flagged ($p < 0.05, n \ge 30$), we compute exact additive Shapley values $\phi_i = w_i \cdot (x_i - \mathbb{E}[x_i])$ across demographic dummy axes via a logistic surrogate (with spatial SHAP deferred and optional Visual XAI overlays separate). |

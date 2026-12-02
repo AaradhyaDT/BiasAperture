@@ -277,3 +277,34 @@ def _create_synthetic_csv(path: Path) -> None:
             )
     df = pd.DataFrame(rows)
     df.to_csv(path, index=False)
+
+
+def test_load_audit_config_extended_fields_and_boolean_string(tmp_path: Path) -> None:
+    """Verify dataset, visual-XAI fields, and quoted boolean strings parse cleanly."""
+    img_dir = tmp_path / "faces"
+    img_dir.mkdir()
+    cfg_file = tmp_path / "extended.yaml"
+    cfg_file.write_text(
+        f"""
+dataset: "custom"
+explain: "false"
+explainability: "occlusion"
+gradcam_sample_size: 25
+gradcam_image_dir: "{img_dir.as_posix()}"
+gradcam_model_name: "rizvandwiki/gender-classification"
+""",
+        encoding="utf-8",
+    )
+
+    loaded = load_audit_config(cfg_file)
+    assert loaded["dataset"] == "custom"
+    assert loaded["explain"] is False
+    assert loaded["explainability"] == "occlusion"
+    assert loaded["gradcam_sample_size"] == 25
+    assert loaded["gradcam_image_dir"] == img_dir.resolve()
+    assert loaded["gradcam_model_name"] == "rizvandwiki/gender-classification"
+
+    bad_cfg = tmp_path / "bad_explain.yaml"
+    bad_cfg.write_text('explain: "maybe"\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid 'explain'"):
+        load_audit_config(bad_cfg)

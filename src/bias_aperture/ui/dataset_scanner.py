@@ -49,6 +49,8 @@ def detect_compute_capabilities() -> dict[str, Any]:
 
             if torch.cuda.is_available():
                 device = "cuda"
+            elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                device = "mps"
         except Exception:
             device = "cpu"
 

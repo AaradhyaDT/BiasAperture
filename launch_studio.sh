@@ -6,6 +6,7 @@ cd "$SCRIPT_DIR"
 
 INSTALL_FLAG="--core"
 EXPLICIT_MODE=0
+UI_ARGS=()
 for arg in "$@"; do
   case "$arg" in
     --core)
@@ -20,6 +21,9 @@ for arg in "$@"; do
       INSTALL_FLAG="--dev"
       EXPLICIT_MODE=1
       ;;
+    *)
+      UI_ARGS+=("$arg")
+      ;;
   esac
 done
 
@@ -29,7 +33,7 @@ if [[ ! -x ".venv/bin/python" || "$EXPLICIT_MODE" -eq 1 ]]; then
 fi
 
 if command -v uv >/dev/null 2>&1; then
-  exec uv run bias-aperture ui
+  exec uv run --no-sync bias-aperture ui "${UI_ARGS[@]}"
 fi
 
-exec ".venv/bin/python" -m bias_aperture.cli ui
+exec ".venv/bin/python" -m bias_aperture.cli ui "${UI_ARGS[@]}"

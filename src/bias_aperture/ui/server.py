@@ -515,7 +515,9 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                         "Arbitrary predictions_file paths are not permitted."
                     )
                     return
-                repo_root = Path(__file__).resolve().parents[3]
+                cwd_root = Path.cwd().resolve()
+                pkg_root = Path(__file__).resolve().parents[3]
+                repo_root = cwd_root if (cwd_root / "data").is_dir() else pkg_root
                 if (
                     predictions_file == _LEGACY_FAIRFACE_CSV
                     and not (repo_root / _LEGACY_FAIRFACE_CSV).is_file()
@@ -677,6 +679,18 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                     "race_col": race_col,
                     "gender_col": gender_col,
                     "age_col": age_col,
+                    "explainability": explainability,
+                    "gradcam_sample_size": gradcam_sample_size,
+                    **(
+                        {"gradcam_image_dir": str(gradcam_image_dir)}
+                        if gradcam_image_dir is not None
+                        else {}
+                    ),
+                    **(
+                        {"gradcam_model_name": gradcam_model_name}
+                        if gradcam_model_name
+                        else {}
+                    ),
                 },
             )
             serialized["audit_summary"] = {

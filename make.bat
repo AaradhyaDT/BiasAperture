@@ -52,7 +52,7 @@ uv run --extra dev ruff format src/ %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_verify
-python scripts\verify.py %1 %2 %3 %4 %5 %6 %7 %8 %9
+uv run --extra dev python scripts\verify.py %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 
 :do_ci
@@ -63,7 +63,7 @@ echo [########........] 50%% [2/4] Ruff lint check
 uv run --extra dev ruff check src/
 if errorlevel 1 exit /b %ERRORLEVEL%
 echo [############....] 75%% [3/4] Deterministic verification (scripts/verify.py)
-python scripts\verify.py
+uv run --extra dev python scripts\verify.py
 if errorlevel 1 exit /b %ERRORLEVEL%
 echo [################] 100%% [4/4] Full pytest suite (-v)
 uv run --extra dev pytest -v --tb=short %1 %2 %3 %4 %5 %6 %7 %8 %9
@@ -139,6 +139,7 @@ echo   make check-reports Audit reports against offline contract and consistency
 echo   make ui            Launch interactive Audit Studio GUI
 echo   make ui-static     Build standalone zero-Python BiasAperture_Audit_Studio.html
 echo   make sync          Synchronize across remotes [compulsory: origin, duo; optional: org]
-echo   make install       Install project and development dependencies via uv
-echo   make clean         Remove bytecode, pytest, and ruff cache artifacts
+echo   make install        Install project and core/fairness dependencies via uv
+echo   make install-direct Install core, fairness, PyTorch, and Visual XAI dependencies via uv
+echo   make clean          Remove bytecode, pytest, and ruff cache artifacts
 exit /b 0

@@ -217,11 +217,87 @@ class HTMLReportGenerator:
             if visual_explanation and not context.visual_explainability_paths
             else None
         )
+        visual_meta = list(context.visual_explainability_metadata or ())
+        detected_xai_method = (
+            str(visual_meta[0].get("method", "")).lower()
+            if visual_meta and isinstance(visual_meta[0], dict)
+            else ""
+        )
+        if not detected_xai_method and visual_explanation is not None:
+            detected_xai_method = str(visual_explanation.metric_name).lower()
+        if not detected_xai_method and context.visual_explainability_paths:
+            first_src = str(context.visual_explainability_paths[0]).lower()
+            for candidate in (
+                "occlusion",
+                "contrastive",
+                "eigencam",
+                "gmar",
+                "gradcam",
+            ):
+                if f"{candidate}_" in first_src:
+                    detected_xai_method = candidate
+                    break
+        xai_method_labels = {
+            "gradcam": (
+                "Grad‑CAM",
+                "Grad-CAM",
+                (
+                    "Convolutional feature regions most strongly weighted toward "
+                    "each sample's predicted label."
+                ),
+            ),
+            "occlusion": (
+                "14x14 Patch Occlusion Sensitivity",
+                "14x14 Patch Occlusion",
+                (
+                    "Measures prediction confidence drop when each 16x16 face region "
+                    "is masked; red indicates high influence."
+                ),
+            ),
+            "gmar": (
+                "GMAR (Attention Rollout)",
+                "GMAR",
+                (
+                    "Multi-head attention routing across transformer layers "
+                    "(token routing, not causal pixel sensitivity)."
+                ),
+            ),
+            "contrastive": (
+                "Contrastive Saliency (Vision-Language)",
+                "Contrastive Saliency",
+                (
+                    "Highlights image regions supporting the predicted class over "
+                    "the competing class."
+                ),
+            ),
+            "eigencam": (
+                "Eigen-CAM (Edge-CNN Activation)",
+                "Eigen-CAM",
+                "Dominant principal activation patterns across edge-CNN feature maps.",
+            ),
+        }
+        visual_xai_title, visual_xai_unavailable_label, visual_xai_desc = (
+            xai_method_labels.get(
+                detected_xai_method,
+                (
+                    "Visual Saliency Overlays",
+                    "Visual XAI",
+                    (
+                        "Spatial heat-maps illustrating which regions most influenced "
+                        "each sampled prediction."
+                    ),
+                ),
+            )
+        )
 
         return {
             "context": context,
             "app_version": __version__,
             "visual_explainability_paths": context.visual_explainability_paths,
+            "visual_explainability_metadata": visual_meta,
+            "visual_xai_title": visual_xai_title,
+            "visual_xai_unavailable_label": visual_xai_unavailable_label,
+            "visual_xai_desc": visual_xai_desc,
             "gradcam_unavailable_reason": gradcam_unavailable_reason,
             "summary_metrics": summary_metrics,
             "subgroup_matrix": valid_groups,

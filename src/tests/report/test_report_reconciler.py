@@ -73,7 +73,7 @@ def test_reconciler_audit_detects_empty_directory(tmp_path: Path):
 
 
 def test_reconciler_audit_clean_on_live_reports():
-    """Verify all 7 pre-compiled dossiers in report/ pass deterministic audit."""
+    """Verify all 5 pre-compiled dossiers in report/ pass deterministic audit."""
     reconciler = ReportReconciler(Path("report"))
     issues = reconciler.audit_dossiers()
     assert issues == [], (
@@ -84,11 +84,46 @@ def test_reconciler_audit_clean_on_live_reports():
 def test_reconciler_summary_properties():
     """Verify ReconciliationSummary property aliases function correctly."""
     summary = ReconciliationSummary(
-        total_scanned=7,
-        clean_count=7,
+        total_scanned=5,
+        clean_count=5,
         issues=[],
         healed_reports=["rep1.html", "rep2.html"],
     )
-    assert summary.scanned_count == 7
+    assert summary.scanned_count == 5
     assert summary.healed_count == 2
     assert summary.is_clean is True
+
+
+def test_reconciler_refresh_manifest_updates_hashes(tmp_path: Path):
+    """Verify _refresh_manifest keeps sibling .manifest.json hashes synchronized."""
+    import hashlib
+    import json
+
+    html_p = tmp_path / "audit_report_val_test_race.html"
+    pdf_p = tmp_path / "audit_report_val_test_race.pdf"
+    prov_p = tmp_path / "audit_report_val_test_race.pdf.provenance.json"
+    manifest_p = tmp_path / "audit_report_val_test_race.manifest.json"
+
+    html_p.write_text("<html>updated</html>", encoding="utf-8")
+    pdf_p.write_bytes(b"%PDF-1.4 updated")
+    prov_p.write_text('{"pages": 2}', encoding="utf-8")
+    manifest_p.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "outputs": {
+                    html_p.name: {"sha256": "stale", "bytes": 0},
+                    pdf_p.name: {"sha256": "stale", "bytes": 0},
+                    prov_p.name: {"sha256": "stale", "bytes": 0},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ReportReconciler._refresh_manifest(html_p, pdf_p)
+    refreshed = json.loads(manifest_p.read_text(encoding="utf-8"))
+    for p in (html_p, pdf_p, prov_p):
+        expected_sha = hashlib.sha256(p.read_bytes()).hexdigest()
+        assert refreshed["outputs"][p.name]["sha256"] == expected_sha
+        assert refreshed["outputs"][p.name]["bytes"] == p.stat().st_size

@@ -131,15 +131,16 @@ def _compute_dataset_fingerprint(labels_csv: Path, images_dir: Path) -> str:
 
 
 def _import_direct_ml() -> tuple[Any, Any, Any, Any]:
-    """Lazy-import PyTorch, PIL, and Transformers with actionable install guidance."""
+    """Lazy-import PyTorch, PIL, Torchvision, and Transformers with install guidance."""
     try:
         import torch
+        import torchvision  # noqa: F401
         from PIL import Image
         from transformers import AutoImageProcessor, AutoModelForImageClassification
     except ImportError as exc:
         raise RuntimeError(
             "Direct Hugging Face inference requires optional ML dependencies "
-            "(torch, pillow, transformers). Install them with:\n"
+            "(torch, torchvision, pillow, transformers). Install them with:\n"
             "  Windows: install.bat --direct\n"
             "  Linux/macOS: ./install.sh --direct\n"
             "  pip/uv: uv sync --extra direct (or pip install -e '.[direct]')"
@@ -287,21 +288,21 @@ class HuggingFaceGenderRunner:
                 f"{scan.get('reason')}"
             )
 
-        labels_csv = (root_path / scan["labels_csv"]).resolve()
-        if not labels_csv.is_file():
-            # scan["labels_csv"] may be repo-relative or relative to root_path
-            alt_csv = Path(scan["labels_csv"]).resolve()
-            if alt_csv.is_file():
-                labels_csv = alt_csv
-            else:
-                labels_csv = next(
-                    p
-                    for p in (
-                        root_path / "data" / "fairface_label_val.csv",
-                        root_path / "fairface_label_val.csv",
-                    )
-                    if p.is_file()
-                )
+        direct_candidates = [
+            root_path / "data" / "fairface_label_val.csv",
+            root_path / "fairface_label_val.csv",
+            root_path / scan["labels_csv"],
+            Path(scan["labels_csv"]).resolve(),
+        ]
+        labels_csv = next(
+            (p.resolve() for p in direct_candidates if p.is_file()),
+            None,
+        )
+        if labels_csv is None:
+            raise FileNotFoundError(
+                f"FairFace labels CSV not found under '{root_path}' "
+                f"({scan['labels_csv']})."
+            )
 
         images_dir = next(
             p

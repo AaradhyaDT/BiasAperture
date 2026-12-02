@@ -22,10 +22,10 @@ help:
 	@echo "  make test-parallel Run full test suite concurrently via pytest-xdist (--parallel)"
 	@echo "  make lint          Run ruff linter check"
 	@echo "  make format        Run ruff code formatter"
-	@echo "  make verify        Run deterministic verification suite (AST, lint, SHA, report integrity)
-  make ci            Run full local CI pipeline (format check, lint, verify, pytest)
-  make ci-disable    Disable GitHub Actions workflows on origin
-  make ci-enable     Re-enable GitHub Actions workflows on origin"
+	@echo "  make verify        Run deterministic verification suite (AST, lint, SHA, report integrity)"
+	@echo "  make ci            Run full local CI pipeline (format check, lint, verify, pytest)"
+	@echo "  make ci-disable    Disable GitHub Actions workflows on origin"
+	@echo "  make ci-enable     Re-enable GitHub Actions workflows on origin"
 	@echo "  make audit         Run CLI audit pipeline on sample predictions"
 	@echo "  make pdf           Export HTML compliance report to A4 PDF"
 	@echo "  make reconcile     Self-heal and regenerate all HTML reports and companion PDFs"
@@ -33,7 +33,8 @@ help:
 	@echo "  make ui            Launch interactive Audit Studio GUI"
 	@echo "  make ui-static     Build standalone zero-Python BiasAperture_Audit_Studio.html"
 	@echo "  make sync          Synchronize across remotes (compulsory: origin, duo; optional: org)"
-	@echo "  make install       Install project and development dependencies via uv"
+	@echo "  make install       Install project and core/fairness dependencies via uv"
+	@echo "  make install-direct Install core, fairness, PyTorch, and Visual XAI dependencies via uv"
 	@echo "  make clean         Remove bytecode, pytest, and ruff cache artifacts"
 
 install:
@@ -58,7 +59,7 @@ format:
 	uv run --extra dev ruff format src/
 
 verify:
-	$(PYTHON) scripts/verify.py
+	uv run --extra dev python scripts/verify.py
 
 ci:
 	@echo "[####............] 25% [1/4] Ruff format check"
@@ -66,7 +67,7 @@ ci:
 	@echo "[########........] 50% [2/4] Ruff lint check"
 	uv run --extra dev ruff check src/
 	@echo "[############....] 75% [3/4] Deterministic verification (scripts/verify.py)"
-	$(PYTHON) scripts/verify.py
+	uv run --extra dev python scripts/verify.py
 	@echo "[################] 100% [4/4] Full pytest suite (-v)"
 	uv run --extra dev pytest -v --tb=short
 
@@ -84,10 +85,10 @@ pdf:
 	uv run --extra dev python scripts/export_report_pdf.py report/audit_report_val_resnet_race.html report/audit_report_val_resnet_race.pdf
 
 reconcile:
-	$(PYTHON) scripts/reconcile_reports.py --heal
+	uv run --extra dev python scripts/reconcile_reports.py --heal
 
 check-reports:
-	$(PYTHON) scripts/reconcile_reports.py --check
+	uv run --extra dev python scripts/reconcile_reports.py --check
 
 ui:
 	uv run --extra dev python -m bias_aperture.cli ui

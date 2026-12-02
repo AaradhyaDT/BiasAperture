@@ -2314,6 +2314,7 @@
                                 <option value="auto" selected>Auto by Architecture (CNN→Grad-CAM, ViT→Patch Occlusion, VLM→Contrastive)</option>
                                 <option value="gradcam">Grad-CAM (CNNs)</option>
                                 <option value="occlusion">Patch Occlusion (Vision Transformers / Model-Agnostic)</option>
+                                <option value="gmar">GMAR (Attention Rollout)</option>
                                 <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
                                 <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
                                 <option value="none">SHAP Only (Skip Visual Heatmaps)</option>
@@ -2467,6 +2468,7 @@
                             <option value="auto">Auto by Architecture (CNN→Grad-CAM, ViT→Occlusion, VLM→Contrastive)</option>
                             <option value="gradcam">Grad-CAM (CNNs)</option>
                             <option value="occlusion">Patch Occlusion (ViTs / Model-Agnostic)</option>
+                            <option value="gmar">GMAR (Attention Rollout)</option>
                             <option value="contrastive">Contrastive Saliency (SigLIP / CLIP)</option>
                             <option value="eigencam">Eigen-CAM (Edge CNNs)</option>
                         </select>
@@ -3211,8 +3213,12 @@
             function renderModelData() {
 
                 if (!currentModelData) {
-                    modelDisplayName.textContent = "Canonical reports unavailable";
-                    modelDisplayMeta.textContent = "Restore the repository report directory to load presets.";
+                    modelDisplayName.textContent = "Custom CSV / Direct Audit Ready";
+                    modelDisplayMeta.textContent = "No pre-compiled canonical presets detected in this directory — upload a predictions CSV or run a Direct HF Audit.";
+                    const summaryEl = document.getElementById("overview-summary");
+                    if (summaryEl) {
+                        summaryEl.textContent = "Run a CSV or Direct Hugging Face audit from the left panel to populate interactive metrics.";
+                    }
                     return;
                 }
                 document.getElementById("overview-summary").textContent =
@@ -4199,7 +4205,7 @@
                 const lowLbl = document.createElement("span");
                 lowLbl.textContent = "Low / Neutral (Blue)";
                 const gradBar = document.createElement("span");
-                gradBar.style.cssText = "display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8, #06b6d4, #eab308, #dc2626);";
+                gradBar.style.cssText = "display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8, #06b6d4, #22c55e, #eab308, #dc2626);";
                 const highLbl = document.createElement("span");
                 highLbl.textContent = "High Influence on Prediction (Red)";
                 legendRow.appendChild(lowLbl);
@@ -4353,7 +4359,11 @@
 
                     .then(res => {
 
-                        if (!res.ok) throw new Error("PDF compilation returned status " + res.status);
+                        if (!res.ok) {
+                            return res.json().catch(() => ({})).then(data => {
+                                throw new Error(data.error || ("PDF compilation returned status " + res.status));
+                            });
+                        }
 
                         return res.blob();
 

@@ -87,6 +87,14 @@ jobs:
               fi
 
               # ── Verify issue exists and is not a PR ──────────────────────
+              ISSUE_NUM=$(gh api "repos/${REPO}/issues/${ISSUE}" \
+                --jq '.number // empty' 2>/dev/null || true)
+
+              if [ -z "$ISSUE_NUM" ]; then
+                echo "    #${ISSUE} does not exist — skipping."
+                continue
+              fi
+
               ISSUE_STATE=$(gh api "repos/${REPO}/issues/${ISSUE}" \
                 --jq '.pull_request // empty' 2>/dev/null || true)
 

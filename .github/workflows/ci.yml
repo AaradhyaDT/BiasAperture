@@ -6,6 +6,10 @@ on:
     paths:
       - "src/**"
       - "scripts/**"
+      - "site/**"
+      - "BiasAperture_Audit_Studio.html"
+      - "report/**"
+      - "docs/research/*.csv"
       - "pyproject.toml"
       - "Makefile"
       - "make.bat"
@@ -15,6 +19,10 @@ on:
     paths:
       - "src/**"
       - "scripts/**"
+      - "site/**"
+      - "BiasAperture_Audit_Studio.html"
+      - "report/**"
+      - "docs/research/*.csv"
       - "pyproject.toml"
       - "Makefile"
       - "make.bat"
@@ -55,7 +63,7 @@ jobs:
         run: uv run --extra dev ruff format --check src/
 
       - name: Run deterministic verification suite
-        run: uv run python scripts/verify.py
+        run: uv run --extra dev python scripts/verify.py
 
       # Serial execution (53.3s-95.6s) outperforms pytest-xdist -n auto (128.2s) on 4-vCPU
       # runners by avoiding 4x execnet cold-imports of torch/aif360/shap and OpenMP thread thrashing.

@@ -1,10 +1,12 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.4.4
+    rev: v0.16.5
     hooks:
       - id: ruff
         args: [--fix]
+        files: ^src/
       - id: ruff-format
+        files: ^src/
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
@@ -19,6 +21,6 @@ repos:
     hooks:
       - id: check-stale-claims
         name: Check for stale/overstated claims (dataset scale, UTKFace, SHAP)
-        entry: python scripts/check_stale_claims.py
+        entry: python3 scripts/check_stale_claims.py
         language: system
         files: \.(md|tex)$

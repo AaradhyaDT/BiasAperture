@@ -124,7 +124,7 @@ def _resolve_dataset(
         fetch_dataset_from_public_url(
             request.dataset_url,
             target_root,
-            force=request.force_rerun,
+            force=True,
             progress_cb=_fetch_progress,
             cancel_event=cancel_event,
         )
@@ -339,6 +339,9 @@ def run_direct_audit(
                 context,
                 visual_explainability_metadata=audit_res.visual_explainability_metadata,
             )
+
+        if context is None:
+            context = getattr(audit_res, "report_context", None)
 
         if context is None:
             from bias_aperture.report.generator import ReportContext

@@ -318,3 +318,57 @@ def test_occlusion_explainer_causal_localization(tmp_path: Path) -> None:
     corner_mean = float(cam[:32, :32].mean())
     assert center_mean > 0.5
     assert corner_mean < 0.1
+
+
+def test_infer_target_class_respects_inverted_id2label() -> None:
+    """Verify BaseVisualExplainer target index respects model.config.id2label."""
+    from bias_aperture.explainability.base import infer_target_class
+
+    record = SubjectRecord(
+        image_id="val/1.jpg",
+        race="White",
+        gender="Female",
+        age="20-29",
+        true_label="Female",
+        predicted_label="Female",
+    )
+    inverted_model = SimpleNamespace(
+        config=SimpleNamespace(id2label={0: "Male", 1: "Female"})
+    )
+    assert infer_target_class(record, model=inverted_model) == 1
+    assert infer_target_class(record, model=None) == 0
+
+
+def test_report_template_renders_method_aware_visual_xai_heading() -> None:
+    """Verify HTML report renders method-specific heading and sample caption."""
+    from bias_aperture.report.generator import HTMLReportGenerator, ReportContext
+    from bias_aperture.schema import MetricResult
+
+    ctx = ReportContext(
+        metrics=[
+            MetricResult(
+                metric_name="demographic_parity_difference",
+                subgroup="ALL",
+                metric_value=0.05,
+                p_value=0.01,
+                ci_lower=0.01,
+                ci_upper=0.09,
+                subgroup_sample_size=100,
+            )
+        ],
+        visual_explainability_paths=("data:image/png;base64,AAAA",),
+        visual_explainability_metadata=(
+            {
+                "method": "occlusion",
+                "sample_index": 1,
+                "race": "Black",
+                "age": "20-29",
+                "predicted_label": "Female",
+                "true_label": "Female",
+            },
+        ),
+    )
+    html = HTMLReportGenerator().generate(ctx)
+    assert "Visual Explainability (14x14 Patch Occlusion Sensitivity)" in html
+    assert "Sample 1" in html
+    assert "Black" in html

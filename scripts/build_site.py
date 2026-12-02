@@ -25,6 +25,10 @@ FORBIDDEN_CDN_TOKENS = (
     "http://fonts.googleapis.com",
     "<script src=",
     '<link rel="stylesheet" href="http',
+    '<img src="http',
+    "@import url(http",
+    "@import url('http",
+    '@import url("http',
 )
 
 

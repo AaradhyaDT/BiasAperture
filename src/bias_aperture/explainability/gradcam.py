@@ -622,6 +622,7 @@ class GradCamExplainer:
                     self.generated_metadata.append(
                         {
                             "image_id": str(record.image_id),
+                            "method": "gradcam",
                             "race": str(getattr(record, "race", "")),
                             "gender": str(getattr(record, "gender", "")),
                             "age": str(getattr(record, "age", "")),

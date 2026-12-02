@@ -51,7 +51,7 @@ Per row: `metric_name`, `subgroup`, `subgroup_sample_size`,
 **Statistical Extension Fields (Non-breaking, Phase 2):**
 - `raw_p_value`: Unadjusted asymptotic p-value from metric-specific test.
 - `adjusted_p_value`: FWER-adjusted p-value via Holm–Bonferroni step-down.
-- `hypothesis_family`: Test grouping (`"selection_rate"`, `"tpr_conditional"`, `"conditional_odds"`).
+- `hypothesis_family`: Test grouping (`"selection_rate"`, `"conditional_odds"`).
 - `adjustment_method`: Adjustment label (e.g. `"holm_bonferroni"`).
 
 `metric_name` is one of: `demographic_parity_difference`,

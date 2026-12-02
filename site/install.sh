@@ -56,7 +56,15 @@ fi
 if [[ "$REF" == refs/* ]]; then
   ARCHIVE_URL="${REPO_URL}/archive/${REF}.zip"
 else
-  ARCHIVE_URL="${REPO_URL}/archive/refs/heads/${REF}.zip"
+  HEAD_URL="${REPO_URL}/archive/refs/heads/${REF}.zip"
+  TAG_URL="${REPO_URL}/archive/refs/tags/${REF}.zip"
+  if command -v curl >/dev/null 2>&1 && curl -fsSIL "${HEAD_URL}" >/dev/null 2>&1; then
+    ARCHIVE_URL="${HEAD_URL}"
+  elif command -v curl >/dev/null 2>&1 && curl -fsSIL "${TAG_URL}" >/dev/null 2>&1; then
+    ARCHIVE_URL="${TAG_URL}"
+  else
+    ARCHIVE_URL="${HEAD_URL}"
+  fi
 fi
 
 echo "=================================================================="
@@ -81,13 +89,13 @@ install_with_extras() {
   local extras="$1"
   local spec="bias_aperture[${extras}] @ ${ARCHIVE_URL}"
   echo "[*] Installing ${spec} ..."
-  uv tool install --force --python 3.12 "${spec}"
+  uv tool install --force --python ">=3.11" "${spec}"
 }
 
 if [[ "$MODE" == "direct" ]]; then
   if ! install_with_extras "all"; then
-    echo "[WARN] Extra [all] is unavailable on ref '${REF}'; falling back to [fairness]..." >&2
-    install_with_extras "fairness"
+    echo "[ERROR] Direct installation (bias_aperture[all]) failed. Re-run with --core for CSV-only installation." >&2
+    exit 1
   fi
 else
   install_with_extras "fairness"

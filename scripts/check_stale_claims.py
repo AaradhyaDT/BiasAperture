@@ -62,8 +62,8 @@ class Rule:
 RULES: tuple[Rule, ...] = (
     Rule(
         name="bare-108501",
-        # matches 108,501 / 108501 / LaTeX 108{,}501 spacing groups
-        target=re.compile(r"\b108[\s{},]*501\b"),
+        # matches 108,501 / 108501 / LaTeX 108{,}501 / 108.501 / 108-501
+        target=re.compile(r"\b108[\s{},._-]*501\b"),
         qualifiers=(
             re.compile(r"\breleased\b", re.IGNORECASE),
             re.compile(r"\bpre-discard\b", re.IGNORECASE),
@@ -94,7 +94,7 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         name="shap-not-qualified",
-        target=re.compile(r"\bSHAP\b"),
+        target=re.compile(r"\bSHAP\b", re.IGNORECASE),
         qualifiers=(
             re.compile(r"\bsurrogate\b", re.IGNORECASE),
             re.compile(r"\bdeferred\b", re.IGNORECASE),

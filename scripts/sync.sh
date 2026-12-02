@@ -22,12 +22,20 @@ PULL_ONLY=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -m|--message)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: $1 requires a commit message argument." >&2
+                exit 2
+            fi
             MESSAGE="$2"
             shift 2
             ;;
         -PullOnly|--pull-only)
             PULL_ONLY=true
             shift
+            ;;
+        -*)
+            echo "Error: Unsupported flag in native sync.sh fallback: $1 (use pwsh scripts/sync.ps1 for full flag support)." >&2
+            exit 2
             ;;
         *)
             MESSAGE="$1"

@@ -1,5 +1,7 @@
 # BiasAperture — Master Proposal Defense Dossier
 
+> **Historical Phase 1 Proposal Dossier.** Preserved as the Phase 1 proposal baseline; subsequent v1.0+ implementations (`Python >=3.11`, Pillow + Headless Blink PDF, symmetric multi-group DIR/DPD, BCa `(None, None)` unavailability guard, and 5-model canonical benchmarks) are documented in [`README.md`](../README.md) and [`specs/`](../specs/).
+
 ### Complete Phase 1 Documentation, Specification, Literature Review, Architecture, and Defense Preparation Framework
 
 **Project Title:** _BiasAperture: A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems_  

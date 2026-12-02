@@ -290,7 +290,9 @@ class ReportReconciler:
                 continue
             try:
                 HTMLReportGenerator().save(context, html_path)
-                _convert_pdf(html_path, html_path.with_suffix(".pdf"))
+                pdf_path = html_path.with_suffix(".pdf")
+                _convert_pdf(html_path, pdf_path)
+                cls._refresh_manifest(html_path, pdf_path)
             except Exception as exc:
                 logger.error("Failed to render/export %s: %s", name, exc)
                 export_issues.append(
@@ -307,3 +309,38 @@ class ReportReconciler:
             issues=issues,
             healed_reports=healed,
         )
+
+    @staticmethod
+    def _refresh_manifest(html_path: Path, pdf_path: Path) -> None:
+        """Keep sibling .manifest.json output hashes synchronized after healing."""
+        manifest_path = html_path.with_suffix(".manifest.json")
+        if not manifest_path.is_file():
+            return
+        try:
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        outputs = data.get("outputs")
+        if not isinstance(outputs, dict):
+            return
+        prov_path = pdf_path.with_suffix(".pdf.provenance.json")
+        candidates = {
+            html_path.name: html_path,
+            pdf_path.name: pdf_path,
+            prov_path.name: prov_path,
+        }
+        updated = False
+        for key, meta in outputs.items():
+            if not isinstance(meta, dict):
+                continue
+            target = candidates.get(Path(key).name)
+            if target is not None and target.is_file():
+                meta["sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+                meta["bytes"] = target.stat().st_size
+                updated = True
+        if updated:
+            manifest_path.write_text(
+                json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )

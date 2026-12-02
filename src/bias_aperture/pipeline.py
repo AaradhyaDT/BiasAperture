@@ -36,6 +36,7 @@ class AuditResult:
     gradcam_count: int = 0
     visual_explainability_paths: tuple[str, ...] = ()
     visual_explainability_metadata: tuple[dict[str, Any], ...] = ()
+    report_context: ReportContext | None = None
 
 
 class AuditPipeline:
@@ -94,8 +95,8 @@ class AuditPipeline:
         # Self-healing column name resolution for standard FairFace CSV layouts
         if predictions_file.suffix.lower() == ".csv" and predictions_file.exists():
             try:
-                with predictions_file.open("r", encoding="utf-8") as f:
-                    first_line = f.readline().strip()
+                with predictions_file.open("r", encoding="utf-8-sig") as f:
+                    first_line = f.readline().lstrip("\ufeff").strip()
                 headers = [h.strip() for h in first_line.split(",")]
                 if race_col not in headers and "subgroup_race" in headers:
                     race_col = "subgroup_race"
@@ -203,6 +204,31 @@ class AuditPipeline:
         explained_count = sum(bool(e.feature_attributions) for e in explanations)
 
         # 4. Report Generation
+        backend_status = (
+            "Cross-library validation incomplete. Unavailable backend(s): "
+            + ", ".join(orchestrator.backend_failures)
+            if orchestrator.backend_failures
+            else (
+                f"Both backend executions completed; {len(divergences)} "
+                "point-estimate discrepancies detected."
+                if backend == "dual"
+                else "Single backend execution; no cross-library validation."
+            )
+        )
+        report_context = self._build_report_context(
+            metrics=metrics,
+            records=records,
+            model_name=model_name,
+            dataset_name=dataset_name,
+            protected_attr=protected_attr,
+            explanations=explanations,
+            backend=backend,
+            backend_status=backend_status,
+            model_description=model_description,
+            dataset_limitations=result.label_limitations,
+            visual_explainability_paths=visual_explainability_paths,
+            visual_explainability_metadata=visual_explainability_metadata,
+        )
         saved_path: Path | None = None
         if output_report is not None:
             saved_path = self._generate_report(
@@ -214,22 +240,13 @@ class AuditPipeline:
                 protected_attr=protected_attr,
                 explanations=explanations,
                 backend=backend,
-                backend_status=(
-                    "Cross-library validation incomplete. Unavailable backend(s): "
-                    + ", ".join(orchestrator.backend_failures)
-                    if orchestrator.backend_failures
-                    else (
-                        f"Both backend executions completed; {len(divergences)} "
-                        "point-estimate discrepancies detected."
-                        if backend == "dual"
-                        else "Single backend execution; no cross-library validation."
-                    )
-                ),
+                backend_status=backend_status,
                 model_description=model_description,
                 report_format=report_format,
                 dataset_limitations=result.label_limitations,
                 visual_explainability_paths=visual_explainability_paths,
                 visual_explainability_metadata=visual_explainability_metadata,
+                report_context=report_context,
             )
 
         return AuditResult(
@@ -242,6 +259,7 @@ class AuditPipeline:
             gradcam_count=len(visual_explainability_paths),
             visual_explainability_paths=tuple(visual_explainability_paths),
             visual_explainability_metadata=tuple(visual_explainability_metadata),
+            report_context=report_context,
         )
 
     @staticmethod
@@ -285,10 +303,9 @@ class AuditPipeline:
         return explanations
 
     @staticmethod
-    def _generate_report(
+    def _build_report_context(
         metrics: list[MetricResult],
         records: list,
-        output_report: Path,
         model_name: str,
         dataset_name: str,
         protected_attr: str,
@@ -296,13 +313,11 @@ class AuditPipeline:
         backend: str,
         backend_status: str,
         model_description: str | None = None,
-        report_format: str | None = None,
         dataset_limitations: tuple[str, ...] = (),
         visual_explainability_paths: Sequence[str] = (),
         visual_explainability_metadata: Sequence[dict[str, Any]] = (),
-    ) -> Path:
-        """Compile and save compliance reports in HTML, PDF, or both formats."""
-        logger.info("Compiling offline compliance report to: %s...", output_report)
+    ) -> ReportContext:
+        """Assemble a complete ReportContext with cohort counts and provenance."""
         context_kwargs: dict[str, Any] = {
             "metrics": metrics,
             "model_name": model_name,
@@ -370,7 +385,42 @@ class AuditPipeline:
         if model_description:
             context_kwargs["model_description"] = model_description
 
-        context = ReportContext(**context_kwargs)
+        return ReportContext(**context_kwargs)
+
+    @staticmethod
+    def _generate_report(
+        metrics: list[MetricResult],
+        records: list,
+        output_report: Path,
+        model_name: str,
+        dataset_name: str,
+        protected_attr: str,
+        explanations: list[ExplanationResult],
+        backend: str,
+        backend_status: str,
+        model_description: str | None = None,
+        report_format: str | None = None,
+        dataset_limitations: tuple[str, ...] = (),
+        visual_explainability_paths: Sequence[str] = (),
+        visual_explainability_metadata: Sequence[dict[str, Any]] = (),
+        report_context: ReportContext | None = None,
+    ) -> Path:
+        """Compile and save compliance reports in HTML, PDF, or both formats."""
+        logger.info("Compiling offline compliance report to: %s...", output_report)
+        context = report_context or AuditPipeline._build_report_context(
+            metrics=metrics,
+            records=records,
+            model_name=model_name,
+            dataset_name=dataset_name,
+            protected_attr=protected_attr,
+            explanations=explanations,
+            backend=backend,
+            backend_status=backend_status,
+            model_description=model_description,
+            dataset_limitations=dataset_limitations,
+            visual_explainability_paths=visual_explainability_paths,
+            visual_explainability_metadata=visual_explainability_metadata,
+        )
 
         # Resolve format: explicit flag overrides file extension, otherwise auto-detect
         target_path = Path(output_report).resolve()

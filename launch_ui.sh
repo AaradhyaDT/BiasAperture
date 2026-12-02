@@ -13,13 +13,13 @@ if [ -x ".venv/bin/python" ]; then
     PYTHON_CMD=".venv/bin/python"
 elif command -v uv >/dev/null 2>&1; then
     echo "[BiasAperture] Launching interactive Audit Studio server via uv..."
-    exec uv run --extra dev python -m bias_aperture.cli ui "$@"
+    exec uv run --extra fairness python -m bias_aperture.cli ui "$@"
 elif command -v python3 >/dev/null 2>&1; then
     PYTHON_CMD="python3"
 fi
 
 if [ -n "$PYTHON_CMD" ]; then
-    echo "[BiasAperture] Starting local Audit Studio server on http://127.0.0.1:8501..."
+    echo "[BiasAperture] Starting local Audit Studio server..."
     export PYTHONPATH="src:${PYTHONPATH:-}"
     exec "$PYTHON_CMD" -m bias_aperture.cli ui "$@"
 fi

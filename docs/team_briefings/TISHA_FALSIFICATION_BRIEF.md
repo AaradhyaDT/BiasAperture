@@ -6,23 +6,23 @@
 
 ---
 
-## Part 1: Issue #56 — SigLIP2 Vision-Language Benchmark Integration (Model 5)
+## Part 1: Issue #56 — SigLIP Vision-Language Benchmark Integration (Model 5)
 
 ### Target Checkpoint & Checkpoint Architecture
 - **Model Identifier:** `prithivMLmods/Realistic-Gender-Classification` (Hugging Face)
-- **Base Backbone:** `google/siglip2-base-patch16-224` (Vision-Language Contrastive Foundation Model)
+- **Base Backbone:** `google/siglip-base-patch16-224` (Vision-Language Contrastive Foundation Model)
 - **Primary Deliverables:**
   - `scripts/predict_siglip.py`
   - Validation split predictions CSV: `data/processed/fairface_predictions_siglip_val.csv` ($N = 10,954$)
   - Standalone HTML dossier & companion A4 PDF
   - Unit tests: `src/tests/test_predict_siglip.py`
-  - 5-model comparative benchmark table update in `PERSONAL_LOG.md`
+  - 5-model comparative benchmark table update in canonical benchmark docs
 
 ### Falsification Traps & Architectural Guardrails
 
 #### 1. Architectural Taxonomy Guardrail (Supervised Head vs. Zero-Shot VLM)
 - **The Trap:** Claiming that this evaluation benchmarks "zero-shot vision-language inference via text prompt similarity".
-- **The Ground Truth:** While the vision encoder was pretrained with SigLIP2 sigmoid contrastive language-image loss, `prithivMLmods/Realistic-Gender-Classification` is fine-tuned as a standard classification model (`SiglipForImageClassification`) with a dedicated 2-unit linear head (`num_labels=2`).
+- **The Ground Truth:** While the vision encoder was pretrained with SigLIP sigmoid contrastive language-image loss, `prithivMLmods/Realistic-Gender-Classification` is fine-tuned as a standard classification model (`SiglipForImageClassification`) with a dedicated 2-unit linear head (`num_labels=2`).
 - **Defense Requirement:** In documentation, presentations, and thesis text, classify Model 5 as a *Fine-Tuned Sigmoid Contrastive Vision Tower (`SiglipForImageClassification`)*, **not** zero-shot open-vocabulary scoring. This prevents an external examiner from challenging prompt engineering methodology.
 
 #### 2. Label Polarity Inversion Falsification
@@ -37,7 +37,7 @@
 
 #### 3. Image Preprocessing & Normalization Contract
 - **The Trap:** Reusing ImageNet mean/standard deviation normalization (`mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]`) or center-cropping transforms from `predict_resnet50.py`.
-- **The Ground Truth:** SigLIP2 processors (`SiglipImageProcessor`) resize images directly to $224 \times 224$ and rescale pixel intensities to $[-1.0, 1.0]$ via `rescale_factor = 1/127.5` with `image_mean = [0.5, 0.5, 0.5]` and `image_std = [0.5, 0.5, 0.5]`.
+- **The Ground Truth:** SigLIP processors (`AutoImageProcessor` / `SiglipImageProcessor`) resize images directly to $224 \times 224$ and rescale pixel intensities to $[-1.0, 1.0]$ via `rescale_factor = 1/127.5` with `image_mean = [0.5, 0.5, 0.5]` and `image_std = [0.5, 0.5, 0.5]`.
 - **Requirement:** Rely strictly on `AutoImageProcessor.from_pretrained("prithivMLmods/Realistic-Gender-Classification")` inside the PyTorch `Dataset` collator rather than custom TorchVision transforms.
 
 #### 4. Audit-Cohort Integrity & Schema Lock (Milestone M1)

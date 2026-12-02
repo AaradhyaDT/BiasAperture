@@ -78,7 +78,7 @@ The retained predictions are historically labelled ResNet-34. Their exact
 checkpoint and original preprocessing are not authenticated by this export.
 Four other model dossiers remain [historical](../report/historical/README.md)
 until their inputs and provenance are independently recovered. Unsupported
-native-SHAP timing and fidelity figures are withdrawn.
+native-image SHAP (deferred) timing and fidelity figures are withdrawn.
 
 ## Reproduction
 

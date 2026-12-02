@@ -1,5 +1,7 @@
 # BiasAperture — Pre-Proposal Defense Reading Guide
 
+> **Historical Proposal-Phase Study Guide.** Prepared prior to Phase 1 proposal defense; runtime BCa degeneracy (`(None, None)` unavailable/GUARD policy), deferred OvR, and v1.0+ canonical benchmarks are governed by [`specs/06-statistics-and-confidence.md`](../specs/06-statistics-and-confidence.md) and [`docs/REPORT_REVIEW_GUIDE.md`](REPORT_REVIEW_GUIDE.md).
+
 **Document Purpose:** Foundational study guide and conceptual roadmap distilled from all primary-source syntheses, mathematical harmonizations, and examiner defense strategies for **BiasAperture**.  
 **Audience:** Aaradhya Dev Tamrakar & Tisha Manandhar (Fusemachines AI Fellowship Capstone Defense).  
 **Status:** Synchronized with research specification freeze through `ba69af4`; guide created at `99bf3aa`.  
