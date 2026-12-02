@@ -11,7 +11,7 @@ Over the course of the project, five foundational modules were engineered and ri
     \item \textbf{Dual-Mode Model Interfacing:} Flexible model adapters capable of ingesting precomputed predictions files (\gls{csv}/\gls{json}) and executing direct in-process inference across PyTorch deep learning models.
     \item \textbf{Heterogeneous Backend Harmonization:} Mathematical reconciliation of disparate metric conventions between Fairlearn and AIF360, establishing verifiable parity across the Core Four disparity metrics (\gls{dpd}, \gls{dir}, \gls{eod}, and \gls{eop}).
     \item \textbf{Inferential Statistical Safeguards:} An uncertainty quantification engine providing exact $p$-values via Pearson's $\chi^2$ test of independence and 95\% confidence intervals computed via stratified bias-corrected and accelerated (BCa) bootstrap resampling with at least 1{,}000 draws ($B \ge 1{,}000$), fully meeting NFR-002.
-    \item \textbf{Dual-Format Compliance Reporting:} Single-command generation of self-contained, air-gapped \gls{html} compliance dossiers paired with cryptographically verified companion A4 \glspl{pdf} compiled via a cross-platform headless Blink engine, featuring inline SVG metric whiskers and machine-readable JSON-LD metadata.
+    \item \textbf{Dual-Format Compliance Reporting \& Audit Studio:} Single-command generation of self-contained, air-gapped \gls{html} compliance dossiers paired with cryptographically verified companion A4 \glspl{pdf} compiled via a cross-platform headless Blink engine, featuring inline SVG metric whiskers and machine-readable JSON-LD metadata, alongside an interactive Audit Studio (\texttt{ui} and standalone browser bundle), one-click \texttt{direct-audit}, and architecture-aware Visual XAI (\texttt{Grad-CAM}, $14\times 14$ Patch Occlusion, \texttt{GMAR}, Contrastive Saliency, \texttt{Eigen-CAM}; image-native pixel \gls{shap} deferred).
 \end{enumerate}
 
 Empirical benchmarking across five vision models on the full FairFace validation cohort ($N = 10{,}954$ images) demonstrated the practical relevance of the Kleinberg--Chouldechova impossibility theorem. Under unequal demographic base rates across racial groups, models exhibit an unavoidable Pareto tension between error-rate parity (achieved by ResNet-34 with $\text{EOD} = 0.053$) and selection parity (achieved by ViT-B/16 gc-1 with $\text{DIR} = 0.851$). Furthermore, comparative evaluation of two fine-tuned Vision Transformer checkpoints (gc-1 vs.\ gc-2) demonstrated that model fairness is acutely sensitive to fine-tuning distributions and hyperparameters, proving that demographic safety cannot be inherited from base foundation weights alone.
@@ -36,10 +36,11 @@ To maintain rigorous scientific and engineering integrity, \Cref{tab:capability_
 \textbf{Headless PDF Exporter} & Automated A4 companion PDF via Blink engine & \textcolor{ParityGreen}{\textbf{Delivered}} \\
 \textbf{5-Model Benchmark} & ResNet-34, ResNet-50, ViT gc-1, ViT gc-2, SigLIP & \textcolor{ParityGreen}{\textbf{Delivered}} \\
 \textbf{Surrogate Attribution} & Additive logistic surrogate on demographic indicators & \textcolor{ParityGreen}{\textbf{Delivered}} \\
+\textbf{Interactive Audit Studio} & Local web \gls{ui}, standalone browser HTML, and web installer portal (originally Cut-List \#1) & \textcolor{ParityGreen}{\textbf{Delivered (Phase 2)}} \\
+\textbf{Direct Audit \& Visual XAI} & One-click FairFace fetch, cached HF inference, and Grad-CAM / Occlusion / GMAR / Contrastive / Eigen-CAM & \textcolor{ParityGreen}{\textbf{Delivered (Phase 2)}} \\
 \midrule
-\textbf{Interactive Web UI} & Browser-based dashboard (Cut-List \#1) & \textcolor{AlertAmber}{\textbf{Descope: Cut \#1}} \\
-\textbf{UTKFace Benchmark} & Dataset excluded due to taxonomy collapse (Cut \#2) & \textcolor{AlertAmber}{\textbf{Descope: Cut \#2}} \\
-\textbf{Pixel-Level Saliency} & Image-space SHAP deferred due to quadratic complexity & \textcolor{AlertAmber}{\textbf{Deferred}} \\
+\textbf{UTKFace Benchmark} & Dataset cut and excluded due to taxonomy collapse (Cut \#2) & \textcolor{AlertAmber}{\textbf{Descope: Cut \#2}} \\
+\textbf{Pixel-Level SHAP Saliency} & Image-space \gls{shap} deferred due to quadratic complexity & \textcolor{AlertAmber}{\textbf{Deferred}} \\
 \midrule
 \textbf{Algorithmic Mitigation} & In-training reweighting / post-hoc threshold shifting & \textcolor{AlertCrimson}{\textbf{Out of Scope}} \\
 \textbf{Synthetic Generation} & Diffusion / GAN facial generation & \textcolor{AlertCrimson}{\textbf{Out of Scope}} \\

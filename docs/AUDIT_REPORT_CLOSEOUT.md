@@ -1,6 +1,6 @@
 # Audit report closeout candidate
 
-Updated: 29 October 2026. Implementation issue: #86, under report closeout #77.
+Updated: 29 October 2026 (historical closeout snapshot; as of December 2026 the test suite has expanded to 297 passing tests and 108 deterministic `verify.py` checks). Implementation issue: #86, under report closeout #77.
 
 The current dossier pairs [HTML](../report/audit_report_val_resnet_race.html) with
 [A4 PDF](../report/audit_report_val_resnet_race.pdf). Its visual hierarchy builds on
@@ -61,7 +61,7 @@ The retained export's original checkpoint/preprocessing lineage remains
 unverified. Four additional model prediction exports were not found in the local
 project searches or the connected Drive search. Their dossiers are preserved byte
 for byte as [historical](../report/historical/README.md), with hashes. They are
-excluded from current quantitative comparison. Unsupported native-SHAP timing and
+excluded from current quantitative comparison. Unsupported native-SHAP (deferred) timing and
 fidelity claims are withdrawn.
 
 Tisha's independent reproduction and review, a final comparative scope decision,

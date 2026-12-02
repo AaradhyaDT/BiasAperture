@@ -23,8 +23,8 @@
           \item \textbf{Data Ingestion \& Alignment:} Reads FairFace; validates formats; maps labels into unified schema.
           \item \textbf{Model Interface:} Framework-agnostic prediction ingestion (CSV/JSON or PyTorch model).
           \item \textbf{Fairness Engine:} Strategy pattern over Fairlearn \& AIF360; computes Core Four metrics + stats.
-          \item \textbf{Explainability Layer:} Selectively triggered proxy attribution on flagged disparities.
-          \item \textbf{Report Generator:} Flat Jinja2 compiler assembling zero-network offline HTML dossier.
+          \item \textbf{Explainability Layer:} Demographic surrogate attribution plus architecture-aware Visual XAI (\texttt{Grad-CAM}, Occlusion, \texttt{GMAR}, Contrastive, \texttt{Eigen-CAM}).
+          \item \textbf{Report \& Studio:} Offline HTML dossier + A4 Blink PDF, interactive Audit Studio, and \texttt{direct-audit} runner.
         \end{enumerate}
       \end{card}
 

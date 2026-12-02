@@ -1,17 +1,22 @@
 # FairFace Validation Images Setup Guide
 
-## Status:  INFERENCE COMPLETE
+## Status: AUTOMATED FETCH + CANONICAL INFERENCE COMPLETE
 
-The validation inference was executed successfully and produced the verified predictions file at `data/processed/fairface_predictions_val.csv`. No additional image download or inference setup is required for the current repository state.
+For most workflows, you **do not** need to download FairFace manually: `bias-aperture direct-audit` (via `src/bias_aperture/dataset_fetcher.py`) automatically fetches stratified FairFace validation images without sign-in, and all five canonical prediction CSVs are already committed under `data/processed/`. Use the manual instructions below only when provisioning the complete local 10,954-image split offline.
 
 **Verified evidence**:
 
-- `10954/10954 images processed`
-- ` CSV written: .../fairface_predictions_val.csv`
-- ` SCHEMA VALID`
-- ` INFERENCE COMPLETE`
+- `10954/10954 images processed` across 5 canonical checkpoints
+- `data/processed/fairface_predictions_val.csv` (`ResNet-34` baseline), `fairface_predictions_resnet50_val.csv`, `fairface_predictions_mobilenet_val.csv` (`ViT-B/16 gc-1`), `fairface_predictions_vit_val.csv` (`ViT-B/16 gc-2`), `fairface_predictions_siglip_val.csv`
+- Canonical compliance dossiers generated under `report/audit_report_val_*_race.{html,pdf}`
 
-## Option 1: Manual Download (Recommended - Simplest)
+## Option 0: Automatic Stratified Fetch (Recommended)
+
+```bash
+uv run --extra direct bias-aperture direct-audit --model-id crangana/trained-gender --sample-size 700
+```
+
+## Option 1: Manual Download (Full Local Split)
 
 ### Step 1: Download the ZIP from Google Drive
 
@@ -42,15 +47,12 @@ Expand-Archive -Path "fairface_val_padding0.25.zip" -DestinationPath "."
 ## Option 2: Direct Download with PowerShell (If Manual Download Fails)
 
 ```powershell
-# CD to the project root
-cd "C:\Users\Aaradhya\Downloads\_Organized\Fuse AI Fellowship\Capstone Project\fuseai-fellowship\BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
-
-# Download ZIP
+# Run from the BiasAperture repository root
 $GoogleDriveFileId = "1Z1RqRo0_JiavaZw2yzZG6WETdZQ8qX86"
 $OutputZip = "fairface_val_padding0.25.zip"
 
-# This is complex because Google Drive blocks direct downloads
-# Recommended: Use browser to download instead (Option 1)
+# Google Drive often throttles direct curl downloads for large archives;
+# use a browser download (Option 1) or Option 0 (bias-aperture direct-audit).
 ```
 
 ---
@@ -92,7 +94,7 @@ FairFace/
 ### 1. Verify Image Count
 
 ```powershell
-cd "C:\Users\Aaradhya\Downloads\_Organized\Fuse AI Fellowship\Capstone Project\fuseai-fellowship"
+# Run from the repository root
 (Get-ChildItem 'data/fairface-img-margin025-trainval/faces/val' -Recurse -Filter "*.jpg" | Measure-Object).Count
 # Should return: 10954
 ```
@@ -156,14 +158,14 @@ If it's the second, update the inference script path accordingly.
 
 | Step | Status | File/Output |
 |------|--------|------------|
-| 1. Download label CSV |  Done | `FairFace/data/fairface_label_val.csv` (10,954 records) |
-| 2. Prepare local FairFace data |  Done | local validation split available in `data/fairface-img-margin025-trainval` |
-| 3. Run inference |  Done | `data/processed/fairface_predictions_val.csv` (10,954 rows) |
-| 4. Validate schema |  Done | ` SCHEMA VALID` |
-| 5. Generate audit/report |  Done | `report/audit_report_val_gender.html` (12 metric rows) |
+| 1. Download label CSV | Done | `data/fairface-img-margin025-trainval/data/fairface_label_val.csv` (10,954 records) |
+| 2. Prepare local FairFace data | Done | Local validation split or `bias-aperture direct-audit` stratified fetch |
+| 3. Run inference | Done | 5 canonical prediction CSVs under `data/processed/` (10,954 rows each) |
+| 4. Validate schema | Done | `SCHEMA VALID` |
+| 5. Generate audit/report | Done | Canonical dossiers under `report/audit_report_val_*_race.{html,pdf}` |
 
 ---
 
-**Current state**: The inference baseline and first gender audit report are complete. Remaining work is report review and empirical table finalization.
+**Current state**: Automated stratified fetch (`dataset_fetcher.py`), cached HF inference (`inference.py`), and all five canonical FairFace validation dossiers are complete.
 
-**Next action**: Review the generated report and finalize the empirical tables in `report/main.pdf`.
+**Next action**: Use `make audit` / `make reconcile` to reproduce or inspect canonical dossiers, or run `bias-aperture direct-audit` for new checkpoints.

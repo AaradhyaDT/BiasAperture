@@ -1,6 +1,6 @@
 # BiasAperture: Complete Low-Level Technical Overview
 
-**Date:** September 2, 2026  
+**Date:** December 1, 2026 (`v1.0.0+`)  
 **Audience:** Developers, Implementers, Statistical Auditors  
 **Purpose:** Single-source reference for all low-level technical details of BiasAperture
 
@@ -13,10 +13,10 @@
 3. [Core Fairness Metrics](#fairness-metrics)
 4. [Statistical Rigor Layer](#statistical-rigor)
 5. [Backend Harmonization & Cross-Validation](#backend-harmonization)
-6. [Data Ingestion Pipeline (WP2)](#data-ingestion)
-7. [Compliance Report Generation (WP3)](#compliance-report)
-8. [Explainability Layer](#explainability)
-9. [FairFace Model Architecture](#fairface-model)
+6. [Data Ingestion & Direct Inference Pipeline](#data-ingestion)
+7. [Compliance Report Generation & Companion PDF](#compliance-report)
+8. [Explainability & Multi-Model Visual XAI Layer](#explainability)
+9. [FairFace Model Architecture & 5-Model Canonical Benchmark](#fairface-model)
 10. [Module Organization](#module-organization)
 11. [Guards & Safety Mechanisms](#guards)
 12. [Execution Flow (Happy Path)](#execution-flow)
@@ -27,17 +27,17 @@
 
 ### What it does
 
-- Ingest facial image datasets and demographic model predictions
-- Execute dual-backend fairness computations (Fairlearn + AIF360)
-- Measure demographic disparities across 7 races, 2 genders, 9 age groups
-- Generate standalone HTML compliance reports (EU AI Act & NIST AI RMF compliant)
-- Trigger targeted surrogate explainability (SHAP deferred) on statistically significant disparities
+- Ingest facial image datasets and demographic model predictions (CSV/JSON), or fetch FairFace validation images automatically and run cached Hugging Face inference via `bias-aperture direct-audit`
+- Execute dual-backend fairness computations (`Fairlearn` + `AIF360`) across 7 races, 2 genders, 9 age groups, and `race_gender` intersections
+- Generate standalone offline HTML compliance dossiers paired with immutable A4 companion PDFs (headless Blink via `scripts/export_report_pdf.py`)
+- Trigger demographic Surrogate SHAP on statistically significant disparities ($p < 0.05$, $n \ge 30$) plus optional architecture-aware Visual XAI (`Grad-CAM`, $14\times 14$ Patch `Occlusion`, `GMAR`, `Contrastive`, `Eigen-CAM`; image-native pixel SHAP optional/deferred)
+- Provide an interactive local and standalone zero-Python Audit Studio (`src/bias_aperture/ui/`, `BiasAperture_Audit_Studio.html`)
 
 ### What it explicitly does NOT do (hard scope boundary)
 
 - **No model retraining or fine-tuning** (strictly diagnostic)
 - **No in-processing weight debiasing** or synthetic data generation
-- **No web UI or PDF generation** (CLI + HTML only)
+- **No causal claims from attribution** (Surrogate SHAP and Visual XAI provide exploratory diagnostic clues only)
 - **No model internals modification** or mitigation algorithms
 
 ---
@@ -254,23 +254,20 @@ The $n \ge 30$ threshold is an **engineering minimum screening invariant (NFR-00
 
 ### Two Independent Fairness Backends
 
-**FairlearnBackend** (`fairness/fairlearn_backend.py`):
+**`FairlearnBackend`** (`src/bias_aperture/fairness/backends.py`):
 
-- Multi-class native pass (no OvR decomposition needed internally)
-- max-of-gaps for EOD
-- Unsigned EOP [0, 1]
-- Deterministic metric computation via `fairlearn.metrics.*`
+- Multi-class native pass (`fairlearn.metrics.MetricFrame`)
+- max-of-gaps for EOD and unsigned EOP `[0, 1]`
 
-**AIF360Backend** (`fairness/aif360_backend.py`):
+**`AIF360Backend`** (`src/bias_aperture/fairness/backends.py` + `backend_adapters.py`):
 
-- N one-vs-rest binary runs (OvR decomposition required)
-- Manual max-of-gaps adaptation (overrides AIF360's default mean-of-gaps)
+- One-vs-rest / binary rate extraction via AIF360 `ClassificationMetric`
+- Manual max-of-gaps adaptation (overrides AIF360's `average_odds_difference`)
 - `abs()` on signed EOP before storing
-- Uses BinaryLabelDataset strategy
 
-### CrossValidationOrchestrator
+### `CrossValidationOrchestrator`
 
-Located in `fairness/orchestrator.py`:
+Located in `src/bias_aperture/fairness/orchestration.py`:
 
 ```python
 class CrossValidationOrchestrator:
@@ -584,49 +581,60 @@ age_preds    = torch.argmax(age_logits, dim=1)
 ```
 src/bias_aperture/
 ├── schema.py                    # Locked contracts (SubjectRecord, MetricResult)
-├── model_interface.py           # Adapter pattern (PredictionsFile, InProcess)
-├── data_ingestion.py            # Stream A (WP2): Validation, OvR transformer
-├── report/
-│   ├── __init__.py
-│   ├── generator.py             # Stream B (WP3): Jinja2 compilation
-│   └── templates/               # HTML templates + CSS
+├── config.py                    # YAML audit configuration loader
+├── model_interface.py           # Adapter pattern (PredictionsFileInterface, InProcessInterface)
+├── data_ingestion.py            # Ingestion facade (with ingestion_contracts.py, ingestion_validation.py)
+├── dataset_fetcher.py           # Zero-sign-in stratified FairFace validation fetcher & cache
+├── dataset_adapters.py          # Dataset label adapters
+├── inference.py                 # Cached batched Hugging Face / PyTorch inference runner
+├── direct_runner.py             # One-click direct-audit orchestrator
+├── cohort_profiling.py          # Subgroup & intersectional support profiling
+├── transformations.py           # Label transformations
+├── pipeline.py                  # Reusable end-to-end audit execution
+├── cli.py / cli_parser.py       # CLI entry points (audit, direct-audit, ui/gui/studio)
+├── explainability.py            # Compatibility facade re-exporting explainability/
+├── explainability/
+│   ├── __init__.py              # Public explainability API
+│   ├── base.py                  # BaseVisualExplainer contract
+│   ├── dispatcher.py            # Architecture-aware auto-dispatch (CNN/ViT/Multimodal/Edge)
+│   ├── gradcam.py               # GradCamExplainer + non-CNN guards
+│   ├── occlusion.py             # 14x14 Patch OcclusionExplainer (ViT auto-dispatch default)
+│   ├── gmar.py                  # GMARExplainer (legacy ViT attention rollout)
+│   ├── contrastive.py           # ContrastiveExplainer (SigLIP/CLIP with portrait labels)
+│   ├── eigencam.py              # EigenCamExplainer (Edge/Quantized CNNs)
+│   ├── shap.py                  # ShapExplainerEngine (Surrogate SHAP) + optional SpatialShapEngine / ITA
+│   └── validation.py            # Grad-CAM mathematical & empirical fidelity validation
 ├── fairness/
 │   ├── __init__.py
 │   ├── base.py                  # Shared sample-size logic, FairnessBackend ABC
-│   ├── fairlearn_backend.py     # FairlearnBackend implementation
-│   ├── aif360_backend.py        # AIF360Backend implementation
-│   ├── orchestrator.py          # CrossValidationOrchestrator
-│   ├── statistics.py            # BCa bootstrap, Chi-squared, Holm-Bonferroni
-│   └── exceptions.py            # Custom exceptions
-├── explainability.py            # Demographic-dummy surrogate attribution
-├── cli.py                       # High-level CLI facade
-└── __init__.py
+│   ├── backends.py              # FairlearnBackend & AIF360Backend implementations
+│   ├── backend_adapters.py      # Harmonized metric extraction adapters
+│   ├── metrics.py               # Pure-math Core Four definitions & zero-denom policy
+│   ├── orchestration.py         # CrossValidationOrchestrator
+│   ├── statistics.py            # BCa bootstrap, metric-specific Chi-squared/Fisher, Holm-Bonferroni
+│   └── adversarial_audit_fuzzer.py # Stress fuzzer for statistical invariants
+├── report/
+│   ├── __init__.py
+│   ├── analysis.py / narrative.py / metadata_registry.py
+│   ├── generator.py             # Jinja2 offline HTML compilation
+│   ├── pdf.py                   # Headless Blink A4 PDF exporter + .pdf.provenance.json
+│   ├── reconciler.py            # Self-healing ReportReconciler & evidence verification
+│   ├── report_extractor.py / reconciliation_extraction.py / reconciliation_support.py
+│   └── templates/               # report.html.j2, visuals.html.j2
+└── ui/
+    ├── __init__.py
+    ├── server.py / job_manager.py
+    ├── dataset_scanner.py       # Local FairFace validation split scanner
+    ├── serializer.py            # Studio payload & HTML context extractor
+    └── templates/audit_studio.html.j2 # Interactive Paper/Obsidian Audit Studio
 
-tests/
-├── test_schema.py               # Schema invariants
-├── test_data_ingestion.py       # Validation modes, OvR transformer
-├── test_model_interface.py      # Interface contracts
-├── test_backend_harmonization.py # Divergence detection
-├── test_known_answer_fairness_metrics.py # Math verification
-└── test_offline_report_contract.py # HTML generation
+src/tests/                       # 297 pytest tests across cli, explainability, fairness,
+                                 # ingestion, integration, report, schema, UI & portal
 ```
 
 ### Public API
 
-Primary entry point: `bias_aperture/cli.py`
-
-```python
-# High-level facade
-def audit_model(
-    predictions_file: str,
-    demographic_mapping: dict[str, str],
-    task_mapping: dict[str, str],
-    output_html: str,
-    backend: Literal["fairlearn", "aif360", "both"] = "both",
-    profiling_mode: bool = False
-) -> Path:
-    """Execute complete audit pipeline and export compliance report."""
-```
+Primary entry points: `bias_aperture/cli.py` (`audit`, `direct-audit`, `ui`/`gui`/`studio`) and `bias_aperture/pipeline.py` (`run_audit`).
 
 ---
 
@@ -714,6 +722,6 @@ Step 8: Report
 
 ---
 
-**Document Version**: 1.0  
-**Last Updated**: 2026-09-02  
-**Status**: Locked (Milestone M1 Complete)
+**Document Version**: 2.0  
+**Last Updated**: 2026-12-01  
+**Status**: Synchronized with `v1.0.0+` (`297` pytest tests, `108/108` `scripts/verify.py` checks)

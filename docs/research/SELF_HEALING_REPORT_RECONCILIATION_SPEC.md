@@ -77,10 +77,10 @@ Provides deterministic auditing and self-healing:
 
 | Dossier | Architecture | Demographic Axis | Key Evaluated Finding |
 |---|---|---|---|
-| `audit_val_race_verified.html` | ResNet-34 Multi-Task | Race (7 groups) | Validated dual-backend consensus, DPD=0.053, DIR=0.923 |
-| `audit_report_val_resnet_race.html` | ResNet-34 Baseline | Race (7 groups) | Benchmark baseline across FairFace validation split |
-| `audit_report_val_gender.html` | ResNet-34 Baseline | Gender (2 groups) | Binary gender audit with conditional support checks |
-| `audit_report_val_race_gender_shap.html` | ResNet-34 Intersectional | Race × Gender (14 groups) | Intersectional audit with surrogate attribution |
-| `audit_report_val_vit_race.html` | ViT-B/16 gc-2 | Race (7 groups) | 85.8M parameter Vision Transformer disparity profile |
-| `audit_report_val_resnet50_race.html` | ResNet-50 Baseline | Race (7 groups) | 25.6M parameter residual network disparity profile |
-| `audit_report_val_mobilenet_race.html` | ViT-B/16 gc-1 | Race (7 groups) | 85.8M parameter Vision Transformer checkpoint retained under the historical `mobilenet` basename |
+| `audit_report_val_resnet_race.html` | ResNet-34 Baseline | Race (7 groups) | Canonical benchmark baseline across FairFace validation split ($N = 10,954$) |
+| `report/historical/audit_report_val_gender.html` | ResNet-34 Baseline (Historical) | Gender (2 groups) | Quarantined historical binary gender snapshot (preserved under `report/historical/`) |
+| `report/historical/audit_report_val_race_gender_shap.html` | ResNet-34 Intersectional (Historical) | Race × Gender | Quarantined historical intersectional snapshot with Surrogate SHAP attribution |
+| `audit_report_val_vit_race.html` | ViT-B/16 gc-2 | Race (7 groups) | 85.8M parameter Vision Transformer (`rizvandwiki/gender-classification-2`) disparity profile |
+| `audit_report_val_resnet50_race.html` | ResNet-50 Baseline | Race (7 groups) | 25.6M parameter residual network (`crangana/trained-gender`) disparity profile |
+| `audit_report_val_mobilenet_race.html` | ViT-B/16 gc-1 | Race (7 groups) | 85.8M parameter Vision Transformer (`rizvandwiki/gender-classification`) retained under historical `mobilenet` basename |
+| `audit_report_val_siglip_race.html` | SigLIP Multimodal | Race (7 groups) | 92.9M parameter contrastive VLM (`prithivMLmods/Realistic-Gender-Classification`) disparity profile |

@@ -154,8 +154,8 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Canva Layout:** Split layout. Left: Selective pipeline flow. Right: Scientific boundary callout.
 - **Visual Elements:**
   - Left: Selective execution diagram (only disparities with $p < 0.05$ and $n \ge 30$ trigger attribution).
-  - Right: Additive demographic logistic surrogate & objective CIELAB Individual Typology Angle ($\text{ITA}$) colorimetry.
-  - Bottom Banner: **Impossibility Theorem Notice (Bilodeau et al., 2022)**: Explanations provide proxy clues, never causal proof of discrimination.
+  - Right: Additive demographic logistic Surrogate SHAP (image-native pixel SHAP deferred) paired with architecture-aware Visual XAI (`Grad-CAM`, 14×14 Patch `Occlusion`, `GMAR`, `Contrastive`, `Eigen-CAM`).
+  - Bottom Banner: **Impossibility Theorem Notice (Bilodeau et al., 2022)**: Explanations provide exploratory proxy clues, never causal proof of discrimination.
 - **Key Takeaway:** Fast, selective attribution without ungrounded causal claims.
 
 ---
@@ -176,11 +176,11 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Canva Layout:** Comparison table + Pareto trade-off highlight.
 - **Visual Elements:**
   - Benchmark Table comparing 5 models:
-    - **ResNet-34**: Acc 91.8%, EOD 0.053 (PASS), DIR 0.713 (FAIL 4/5ths).
-    - **ResNet-50**: Acc 96.2%, EOD 0.082 (PASS), DIR 0.741 (FAIL 4/5ths).
-    - **ViT-B/16 (gc-1)**: Acc 91.4%, EOD 0.232 (FAIL), DIR 0.851 (PASS 4/5ths).
-    - **ViT-B/16 (gc-2)**: Acc 89.2%, EOD 0.268 (FAIL), DIR 0.527 (FAIL 4/5ths).
-    - **SigLIP (92.9M)**: Acc 93.1%, EOD 0.246 (FAIL), DIR 0.557 (FAIL 4/5ths).
+    - **ResNet-34 (21.3M)**: Acc 96.2%, DPD 0.192, EOD 0.053 (PASS Error), DIR 0.713 (FAIL 4/5ths).
+    - **ResNet-50 (25.6M)**: Acc 91.0%, DPD 0.184, EOD 0.112 (WARN), DIR 0.725 (FAIL 4/5ths).
+    - **ViT-B/16 (gc-1, 85.8M)**: Acc 80.2%, DPD 0.112, EOD 0.232 (FAIL), DIR 0.851 (PASS 4/5ths).
+    - **ViT-B/16 (gc-2, 85.8M)**: Acc 82.8%, DPD 0.277, EOD 0.276 (FAIL), DIR 0.527 (FAIL 4/5ths).
+    - **SigLIP (92.9M)**: Acc 85.3%, DPD 0.283, EOD 0.246 (FAIL), DIR 0.557 (FAIL 4/5ths).
   - Key Insights: Kleinberg impossibility Pareto frontier; checkpoint lineage dominates architecture; scale does not guarantee fairness.
 - **Key Takeaway:** Hard empirical proof of accuracy vs fairness trade-offs and lineage sensitivity across contemporary CV models.
 
@@ -211,9 +211,9 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Speaker:** Aaradhya (0:45)
 - **Canva Layout:** 3 verification cards.
 - **Visual Elements:**
-  - Card 1: **234 Passing PyTest Cases** (100% clean test suite, deterministic AST syntax and Ruff lint checks).
+  - Card 1: **297 Passing PyTest Cases** (100% clean test suite, 108/108 deterministic `scripts/verify.py` AST, Ruff lint/format, SHA, and report integrity checks).
   - Card 2: **Deterministic KAT** (8-record known-answer test validating exact mathematical cross-backend parity).
-  - Card 3: **Formal Claim Ledger** (20 verified literature claims, 5 falsified hypotheses tracked with empirical evidence).
+  - Card 3: **Formal Claim Ledger** (23 active tracked claims, 10 documented invalidations/refinements tracked with empirical evidence).
 - **Key Takeaway:** Software-engineering-first verification guarantees reproducibility and scientific integrity.
 
 ---
@@ -224,7 +224,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Visual Elements:**
   - Left: Gantt chart graphic showing WP1–WP7 spanning August–November 2026 across Milestones M1–M5.
   - Right: The 5-Tier Cut-List status:
-    - Cut #1 (Web UI): Executed (CLI prioritized).
+    - Cut #1 (Web UI): **Delivered (Phase 2)** (Audit Studio local/standalone HTML + Web Portal alongside CLI parity).
     - Cut #2 (UTKFace): Executed (pruned due to taxonomy collapse).
     - Cut #3 (PDF Export): **Delivered** (Blink engine).
     - Cut #4 (In-Process Models): **Delivered** (PyTorch adapters).

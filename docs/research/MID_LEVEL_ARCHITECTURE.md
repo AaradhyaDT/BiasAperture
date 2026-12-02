@@ -129,7 +129,7 @@ Explainability is executed **conditionally** as a targeted post-processing stage
 flowchart TD
     row["Metric Result Row"]
     flag{"[ Is Disparity Flagged? ]<br>(p < 0.05 AND n >= 30)"}
-    skip["Skip SHAP (Zero overhead)"]
+    skip["Skip Surrogate SHAP (Zero overhead)"]
     exp["[ Explainer Strategy ]"]
     
     p_exp["PartitionExplainer<br>(Black-Box Default)"]
@@ -153,13 +153,13 @@ flowchart TD
     attr --> vis
 ```
 
-- **Selective Triggering**: Only subgroups failing the fairness audit ($p < \alpha, n \ge 30$) trigger SHAP. Sample size is capped at $k = \min(n, 20)$ representative exemplars.
+- **Selective Triggering**: Only subgroups failing the fairness audit ($p < \alpha, n \ge 30$) trigger Surrogate SHAP (image-native pixel SHAP deferred). Sample size is capped at $k = \min(n, 20)$ representative exemplars.
 - **Explainer Selection**:
   - `PartitionExplainer`: Default model-agnostic explainer. Operates on pure input/output probability vectors without requiring model gradients.
   - `GradientExplainer`: High-speed GPU-accelerated path used when direct PyTorch tensor graphs are supplied via `InProcessInterface`.
 - **Proxy Detection**:
   - Segment facial regions into semantic masks (skin, hair, eyes, nose, background) using an off-the-shelf face parser.
-  - Compute regional SHAP mass and calculate **Individual Typology Angle (ITA)** colorimetry on skin segments.
+  - Compute regional SHAP (deferred) mass and calculate **Individual Typology Angle (ITA)** colorimetry on skin segments.
   - Quantify if the model shifts attribution mass to demographically-correlated features (e.g. skin tone) during classification.
 
 ---
@@ -168,7 +168,7 @@ flowchart TD
 
 The reporting engine translates technical metrics and governance metadata into a self-contained compliance dossier.
 
-- **Standalone HTML Design**: Outputs a single `.html` document with embedded CSS, base64-encoded SHAP plots, and zero external CDN/JS dependencies.
+- **Standalone HTML Design**: Outputs a single `.html` document with embedded CSS, inline SVG / base64-encoded Surrogate SHAP and Visual XAI plots, and zero external CDN/JS dependencies.
 - **Mitchell et al. (2019) Model Card**: Auto-populates all 9 core sections:
   1. *Model Details*: Metadata, version, architecture.
   2. *Intended Use*: Scoped applications and out-of-scope boundaries.
@@ -190,7 +190,7 @@ The test suite in `src/tests/` verifies correctness, safety invariants, and math
 
 ```mermaid
 flowchart TD
-    Suite["pytest Test Suite (217 Tests)"]
+    Suite["pytest Test Suite (297 Tests)"]
     C1["Schema & M1 Invariants<br/>(schema.py immutability)"]
     C2["Known-Answer Verification<br/>(Hard-coded confusion matrices)"]
     C3["NFR-003 Hard Guard Tests<br/>(n < 30 suppression)"]

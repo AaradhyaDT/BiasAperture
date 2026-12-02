@@ -7,7 +7,7 @@ This repository contains **BiasAperture**, a demographic bias auditing platform 
 ## 1. Non-Negotiable Project Constraints
 
 1. **Strict Diagnostic Scope**:
-   - The platform **only** ingests datasets, runs model inferences, measures demographic disparities, computes statistical confidence, attributes demographic associations with an additive logistic surrogate, and outputs diagnostic reports. Historical speedup and fidelity figures require retained measurement evidence before reuse.
+   - The platform **only** ingests datasets, runs model inferences, measures demographic disparities, computes statistical confidence, summarizes demographic associations with an additive logistic surrogate and optional architecture-aware post-hoc Visual XAI overlays (Grad-CAM, $14\times 14$ Patch Occlusion, GMAR, Contrastive Saliency, Eigen-CAM; image-native pixel SHAP remains optional/deferred), and outputs diagnostic reports. Historical speedup and fidelity figures require retained measurement evidence before reuse.
    - **DO NOT** implement model retraining, fine-tuning, weights debiasing, or synthetic image generation.
 
 2. **Schema Invariance (Milestone M1)**:
@@ -29,29 +29,42 @@ BiasAperture/
 ├── src/
 │   ├── bias_aperture/
 │   │   ├── schema.py              # Locked demographic and metric schemas (M1)
+│   │   ├── config.py              # YAML audit configuration loader
 │   │   ├── model_interface.py     # PredictionsFileInterface & InProcessInterface
 │   │   ├── cli.py                 # CLI entry point and argument-to-pipeline dispatch
-│   │   ├── cli_parser.py          # CLI option and parser definitions
+│   │   ├── cli_parser.py          # CLI option and parser definitions (audit, direct-audit, ui)
 │   │   ├── pipeline.py            # Reusable end-to-end audit execution
+│   │   ├── direct_runner.py       # One-click FairFace fetch + HF inference + audit runner
+│   │   ├── dataset_fetcher.py     # Stratified FairFace validation fetcher & cache
+│   │   ├── dataset_adapters.py    # Dataset normalization adapters
+│   │   ├── inference.py           # Cached batched Hugging Face / PyTorch inference
 │   │   ├── data_ingestion.py      # Ingestion pipeline (legacy import facade)
 │   │   ├── ingestion_contracts.py # Validation, configuration, and cohort contracts
 │   │   ├── ingestion_validation.py # Row and schema validation behavior
 │   │   ├── cohort_profiling.py    # Subgroup and intersectional support profiles
 │   │   ├── transformations.py     # Label transformations such as one-vs-rest
-│   │   ├── report/                # Report context, analysis, narrative, rendering, reconciliation
+│   │   ├── explainability.py      # Legacy import facade for explainability package
+│   │   ├── explainability/        # Surrogate SHAP + Grad-CAM, Occlusion, GMAR, Contrastive, Eigen-CAM
 │   │   ├── fairness/              # WP4 — backend adapters, orchestration, metrics, statistics
-│   │   └── explainability.py      # WP4 — Additive Shapley surrogate feature attribution
-│   └── tests/                     # Pytest suite organized by subsystem
+│   │   ├── report/                # Report context, analysis, narrative, rendering, PDF, reconciliation
+│   │   └── ui/                    # Audit Studio server, job manager, dataset scanner, serializer & templates
+│   └── tests/                     # Pytest suite organized by subsystem (297 tests)
 ├── docs/                          # Meta-documentation, research benchmarks, and team briefings
 │   ├── research/                  # Canonical benchmarks, reference traces, and claim ledgers
 │   └── team_briefings/            # Plain-language 0-100% guide & defense playbook
 ├── presentation/                  # 20 Beamer & Canva defense slide blueprints and speaker notes
-├── report/                        # LaTeX report source and compiled main.pdf
-├── scripts/                       # Orchestration, sync, and verification scripts
+├── report/                        # LaTeX report source and compiled main.pdf + compliance dossiers
+├── site/                          # OS-detecting Web Installer Portal & remote uv bootstrappers
+├── scripts/                       # Orchestration, sync, site build, PDF export, and verification scripts
 │   ├── sync.ps1                   # Full PowerShell synchronization engine
 │   ├── sync.bat                   # Windows execution wrapper
 │   ├── sync.sh                    # POSIX shell execution wrapper
-│   └── verify.py                  # Deterministic verification suite
+│   └── verify.py                  # Deterministic verification suite (108 checks)
+├── BiasAperture_Audit_Studio.html # Standalone zero-Python Audit Studio bundle
+├── install.bat / install.sh       # One-click local installers (--direct for PyTorch & Visual XAI)
+├── launch_studio.bat / .sh        # One-click Audit Studio launchers
+├── gh.bat                         # Zero-friction GitHub CLI workflow wrapper
+├── sync.bat                       # Root forwarder to scripts/sync.bat
 ├── Makefile                       # Universal POSIX build & sync interface
 ├── make.bat                       # Zero-dependency Windows make dispatcher
 └── pyproject.toml                 # Ruff & pytest configuration
@@ -61,14 +74,19 @@ BiasAperture/
 
 ## 3. Build & Test Commands
 
-- **Universal Makefile Entrypoints** (Recommended across POSIX & build pipelines):
+- **Universal Makefile Entrypoints** (Recommended across POSIX & build pipelines; Windows: `make.bat`):
   - **Run tests**: `make test` (or `uv run --extra dev pytest`)
   - **Lint code**: `make lint` (or `uv run --extra dev ruff check src/`)
   - **Format code**: `make format` (or `uv run --extra dev ruff format src/`)
-  - **Deterministic verification**: `make verify` (or `python scripts/verify.py`)
+  - **Deterministic verification**: `make verify` (or `uv run --extra dev python scripts/verify.py`)
+  - **Full local CI gate**: `make ci` (format check, lint, verify, pytest)
   - **Generate audit report**: `make audit`
   - **Export companion PDF**: `make pdf`
+  - **Reconcile / check dossiers**: `make reconcile` / `make check-reports`
+  - **Launch / export Audit Studio**: `make ui` / `make ui-static`
   - **Clean cache artifacts**: `make clean`
+- **GitHub Issue & PR Governance (`.\gh.bat`)**:
+  - Use `.\gh.bat issue-create`, `.\gh.bat task`, `.\gh.bat pr create --body-file <path>`, and `.\gh.bat close-verified`.
 - **Cross-Platform Multi-Remote Sync**:
   - **Universal**: `make sync ARGS="-m 'type(scope): summary (#issue)'"` (or `make sync -m "..."` on Windows)
   - **Windows**: `.\sync.bat -m "type(scope): summary (#issue)"` (or `.\scripts\sync.bat`)
