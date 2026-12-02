@@ -11,7 +11,7 @@ The BiasAperture architecture adheres to object-oriented design concepts and the
 \section{Architectural Modules}
 \label{sec:modules}
 
-This section presents the proposed system architecture. Its modules describe intended responsibilities and interfaces; \cref{fig:architecture} shows the planned flow from dataset and model inputs to research-report outputs.
+This section presents the implemented system architecture. Its modules define clear boundaries and contracts; \cref{fig:architecture} shows the end-to-end flow from dataset and model inputs to traceable research dossiers.
 
 \begin{figure}[htbp]
     \centering
@@ -20,7 +20,7 @@ This section presents the proposed system architecture. Its modules describe int
     \label{fig:architecture}
 \end{figure}
 
-\cref{tab:modules} summarizes proposed module responsibilities, related requirements, and intended libraries. The following subsections describe their planned roles.
+\cref{tab:modules} summarizes module responsibilities, related requirements, and implemented libraries. The following subsections describe each module's operational role.
 
 \begin{table}[htbp]
     \centering
@@ -31,39 +31,39 @@ This section presents the proposed system architecture. Its modules describe int
         \toprule
         \textbf{Architectural Module} & \textbf{Operational Responsibility} & \textbf{Implemented Libraries} \\
         \midrule
-        Data Ingestion and Preprocessing & Load, validate, and standardise benchmark datasets under schema locks (FR-001) & OpenCV, pandas, NumPy \\
-        Model Interface & Ingest predictions via batch files or direct in-process PyTorch inference (FR-002) & PyTorch, Python stdlib \\
+        Data Ingestion and Preprocessing & Load, validate, and standardise benchmark datasets under schema locks (FR-001) & Pillow, pandas, NumPy \\
+        Model Interface & Ingest predictions via batch files or direct in-process PyTorch / Hugging Face inference (FR-002) & PyTorch, Hugging Face Transformers, Python stdlib \\
         Fairness Metrics Engine & Compute subgroup/intersectional metrics with dual-backend verification (FR-003, FR-004) & AIF360, Fairlearn, scikit-learn, SciPy \\
-        Explainability Layer & Summarize demographic-indicator associations with model predictions (FR-005) & Logistic surrogate; image-based \gls{shap} deferred \\
+        Explainability Layer & Summarize demographic associations and optional Visual XAI overlays (FR-005) & Logistic surrogate + Visual XAI (spatial \gls{shap} deferred) \\
         Report Generation & Assemble traceable HTML compliance dossiers and A4 companion PDFs (FR-006, FR-007) & Jinja2, Headless Blink (Chrome/Edge/Chromium) \\
-        Orchestration and Configuration & Coordinate the pipeline end to end behind a single entry point (FR-008, FR-009) & Python \gls{cli} (argparse) \\
+        Orchestration and Configuration & Coordinate the pipeline end to end behind a unified entry point (FR-008) & Python \gls{cli} (argparse), Audit Studio server \\
         \bottomrule
     \end{tabular}
 \end{table}
 \clearpage
 
 \subsection{Data Ingestion and Preprocessing Module}
-This module is specified to load a selected benchmark or compatible custom dataset, validate image integrity, standardise image resolution and colour space via OpenCV, and align demographic annotation fields (race or ethnicity, perceived gender, age group) into the proposed internal schema (\cref{sec:schedule}). FairFace is the retained benchmark; UTKFace was excluded from completed scope.
+This module loads a selected benchmark or compatible custom dataset, validates schema integrity and image inputs via Pillow where images are supplied, and aligns demographic annotation fields (race or ethnicity, perceived gender, age group) into the Milestone~M1 locked internal schema (\cref{sec:schedule}). FairFace is the retained benchmark; UTKFace was excluded from completed scope.
 
 \subsection{Model Interface Module}
-The proposed model interface has two modes: direct in-process inference against a supplied PyTorch or TensorFlow model exposing a standard predict interface, and batch ingestion of a precomputed predictions file in \gls{csv} or \gls{json} format. Neither mode requires changing model weights; training and fine-tuning are out of scope.
+The model interface supports two modes: direct in-process inference against a PyTorch or Hugging Face checkpoint via \texttt{direct-audit}, and batch ingestion of a framework-agnostic precomputed predictions file in \gls{csv} or \gls{json} format (compatible with TensorFlow, ONNX, or PyTorch exports). Neither mode mutates model weights; training and fine-tuning remain outside scope.
 
 \subsection{Fairness Metrics Computation Engine}
-The proposed analytical core computes subgroup and intersectional performance and disparity metrics using AIF360 and Fairlearn. Comparing the backends can expose implementation differences, but does not constitute independent expert assessment. Subgroup disparity estimates enforce stratified 95\% BCa bootstrap confidence intervals with at least 1{,}000 resamples ($B \ge 1{,}000$) per NFR-002, reporting unavailable bounds rather than heuristic percentile intervals on degenerate strata. The proposal also specifies significance testing.
+The analytical core computes subgroup and intersectional performance and disparity metrics using harmonized AIF360 and Fairlearn adapters. Comparing both backends exposes implementation divergences (such as \texttt{average\_odds\_difference} vs worst-case EOD or signed EOP), though software cross-checking does not substitute for independent human assessment. Subgroup disparity estimates enforce stratified 95\% BCa bootstrap confidence intervals with at least 1{,}000 resamples ($B \ge 1{,}000$) per NFR-002, reporting unavailable \texttt{GUARD} bounds rather than heuristic percentile intervals on degenerate strata, alongside Pearson's $\chi^2$ and Fisher's exact tests with Holm--Bonferroni FWER correction.
 
 \subsection{Explainability Layer}
-The reviewed logistic surrogate uses demographic indicator variables (race, gender, and age) to predict model outputs and summarizes associations. It does not operate on image pixels and cannot determine whether lighting, background, or another visual feature is a proxy or confounder. It does not establish causation or decompose the measured disparity. Image-based spatial \gls{shap} remains out of scope.
+The additive logistic surrogate uses one-hot demographic indicator variables (race, gender, and age) to predict model outputs and summarizes demographic associations alongside optional architecture-aware post-hoc Visual XAI overlays (Grad-CAM, $14\times 14$ Patch Occlusion, GMAR, Contrastive Saliency, and Eigen-CAM). Neither modality establishes causation or pixel-level Shapley guarantees; image-native spatial \gls{shap} remains deferred.
 
 \subsection{Report Generation Module}
-The proposed module assembles metrics, tests, and dataset and model provenance into a Model-Cards- and Datasheets-informed \gls{html} report. FR-006 specifies subgroup size, point estimate, confidence interval, and either a $p$-value or insufficient-sample flag. Subgroup confidence intervals adhere strictly to NFR-002 ($B \ge 1{,}000$ BCa bootstrap resamples). The proposed Article~10, Annex~IV, and NIST references are research traceability and do not certify compliance.
+This module assembles metrics, statistical tests, Visual XAI evidence, and dataset/model provenance into a zero-CDN Model-Cards- and Datasheets-informed offline \gls{html} report and companion A4 \gls{pdf} via headless Blink. FR-006 enforces subgroup size, point estimate, confidence interval, and either a $p$-value or an insufficient-sample flag ($n < 30$). Subgroup confidence intervals adhere strictly to NFR-002 ($B \ge 1{,}000$ BCa bootstrap resamples). Article~10, Article~4a, Annex~IV, and NIST references provide traceable research evidence rather than legal compliance certification.
 
 \subsection{Orchestration and Configuration Layer}
-A lightweight layer coordinates the pipeline end to end, dataset selection, model connection, metric selection, and report generation, behind a single entry point, and exposes a command-line interface with declarative execution flags through which an auditor specifies the audit parameters (FR-008). The dataset's licensing terms must be displayed and explicitly acknowledged before an audit is executed (FR-009).
+A unified orchestration layer coordinates dataset selection, model connection, metric selection, explainability, and report generation behind declarative \gls{cli} commands (\texttt{audit}, \texttt{direct-audit}, and \texttt{ui} for Audit Studio) configured via flags or YAML (FR-008). Dataset licensing provenance and third-party terms are documented as dataset governance metadata (FR-009, tracked in \texttt{DATA\_GOVERNANCE.md}) rather than a blocking interactive CLI prompt.
 
 \section{End-to-End Workflow of the System}
 \label{sec:workflow}
 
-\cref{fig:workflow} presents the proposed sequence for an audit run, from configuration through to a research report.
+\cref{fig:workflow} presents the end-to-end execution sequence for an audit run, from configuration through to report and companion PDF export.
 
 \begin{figure}[htbp]
     \centering
@@ -72,14 +72,14 @@ A lightweight layer coordinates the pipeline end to end, dataset selection, mode
     \label{fig:workflow}
 \end{figure}
 
-The proposed workflow begins with the auditor specifying the dataset, model or predictions file, and metrics. Its two model-access modes are direct in-process inference and ingestion of a precomputed file. The planned case study uses FairFace; UTKFace was excluded from completed scope.
+The implemented workflow begins with the auditor specifying the dataset, model checkpoint or predictions file, and audit parameters. Its two model-access modes are direct in-process inference (\texttt{direct-audit}) and ingestion of a precomputed file (\texttt{audit}). The canonical evaluation uses FairFace; UTKFace was excluded from completed scope.
 
-The workflow specifies computation of the Core Four metrics, sample-size checks, statistical tests, and demographic-surrogate associations. The output is a research report, not a compliance report. Subgroup confidence intervals compute stratified 95\% BCa bootstrap intervals using at least 1{,}000 resamples per NFR-002, omitting bounds when BCa bias-correction is degenerate.
+The workflow executes the Core Four metrics, $n < 30$ sample-size guards, $\chi^2$/Fisher contingency tests with Holm--Bonferroni correction, demographic-surrogate associations, and optional Visual XAI overlays. The output is a reproducible diagnostic research dossier, not legal proof of compliance. Subgroup confidence intervals compute stratified 95\% BCa bootstrap intervals using at least 1{,}000 resamples per NFR-002, omitting bounds (\texttt{None} / \texttt{GUARD}) when BCa bias-correction or replicate validity is degenerate.
 
 \section{Design Patterns}
 \label{sec:patterns}
 
-\Cref{tab:patterns} records patterns proposed for specific interfaces or scope decisions; it does not claim that each pattern has been implemented or tested.
+\Cref{tab:patterns} maps the core object-oriented design patterns realized across BiasAperture's implemented modules.
 
 \begin{table}[htbp]
     \centering
@@ -104,18 +104,18 @@ The workflow specifies computation of the Core Four metrics, sample-size checks,
 \section{Regulatory Traceability Mapping}
 \label{sec:regmapping}
 
-FR-007 proposes a research crosswalk between metrics and regulatory sources. \Cref{tab:art10} summarizes relevant Article~10 provisions for discussion; it does not show that system outputs fulfil legal obligations. Article~10 timing depends on the applicable system category and the amended Article~113 timetable \cite{buscemi2025assessing,euaiact2024,euomnibus2026}.
+FR-007 implements a research crosswalk between metrics and regulatory sources. \Cref{tab:art10} summarizes relevant Article~10 provisions for discussion; it does not show that system outputs fulfil legal obligations. Article~10 timing depends on the applicable system category and the amended Article~113 timetable \cite{buscemi2025assessing,euaiact2024,euomnibus2026}.
 
 \begin{table}[htbp]
     \centering
     \renewcommand{\arraystretch}{1.3}
-    \caption{Article~10 provisions and the limits of the proposed research crosswalk.}
+    \caption{Article~10 provisions and the limits of the research crosswalk.}
     \label{tab:art10}
     \begin{tabular}{p{2.6cm}p{4.7cm}p{5.2cm}}
         \toprule
         \textbf{Article~10 Provision} & \textbf{Requirement Summary} & \textbf{Potential Research Link and Limitation} \\
         \midrule
-        10(2)(f)--(h) Data governance & Examine possible bias, take appropriate detection/prevention/mitigation measures, and identify relevant data gaps & Proposed metrics and dataset documentation can inform research review; they do not establish fulfilment \\
+        10(2)(f)--(h) Data governance & Examine possible bias, take appropriate detection/prevention/mitigation measures, and identify relevant data gaps & Computed metrics and dataset documentation can inform research review; they do not establish fulfilment \\
         10(3) Data quality & Relevance, representativeness, and quality in view of intended purpose & Dataset description and subgroup counts provide limited descriptive evidence, not a quality or compliance finding \\
         10(4) Context & Account for relevant geographical, contextual, behavioural, or functional setting & Dataset provenance may document context; no completeness claim is made \\
         Article~4a (inserted by Regulation (EU) 2026/1744) & Permits strictly necessary processing of special-category data for bias detection/correction in high-risk AI systems, subject to safeguards and conditions & BiasAperture's research metrics do not establish that these legal conditions are met; Article~10(5) was deleted by Regulation (EU) 2026/1744 \cite{euomnibus2026} \\
@@ -123,7 +123,7 @@ FR-007 proposes a research crosswalk between metrics and regulatory sources. \Cr
     \end{tabular}
 \end{table}
 
-The proposed design can be discussed in relation to the NIST AI RMF's Govern, Map, Measure, and Manage functions; this alignment does not mean the framework's outcomes have been satisfied. The demographic schema relates to Map, and metric calculations relate to Measure. Measure 1.3 calls for regular assessment by internal experts not involved in development or by independent assessors. A comparison between Fairlearn and AIF360 is not independent assessment and does not meet that practice. Manage, including prioritization and response to identified risks, remains outside the diagnostic scope.
+The implemented alignment can be discussed in relation to the NIST AI RMF's Govern, Map, Measure, and Manage functions; this alignment does not mean the framework's outcomes have been satisfied. The demographic schema relates to Map, and metric calculations relate to Measure. Measure 1.3 calls for regular assessment by internal experts not involved in development or by independent assessors. A comparison between Fairlearn and AIF360 is not independent assessment and does not meet that practice. Manage, including prioritization and response to identified risks, remains outside the diagnostic scope.
 
 \section{Work Breakdown Structure}
 \label{sec:wbs}
@@ -154,7 +154,7 @@ The proposed design can be discussed in relation to the NIST AI RMF's Govern, Ma
 \section{Project Plan and Schedule}
 \label{sec:schedule}
 
-The work packages in \cref{tab:wbs} record the original proposed eight-week schedule. They describe planned sequencing and ownership, not reported completion status.
+The work packages in \cref{tab:wbs} (1.1--1.8) record the original proposed eight-week plan (WP1--WP5, Milestones M1--M4), which execution subsequently extended with WP6--WP7 culminating in Milestone~M5 (\cref{chap:results}).
 
 \begin{figure}[htbp]
     \centering
@@ -178,7 +178,7 @@ WP7, \emph{Multi-Model Benchmark Validation, Final Thesis, and Defense}, deliver
 \section{Descoping Strategy}
 \label{sec:cutlist}
 
-The scope in \cref{chap:requirements} records the original proposed plan. The descoping table preserves the planned order; it is not a statement that all listed capabilities remain future work.
+The scope in \cref{chap:requirements} records the original proposed plan. The descoping table preserves the planned priority order as contingency history; only cut~2 (excluding UTKFace in favour of FairFace) was invoked in completed scope.
 
 \begin{table}[htbp]
     \centering
@@ -198,8 +198,8 @@ The scope in \cref{chap:requirements} records the original proposed plan. The de
     \end{tabular}
 \end{table}
 
-The table records the proposal's intended priorities; it is not evidence that any capability was completed or validated.
+The contingency table records the original fallback hierarchy prior to full delivery of the \gls{ui}, \gls{pdf} export, direct-inference pipeline, and dual-backend engine.
 
 \section{Verification and Validation Strategy}
 
-The verification strategy proposed for the project is to compare statistical routines with known reference values, validate data against the specified schema, and assess runtime and report completeness against the requirements. These are planned checks, not reported results in this chapter. In particular, no measured runtime or completed end-to-end case-study result is asserted here. NFR-002 is verified for subgroup intervals in the fairness test suite using stratified BCa resampling with $B \ge 1{,}000$.
+The verification strategy validates statistical routines against known reference values, enforces the Milestone~M1 locked schema via Pydantic/unit tests, runs deterministic verification gates (\texttt{scripts/verify.py}, offline report checks, and report-manifest reconciliation), and evaluates the 5-model case study reported in \cref{chap:results}. NFR-002 is verified for subgroup intervals in the fairness test suite using stratified BCa resampling with $B \ge 1{,}000$.

@@ -13,10 +13,10 @@
           \item \textbf{\texttt{SubjectRecord}:} Primary datum holding normalized demographics and predictions:
           \begin{itemize}\tiny
             \item \texttt{image\_id: str}
-            \item \texttt{subgroup\_race: RaceCategory} (7 categories)
-            \item \texttt{subgroup\_gender: GenderCategory} (2 categories)
-            \item \texttt{subgroup\_age: AgeCategory} (9 categories)
-            \item \texttt{true\_label: int}, \texttt{predicted\_label: int}
+            \item \texttt{race: RaceLabel} (7 categories)
+            \item \texttt{gender: GenderLabel} (2 categories)
+            \item \texttt{age: AgeLabel} (9 categories)
+            \item \texttt{true\_label: str}, \texttt{predicted\_label: str}
           \end{itemize}
           \item \textbf{\texttt{MetricResult}:} Immutable metric payload with statistical confidence and governance tags.
         \end{itemize}
