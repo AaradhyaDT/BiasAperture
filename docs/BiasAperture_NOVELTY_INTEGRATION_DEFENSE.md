@@ -36,7 +36,7 @@ Not "make a new fairness metric" or "fix bias" — instead, **design the interfa
 
 ### 2. **Regulatory Mapping**
 
-- Each metric row auto-tagged with EU AI Act article (Art. 10(2)–10(5)) and NIST RMF category (Measure/Monitor/Plan).
+- Each metric row auto-tagged with EU AI Act article (Art. 10(2)–(4) & Art. 4a, replacing deleted Art. 10(5) under Reg. 2026/1744) and NIST RMF category (Measure/Monitor/Plan).
 - Report template filled from the same standardized metrics dict.
 - **Gain:** compliance checkboxes, not auditor guesswork.
 - **Time saved:** 3–5 days (write-ups per jurisdiction requirement).

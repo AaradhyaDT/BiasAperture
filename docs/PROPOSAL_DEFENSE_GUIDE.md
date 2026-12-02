@@ -1,5 +1,7 @@
 # BiasAperture — Proposal Defense Preparation Guide
 
+> **Historical Proposal Defense Guide.** Preserved from Phase 1 proposal defense; later v1.0+ updates (BCa unavailability without percentile fallback, deferred OvR, Art. 4a, 297 tests, and 5-model canonical benchmarks) are documented in [`docs/REPORT_REVIEW_GUIDE.md`](REPORT_REVIEW_GUIDE.md) and [`docs/research/canonical_model_comparison_benchmark.md`](research/canonical_model_comparison_benchmark.md).
+
 **Defending:** _BiasAperture: A Diagnostic and Evaluative Framework for Auditing Demographic Bias in Facial Analysis Systems_  
 **Presenters:** Aaradhya Dev Tamrakar & Tisha Manandhar  
 **Supervisor:** Shreejan Kisee (TA, Fusemachines AI Fellowship)  

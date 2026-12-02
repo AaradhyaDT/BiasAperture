@@ -533,28 +533,41 @@
         {% endif %}
 
         {# --------------------------------------------------------------
-           Grad‑CAM visual explanation gallery
+           Visual explainability gallery (Grad-CAM, Patch Occlusion, GMAR, Contrastive, Eigen-CAM)
            Show heatmaps when available; or clear diagnostic notice when
-           Grad-CAM was requested but image files could not be retrieved.
+           visual XAI was requested but image files could not be retrieved.
            -------------------------------------------------------------- #}
         {% if visual_explainability_paths %}
         <section class="section-card">
-            <h2>Visual Explainability (Grad‑CAM)</h2>
-            <p>Grad‑CAM heat‑maps for a sampled subset of images, illustrating which regions most influenced the model’s predictions.</p>
+            <h2>Visual Explainability ({{ visual_xai_title | default('Visual Saliency Overlays') }})</h2>
+            <p>{{ visual_xai_desc | default('Spatial heat-maps for a sampled subset of images, illustrating which regions most influenced the model’s predictions.') }}</p>
+            <div style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:0.4rem 0 0.8rem 0;">
+                <span>Low / Neutral (Blue)</span>
+                <span style="display:inline-block;width:110px;height:8px;border-radius:4px;background:linear-gradient(90deg,#1d4ed8,#06b6d4,#22c55e,#eab308,#dc2626);"></span>
+                <span>High Influence (Red)</span>
+            </div>
             <div class="reader-visual">
                 {% for img_path in visual_explainability_paths %}
+                    {% set meta = visual_explainability_metadata[loop.index0] if visual_explainability_metadata and loop.index0 < visual_explainability_metadata|length else {} %}
                     <figure style="margin:0.8rem 0;">
-                        <img src="{{ img_path }}" alt="Grad‑CAM heat‑map" style="max-width:100%; height:auto; border:1px solid var(--border-color);">
-                        <figcaption>Image {{ loop.index }}</figcaption>
+                        <img src="{{ img_path }}" alt="{{ visual_xai_title | default('Visual XAI') }} heat-map" style="max-width:100%; height:auto; border:1px solid var(--border-color);">
+                        <figcaption>
+                            Sample {{ meta.get('sample_index', loop.index) }}
+                            {% if meta.get('race') %} · {{ meta.get('race') }}{% endif %}
+                            {% if meta.get('age') %} ({{ meta.get('age') }}){% endif %}
+                            {% if meta.get('predicted_label') or meta.get('true_label') %}
+                                — Pred: {{ meta.get('predicted_label', '—') }} · True: {{ meta.get('true_label', '—') }}
+                            {% endif %}
+                        </figcaption>
                     </figure>
                 {% endfor %}
             </div>
         </section>
         {% elif gradcam_unavailable_reason %}
         <section class="section-card">
-            <h2>Visual Explainability (Grad‑CAM)</h2>
+            <h2>Visual Explainability ({{ visual_xai_title | default('Visual Saliency Overlays') }})</h2>
             <div class="regulatory-box" style="border-left: 4px solid var(--warning-color, #d97706); background-color: var(--warning-bg, #fffbeb); padding: 0.8rem 1rem; border-radius: 4px; margin-top: 0.5rem;">
-                <strong>Grad-CAM results not available:</strong>
+                <strong>{{ visual_xai_unavailable_label | default('Visual XAI') }} results not available:</strong>
                 {{ gradcam_unavailable_reason }}
             </div>
         </section>

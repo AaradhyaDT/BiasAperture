@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "AuditConfig",
     "VALID_BACKENDS",
+    "VALID_DATASETS",
+    "VALID_EXPLAINABILITIES",
     "VALID_FORMATS",
     "VALID_PROTECTED_ATTRS",
     "load_audit_config",
@@ -22,6 +24,33 @@ __all__ = [
 VALID_PROTECTED_ATTRS: set[str] = {"race", "gender", "age", "race_gender"}
 VALID_BACKENDS: set[str] = {"dual", "fairlearn", "aif360"}
 VALID_FORMATS: set[str] = {"html", "pdf", "both"}
+VALID_DATASETS: set[str] = {"fairface", "utkface", "custom"}
+VALID_EXPLAINABILITIES: set[str] = {
+    "shap",
+    "gradcam",
+    "occlusion",
+    "gmar",
+    "contrastive",
+    "eigencam",
+    "auto",
+}
+
+
+def _parse_bool_flag(raw_value: Any, *, field_name: str) -> bool:
+    """Strictly parse YAML booleans without treating 'false' strings as True."""
+    if isinstance(raw_value, bool):
+        return raw_value
+    if isinstance(raw_value, int) and raw_value in (0, 1):
+        return bool(raw_value)
+    if isinstance(raw_value, str):
+        normalized = raw_value.strip().lower()
+        if normalized in ("true", "yes", "1"):
+            return True
+        if normalized in ("false", "no", "0"):
+            return False
+    raise ValueError(
+        f"Invalid '{field_name}' in configuration: {raw_value!r}. Expected a boolean."
+    )
 
 
 @dataclass(slots=True)
@@ -42,6 +71,11 @@ class AuditConfig:
         default_factory=lambda: Path("bias_aperture_report.html")
     )
     format: str | None = None
+    dataset: str = "fairface"
+    explainability: str = "shap"
+    gradcam_sample_size: int = 100
+    gradcam_image_dir: Path | None = None
+    gradcam_model_name: str | None = None
     model_name: str = "FairFace ResNet-34 Multi-Task Classifier"
     dataset_name: str = "FairFace Benchmark Dataset"
     model_description: str | None = None
@@ -169,7 +203,53 @@ def load_audit_config(config_path: Path | str) -> dict[str, Any]:
         validated["bca_resamples"] = resamples
 
     if "explain" in flattened:
-        validated["explain"] = bool(flattened["explain"])
+        validated["explain"] = _parse_bool_flag(
+            flattened["explain"], field_name="explain"
+        )
+
+    if "dataset" in flattened and flattened["dataset"] is not None:
+        ds = str(flattened["dataset"]).strip().lower()
+        if ds not in VALID_DATASETS:
+            raise ValueError(
+                f"Invalid 'dataset' in configuration: '{ds}'. "
+                f"Must be one of {sorted(VALID_DATASETS)}."
+            )
+        validated["dataset"] = ds
+
+    if "explainability" in flattened and flattened["explainability"] is not None:
+        xai = str(flattened["explainability"]).strip().lower()
+        if xai not in VALID_EXPLAINABILITIES:
+            raise ValueError(
+                f"Invalid 'explainability' in configuration: '{xai}'. "
+                f"Must be one of {sorted(VALID_EXPLAINABILITIES)}."
+            )
+        validated["explainability"] = xai
+
+    if (
+        "gradcam_sample_size" in flattened
+        and flattened["gradcam_sample_size"] is not None
+    ):
+        sample_size = int(flattened["gradcam_sample_size"])
+        if sample_size < 1:
+            raise ValueError(
+                f"Invalid 'gradcam_sample_size' in configuration: {sample_size}. "
+                "Must be >= 1."
+            )
+        validated["gradcam_sample_size"] = sample_size
+
+    if "gradcam_image_dir" in flattened and flattened["gradcam_image_dir"]:
+        img_dir = Path(flattened["gradcam_image_dir"])
+        if not img_dir.is_absolute():
+            cfg_dir = path.parent
+            if (cfg_dir / img_dir).exists():
+                img_dir = (cfg_dir / img_dir).resolve()
+            else:
+                img_dir = (Path.cwd() / img_dir).resolve()
+        validated["gradcam_image_dir"] = img_dir
+
+    if "gradcam_model_name" in flattened:
+        g_model = flattened["gradcam_model_name"]
+        validated["gradcam_model_name"] = str(g_model) if g_model is not None else None
 
     for str_key in (
         "true_label_col",

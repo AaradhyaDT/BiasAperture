@@ -1,10 +1,10 @@
-# Data Exploration Report — FairFace & UTKFace
+# Data Exploration Report — FairFace & UTKFace (Excluded)
 
 > Historical WP1 exploration record. FairFace is the active benchmark; UTKFace
-> was profiled and subsequently cut from implementation scope.
+> was profiled and subsequently cut/excluded from implementation scope.
 
 **Phase:** WP1 — Data ingestion & exploration
-**Datasets:** FairFace (primary), UTKFace (secondary)
+**Datasets:** FairFace (primary), UTKFace (cut / excluded from scope)
 **Scripts:** `scripts/explore_fairface.py`, `scripts/explore_utkface.py`
 
 ---
@@ -48,9 +48,9 @@ this way.
 
 ---
 
-## 2. UTKFace
+## 2. UTKFace (Excluded)
 
-**Historical source:** `data/raw/utkface/detected_faces/` — no label CSV; labels
+**Historical source (excluded):** `data/raw/utkface/detected_faces/` — no label CSV; labels
 are encoded in each filename as `[age]_[gender]_[race]_[date&time].jpg`
 (age 0–116 integer, gender 0/1, race 0–4).
 
@@ -74,7 +74,7 @@ Age range observed: 1–116.
 
 **Gender:** Male 52.3% · Female 47.7%
 
-**Race** (UTKFace's own 5 categories — see Section 4, not yet mapped
+**Race** (excluded UTKFace's own 5 categories — see Section 4, not mapped
 to `schema.RACE_LABELS`):
 White 42.5% · Black 19.1% · Indian 16.8% · Asian 14.5% · Others 7.1%
 
@@ -99,7 +99,7 @@ expected 4 underscore-separated components):
 61_1_20170109150557335.jpg.chip.jpg
 ```
 
-This is a known quirk in the UTKFace dataset itself, not an artifact of
+This is a known quirk in the excluded UTKFace dataset itself, not an artifact of
 our download or parsing.
 
 **Decision:** excluded from the working dataset. No race value is
@@ -122,33 +122,33 @@ guessed or imputed.
 
 ## 4. Historical Decision — UTKFace Excluded
 
-### UTKFace race categories → schema.py's locked RACE_LABELS
+### Excluded UTKFace race categories → schema.py's locked RACE_LABELS
 
 `schema.py` locks `RACE_LABELS` to FairFace's 7-category race_7 scheme:
 `White, Black, Latino_Hispanic, East Asian, Southeast Asian, Indian,
 Middle Eastern`.
 
-UTKFace only has 5 categories: `White, Black, Asian, Indian, Others`.
+Excluded UTKFace only has 5 categories: `White, Black, Asian, Indian, Others`.
 
 This is **not** a mechanical mapping:
 
-- UTKFace's `Asian` (14.5% of the data) does not indicate whether a
+- Excluded UTKFace's `Asian` (14.5% of the data) does not indicate whether a
   subject is East Asian or Southeast Asian — FairFace splits these
   into two distinct categories.
-- UTKFace's `Others` (7.1%) is an explicit catch-all covering
+- Excluded UTKFace's `Others` (7.1%) is an explicit catch-all covering
   Hispanic/Latino, Middle Eastern, and other groups not captured
   elsewhere — it does not cleanly separate into FairFace's
   `Latino_Hispanic` vs. `Middle Eastern`.
 
 **Status:** Resolved. UTKFace is excluded from the working benchmark; FairFace
-remains the sole implementation dataset. No project-level remapping is required.
-resolve inside an exploration or ingestion script), since `schema.py`'s
+remains the sole implementation dataset. No project-level remapping is required
+inside an exploration or ingestion script, since `schema.py`'s
 label vocabularies are locked at M1 and any interpretation choice here
-affects every downstream fairness metric computed on UTKFace data.
+affects every downstream fairness metric (and UTKFace was cut from scope).
 
-**Blocks:** UTKFace → `SubjectRecord` ingestion (i.e., UTKFace cannot
+**Blocks:** Excluded UTKFace → `SubjectRecord` ingestion (i.e., excluded UTKFace cannot
 be run through `model_interface.py` / `data_ingestion.py` for actual
-bias auditing until this is resolved).
+bias auditing).
 
 **Does not block:** further raw data exploration, documentation, or
 any FairFace-only work.

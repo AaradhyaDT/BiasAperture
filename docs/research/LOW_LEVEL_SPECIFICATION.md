@@ -34,7 +34,9 @@ To prevent category confusion during auditing and evaluation, BiasAperture estab
    - *Example*: Auditing FairFace's 7-race prediction ($Y = \text{Race}, \hat{Y} = \text{Pred\_Race}, A = \text{Race}$).
    - *Interpretation*: Class-conditional per-group performance analysis evaluating whether true positive rates (recall) and false positive rates diverge across the ground-truth classes themselves (rather than conventional group fairness on an external task).
 
-### 1.0.1. Multi-Class One-vs-Rest (OvR) Evaluation Policy
+### 1.0.1. Multi-Class One-vs-Rest (OvR) Evaluation Policy *(Deferred / Future OvR Design)*
+
+*(Note: Current runtime enforcement in `encode_binary_labels` restricts tasks to binary labels and rejects $> 2$ task classes; `OvRTransformer` in `transformations.py` is preserved for a future multiclass release.)*
 
 For any multi-class prediction target $Y \in \mathcal{C} = \{c_1, c_2, \dots, c_M\}$ with $M > 2$ classes (e.g. 7 races, 9 age groups):
 
@@ -152,7 +154,7 @@ Resampling is performed strictly *within* observed demographic strata ($A=a$) ra
 2. **Simultaneous Multi-Group Evaluation**: Computes the full $K$-group metric vector in a single vectorized pass.
 3. **Deterministic Seeded PRNG**: Uses `numpy.random.Generator(PCG64)` for deterministic seeded random-stream reproducibility under a fixed NumPy implementation and identical call sequence.
 4. **Explicit Stability Bounds & Metric-Specific Replicate Validity**:
-   - Implements the BiasAperture stability threshold ($|a| \le 0.5$) with empirical percentile fallback.
+   - Implements the BiasAperture stability threshold ($|a| \le 0.5$) and returns `(None, None)` (`GUARD` / interval unavailable) on BCa degeneracy rather than falling back to uncalibrated empirical percentiles.
    - **Replicate Validity Contract**: Every bootstrap replicate is checked for metric-specific support (DPD/DIR: valid non-empty denominator; EOP: positive support $n_{Y=1, a} > 0$; EOD: positive and negative support $n_{Y=1, a} > 0 \land n_{Y=0, a} > 0$).
    - Invalid replicates are excluded; if the valid replicate fraction falls below $\tau = 0.90$ (*a project-defined conservative engineering acceptance criterion*), the engine reports `insufficient_sample=True` rather than silently converting undefined rates to zero.
 
@@ -183,7 +185,7 @@ Resampling is performed strictly *within* observed demographic strata ($A=a$) ra
                         ▼                                 ▼
               [ Is BCa Valid? ]                  [ Acceleration / ]
               ├── YES ──► Compute BCa Limits     [ Bias Degenerate?]
-              └── NO  ──► Percentile Fallback    └──► Percentile Fallback
+              └── NO  ──► Return (None, None)    └──► Return (None, None)
 ```
 
 #### Mathematical Steps for BCa
@@ -196,8 +198,7 @@ Resampling is performed strictly *within* observed demographic strata ($A=a$) ra
    $$\bar{\theta}_{(\cdot)} = \frac{1}{n} \sum_{i=1}^n \hat{\theta}_{(i)}, \quad a = \frac{\sum_{i=1}^n (\bar{\theta}_{(\cdot)} - \hat{\theta}_{(i)})^3}{6 \left[ \sum_{i=1}^n (\bar{\theta}_{(\cdot)} - \hat{\theta}_{(i)})^2 \right]^{3/2}}$$
 4. **BCa Adjusted Percentiles ($\alpha_1, \alpha_2$)**:
    $$\alpha_1 = \Phi \left( z_0 + \frac{z_0 + z_{\alpha/2}}{1 - a(z_0 + z_{\alpha/2})} \right), \quad \alpha_2 = \Phi \left( z_0 + \frac{z_0 + z_{1-\alpha/2}}{1 - a(z_0 + z_{1-\alpha/2})} \right)$$
-5. **Fallback Condition**: If $|a| > 0.5$ (stability threshold), $z_0$ is undefined, or the adjusted quantiles fall outside $[0, 1]$, fall back immediately to standard empirical percentiles:
-   $$\text{CI}_{\text{fallback}} = \left[ \text{Percentile}\left(\hat{\theta}^*, 2.5\right), \; \text{Percentile}\left(\hat{\theta}^*, 97.5\right) \right]$$
+5. **Degeneracy Guard Condition**: If $|a| > 0.5$ (stability threshold), $z_0$ is undefined, `< 90%` replicates are valid, or the adjusted quantiles fall outside $[0, 1]$, return `(None, None)` (reported as interval unavailable / `GUARD`) without substituting uncalibrated percentile bounds.
 
 ---
 
@@ -308,14 +309,14 @@ age_preds    = torch.argmax(age_logits, dim=1)
 | **4** | Cross-group metric row shape | 11, 13, 14 | Cross-group metrics output summary rows with explicit `subgroup="ALL"` and per-group deviation tables. |
 | **5** | Timing of $n \ge 30$ sample size guard | 09, 14 | Input arrays are pre-filtered in `fairness/base.py` *before* invoking backend libraries. |
 | **6** | Zero-denominator DIR handling | 13 | Evaluated conditionally: $0/0 \to 1.0$, $x/0 \to 0.0$ (no new schema field needed). |
-| **7** | EOD two-stratum $p$-value combination | 12, 14 | Report the conservative (higher) $p$-value: $p = \max(p_{\text{TPR}}, p_{\text{FPR}})$. |
+| **7** | EOD two-stratum $p$-value combination | 12, 14 | Bonferroni union-intersection test combining TPR and FPR strata: $p = \min(1.0, 2 \cdot \min(p_{\text{TPR}}, p_{\text{FPR}}))$. |
 | **8** | Multiple-testing correction family | 12 | Holm-Bonferroni correction applied per protected demographic attribute family. |
 | **9** | AIF360 privileged/unprivileged leakage | 10 | Report layer maps all labels to objective strings: `subgroup` and `reference_group`. |
 | **10** | Regulatory-tag storage mechanism | 08, 19 | Static lookup dictionary in `bias_aperture.report` mapping metric names to Article 10 / NIST clauses (leaves `schema.py` unmodified). |
-| **11** | EU AI Act Art. 10(5) ownership | 08 | Embedded directly in the Model Card / Datasheet governance section in `report/`. |
-| **12** | `ExplanationResult` schema integration | 15, 16 | Maintained as an internal dataclass in `explainability.py` without modifying M1 `schema.py`. |
+| **11** | EU AI Act Art. 4a (former Art. 10(5)) ownership | 08 | Embedded directly in the Model Card / Datasheet governance section in `report/`. |
+| **12** | `ExplanationResult` schema integration | 15, 16 | Maintained as an internal dataclass in `explainability/` without modifying M1 `schema.py`. |
 | **13** | Dashboard pass/fail semantics | 05 | Framed as an analytical "scanning aid" rather than a legal certification verdict. |
-| **14** | SHAP visual format | 05, 15 | Rendered strictly as base64-encoded inline raster PNGs (`data:image/png;base64,...`). |
+| **14** | Surrogate / deferred SHAP visual format | 05, 15 | Rendered strictly as base64-encoded inline raster PNGs (`data:image/png;base64,...`). |
 | **15** | Checkpoint filename mismatch | 01, 04 | Documented `fairface_alldata_20191111.pt` as primary default and `res34_fair_align_multi_7_20190809.pt` as alternative. |
 | **16** | Dataset size (108,501 vs 97,698) | 01, 03 | Verified 97,698 released images on disk (86,744 train + 10,954 val); 108,501 documented as pre-discard total. |
 | **17** | Preprocessing method (MTCNN vs dlib) | 04, 07 | Stale MTCNN references updated to `dlib` CNN face detector with 5-point alignment. |

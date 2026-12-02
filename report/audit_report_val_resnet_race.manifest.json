@@ -1,19 +1,19 @@
 {
   "version": 1,
-  "evidence_sha256": "3772eda0475977048f4ad939b25ee109704a3dcf33e20bc8ce1d056cef8d196c",
-  "numerical_manifest_sha256": "e08bac76ec62553f07e35549b0b1e1848ce65ad4b295055a03fcdbbab62d38d0",
+  "evidence_sha256": "f006d10fd6a3c06231a4b9647c28329429c64f2243e33e08b023cdac282fef12",
+  "numerical_manifest_sha256": "bc5564863fca7a8b847d445fb6894f7656400b38bcf76b27372a25eee72a02be",
   "scope": "numerical reference audit; historical checkpoint lineage unverified",
   "outputs": {
     "report/audit_report_val_resnet_race.html": {
-      "sha256": "ac8483d39f5b19ddd767bdb18b4579d82d5f4f497756beb42b3e3e9742ccc0d7",
-      "bytes": 131321
+      "sha256": "90c2d2aff5aa8c6c23f0db055e33fef0f7e5ba92cd4ddaefd47d9872bd5838d9",
+      "bytes": 132010
     },
     "report/audit_report_val_resnet_race.pdf": {
-      "sha256": "2a6284f9e2e225725ff06a605093b9228025674a003d208a0b410cf92bbb53da",
-      "bytes": 327592
+      "sha256": "91d3fee8d2d8bf55d3d062bc007a0ce42cd9be06f1ca3fc6ea7a4cf675e38bdf",
+      "bytes": 312029
     },
     "report/audit_report_val_resnet_race.pdf.provenance.json": {
-      "sha256": "d6b23155ce387fac662b07439cf39dc015b444cd7aa5db60cb3540ba6dd9b4e6",
+      "sha256": "c0399aaae82fd7334cf2a0081f2266aae55a07b36820209b835e6c0bbc1ab8b2",
       "bytes": 188
     }
   }

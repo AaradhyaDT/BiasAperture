@@ -41,3 +41,22 @@ def test_verifier_rejects_missing_ruff() -> None:
         verifier["check_ruff"]()
     assert verifier["errors"]
     assert not verifier["passes"]
+
+
+def test_verifier_rejects_missing_report_directory(tmp_path: Path) -> None:
+    verifier = runpy.run_path(str(Path(__file__).parents[3] / "scripts/verify.py"))
+    with patch.dict(
+        verifier["check_report_integrity"].__globals__, {"ROOT": str(tmp_path)}
+    ):
+        verifier["check_report_integrity"]()
+    assert verifier["errors"] == ["report/ directory missing"]
+
+
+def test_stale_claims_guard_catches_lowercase_shap_and_separators() -> None:
+    checker = runpy.run_path(
+        str(Path(__file__).parents[3] / "scripts/check_stale_claims.py")
+    )
+    violations = checker["check_text"]("We use shap and 108.501 images here.")
+    rule_names = {v[1] for v in violations}
+    assert "shap-not-qualified" in rule_names
+    assert "bare-108501" in rule_names

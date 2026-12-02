@@ -7,7 +7,7 @@ reproduction or a statistical calibration claim.
 ## Workspace and revision
 
 - Repository: `BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models`
-  inside `C:\Users\user\Documents\ChatGPT\Aaradhya`.
+  inside `<local-workspace-root>`.
 - Initial checkout: clean `main` at `e918441c59cdf08325ecf62de36e55490fae510a`.
 - Repair base: `f842acc591a80c0230551aad66a8b4fd173ec065`, verified modularization
   branch; local repair branch: `codex/verified-audit-repairs`.
@@ -41,9 +41,9 @@ runtime with the same versions as the recorded baseline:
 | Ruff (separately installed for checks) | 0.16.9 |
 
 Interpreter:
-`C:\Users\user\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe`.
-Dependencies: `C:\Users\user\Documents\ChatGPT\Aaradhya\evaluation-verification\deps`.
-Ruff: `evaluation-verification\repair-tools\bin\ruff.exe` outside the repository.
+`<local-python-runtime>\python.exe`.
+Dependencies: `<local-deps-dir>`.
+Ruff: `<local-repair-tools>\bin\ruff.exe` outside the repository.
 These are not a frozen `uv.lock` reproduction. Sandbox permission errors required
 approved unsandboxed access to the existing dependency directory and local Ruff.
 The same revision/environment had an independently verified 85-test baseline,
@@ -84,10 +84,10 @@ audit-engine and explainability specifications describe these executable limits.
 Executed from the nested repository. Equivalent PowerShell reproduction:
 
 ```powershell
-$repairPython = 'C:\Users\user\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
-& $repairPython -B -c "import sys; sys.path[:0] = [r'C:\Users\user\Documents\ChatGPT\Aaradhya\evaluation-verification\deps', 'src']; import pytest; raise SystemExit(pytest.main(['src/tests', '-p', 'no:cacheprovider', '--basetemp', r'C:\Users\user\Documents\ChatGPT\Aaradhya\evaluation-verification\pytest-repair-full']))"
-& 'C:\Users\user\Documents\ChatGPT\Aaradhya\evaluation-verification\repair-tools\bin\ruff.exe' check src/
-& 'C:\Users\user\Documents\ChatGPT\Aaradhya\evaluation-verification\repair-tools\bin\ruff.exe' format --check src/
+$repairPython = '<local-python-runtime>\python.exe'
+& $repairPython -B -c "import sys; sys.path[:0] = [r'<local-deps-dir>', 'src']; import pytest; raise SystemExit(pytest.main(['src/tests', '-p', 'no:cacheprovider', '--basetemp', r'<local-basetemp>\pytest-repair-full']))"
+& '<local-repair-tools>\bin\ruff.exe' check src/
+& '<local-repair-tools>\bin\ruff.exe' format --check src/
 git diff --check
 ```
 

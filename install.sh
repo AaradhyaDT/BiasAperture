@@ -40,8 +40,8 @@ if command -v uv >/dev/null 2>&1; then
     *) uv sync --extra fairness ;;
   esac
   echo "[*] Verifying CLI entrypoint..."
-  uv run bias-aperture --help >/dev/null
-  echo "[OK] Installed via uv. Run: uv run bias-aperture ui"
+  uv run --no-sync bias-aperture --help >/dev/null
+  echo "[OK] Installed via uv. Launch Audit Studio with: ./launch_studio.sh"
   exit 0
 fi
 

@@ -5,14 +5,14 @@ cd /d "%~dp0"
 set "MODE=core"
 :parse_args
 if "%~1"=="" goto done_args
-if /i "%~1"=="--core" set "MODE=core"
-if /i "%~1"=="--direct" set "MODE=direct"
-if /i "%~1"=="--all" set "MODE=direct"
-if /i "%~1"=="--dev" set "MODE=dev"
+if /i "%~1"=="--core" (set "MODE=core" & shift & goto parse_args)
+if /i "%~1"=="--direct" (set "MODE=direct" & shift & goto parse_args)
+if /i "%~1"=="--all" (set "MODE=direct" & shift & goto parse_args)
+if /i "%~1"=="--dev" (set "MODE=dev" & shift & goto parse_args)
 if /i "%~1"=="--help" goto show_help
 if /i "%~1"=="-h" goto show_help
-shift
-goto parse_args
+echo [ERROR] Unknown option: %~1 >&2
+exit /b 2
 
 :show_help
 echo BiasAperture Windows Installer
@@ -40,17 +40,21 @@ if %ERRORLEVEL%==0 (
     )
     if errorlevel 1 exit /b 1
     echo [*] Verifying CLI entrypoint...
-    uv run bias-aperture --help >nul
+    uv run --no-sync bias-aperture --help >nul
     if errorlevel 1 exit /b 1
-    echo [OK] Installed via uv. Run: uv run bias-aperture ui
+    echo [OK] Installed via uv. Launch Audit Studio with: launch_studio.bat
     exit /b 0
 )
 
 echo [*] uv not found; falling back to Python .venv + pip...
 set "PY_CMD="
-where py >nul 2>&1 && set "PY_CMD=py -3"
+where py >nul 2>&1 && (
+    py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1 && set "PY_CMD=py -3"
+)
 if not defined PY_CMD (
-    where python >nul 2>&1 && set "PY_CMD=python"
+    where python >nul 2>&1 && (
+        python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1 && set "PY_CMD=python"
+    )
 )
 if not defined PY_CMD (
     echo [ERROR] Python 3.11+ or uv is required. Install Python from https://www.python.org/ or uv from https://docs.astral.sh/uv/

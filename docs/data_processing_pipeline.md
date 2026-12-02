@@ -14,7 +14,7 @@ BiasAperture operates under a **strict diagnostic scope**:
 ```mermaid
 flowchart TD
     Raw["Raw FairFace Archive<br/>(Images & Annotations CSV)"] --> Ingest["Data Ingestion & Integrity Validation<br/>(data_ingestion.py)"]
-    Ingest --> Infer["Inference Pipeline<br/>(ViT, ResNet-50, SigLIP)"]
+    Ingest --> Infer["Inference Pipeline<br/>(ResNet-34, ResNet-50, ViT-B/16 gc-1/gc-2, SigLIP)"]
     Infer --> Pred["Standardized Predictions File (CSV)"]
     Ingest --> Align["Demographic Alignment & Cohort Partitioning<br/>(PredictionsFileInterface / SubjectRecord)"]
     Pred --> Align
@@ -53,8 +53,8 @@ To extend diagnostic evaluation beyond FairFace, BiasAperture provides an extens
 1. **FairFace Adapter (`fairface`)**:
    - Ingests canonical 7-race, 9-age, 2-gender annotations.
    - Enforces standard categorization without label remapping.
-2. **UTKFace Adapter (`utkface`)**:
-   - Ingests filenames or CSV records formatted with UTKFace nomenclature: `[age]_[gender]_[race]_[date].jpg`.
+2. **UTKFace Adapter (`utkface`) [CUT / excluded from benchmark evaluation per Cut-List #2; retained solely as a legacy schema-adapter test fixture]**:
+   - Ingests filenames or CSV records formatted with excluded UTKFace nomenclature: `[age]_[gender]_[race]_[date].jpg`.
    - Age discretization: Maps continuous integer ages into standard FairFace age brackets (`0-2`, `3-9`, `10-19`, `20-29`, etc.).
    - Race taxonomy mapping:
      - `0` -> `White`
@@ -62,7 +62,7 @@ To extend diagnostic evaluation beyond FairFace, BiasAperture provides an extens
      - `2` -> `East Asian`
      - `3` -> `Indian`
      - `4` -> `Latino_Hispanic`
-   - Explicit quality caveats: UTKFace carries inherent DEX age-estimator noise and race taxonomy collapse (conflating Southeast Asian into East Asian/Indian, and omitting Middle Eastern). These caveats are documented in `ReportContext.dataset_limitations` and propagated into the compliance report.
+   - Explicit quality caveats: The excluded UTKFace dataset carries inherent DEX age-estimator noise and race taxonomy collapse (conflating Southeast Asian into East Asian/Indian, and omitting Middle Eastern). These caveats are documented in `ReportContext.dataset_limitations` and propagated if the adapter is invoked directly.
 
 
 ---
@@ -84,9 +84,12 @@ Preserving the statistical validity of an algorithmic audit requires absolute da
 
 ## 4. Multi-Model Batch Inference Pipeline
 
-BiasAperture evaluates comparative fairness between diverse architectural paradigms:
-- **Vision Transformer (ViT-B/16)**: `google/vit-base-patch16-224` (or task-specific checkpoint `rizvandwiki/gender-classification-2`), evaluating self-attention patch embeddings across demographic groups.
-- **Convolutional Network (ResNet-34)**: Deep residual convolutional network baseline evaluating localized inductive biases.
+BiasAperture evaluates comparative fairness across five canonical pre-trained vision checkpoints on the FairFace validation split ($N = 10{,}954$):
+- **ResNet-34** (`dchen236/FairFace`, 21.3M): Canonical convolutional baseline.
+- **ResNet-50** (`crangana/trained-gender`, 25.6M): Deeper residual CNN gender classifier.
+- **ViT-B/16 gc-1** (`rizvandwiki/gender-classification`, 85.8M): Vision Transformer fine-tuning checkpoint 1.
+- **ViT-B/16 gc-2** (`rizvandwiki/gender-classification-2`, 85.8M): Independent Vision Transformer fine-tuning checkpoint 2.
+- **SigLIP** (`prithivMLmods/Realistic-Gender-Classification`, 92.9M): Contrastive Vision-Language gender classifier.
 
 ### 4.1 Prediction Ingestion Interface
 Inference outputs are serialized to standardized prediction CSV records containing:
@@ -117,14 +120,15 @@ Per the Milestone M1 Schema specification:
 ## 6. Statistical Significance & Disparity Metrics
 
 For all eligible subgroups ($n \ge 30$), the pipeline calculates:
-1. **Point Estimates**:
-   - **Selection Rate / Demographic Parity Ratio (DPR)**: Disparity in positive outcome rates across groups.
-   - **Equalized Odds / True Positive Rate Ratio (TPRR)**: Parity in recall between demographic groups.
-   - **False Positive Rate Disparity**: Parity in error distributions.
+1. **Point Estimates (Core Four)**:
+   - **Demographic Parity Difference (DPD)**: Spread ($\max - \min$) in positive prediction rates across groups.
+   - **Equalized Odds Difference (EOD)**: Worst-case spread across TPR and FPR between demographic groups.
+   - **Equal Opportunity Difference (EOP)**: Spread ($\max - \min$) in True Positive Rates across groups.
+   - **Disparate Impact Ratio (DIR)**: Minimum positive prediction rate divided by the maximum ($\min / \max \in [0, 1]$).
 2. **Confidence Intervals**:
-   - Non-parametric **95% Bootstrap Confidence Intervals** ($B \ge 1,000$ resamples) to capture sampling variance without assuming normality.
+   - Stratified **95% BCa Bootstrap Confidence Intervals** ($B \ge 1,000$ resamples), returning `(None, None)` (`GUARD`) on BCa degeneracy rather than substituting uncalibrated percentile heuristics.
 3. **Hypothesis Testing**:
-   - **Pearson's $\chi^2$ Test of Independence** ($\alpha = 0.05$) to establish statistical significance against the null hypothesis of demographic independence.
+   - **Metric-Specific Pearson's $\chi^2$ Tests** ($\alpha = 0.05$, with Fisher's exact fallback on $2 \times 2$ low-cell counts) and **Holm-Bonferroni** family-wise error correction (`selection_rate` for DPD/DIR, `conditional_odds` for EOP/EOD).
 
 ---
 

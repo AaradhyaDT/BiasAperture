@@ -122,12 +122,23 @@ def resolve_norm_stats(
     return mean, std
 
 
-def infer_target_class(record: SubjectRecord) -> int:
+def infer_target_class(record: SubjectRecord, model: Any = None) -> int:
     """Map predicted/true gender label string to binary class index (0 or 1)."""
     pred_label = str(
         getattr(record, "predicted_label", None)
         or getattr(record, "true_label", "Male")
     ).lower()
+    id2label = getattr(getattr(model, "config", None), "id2label", None)
+    if isinstance(id2label, dict):
+        for raw_idx, raw_name in id2label.items():
+            name = str(raw_name).strip().lower()
+            if ("female" in pred_label and "female" in name) or (
+                "female" not in pred_label and "male" in name and "female" not in name
+            ):
+                try:
+                    return int(raw_idx)
+                except (TypeError, ValueError):
+                    pass
     return 0 if "female" in pred_label else 1
 
 
@@ -260,7 +271,7 @@ class BaseVisualExplainer(ABC):
                 try:
                     pil_img = Image.open(img_path).convert("RGB")
                     input_tensor = preprocess(pil_img).unsqueeze(0)
-                    target_class = infer_target_class(record)
+                    target_class = infer_target_class(record, model=self.model)
                     saliency = self._compute_saliency_map(input_tensor, target_class)
 
                     out_filename = (

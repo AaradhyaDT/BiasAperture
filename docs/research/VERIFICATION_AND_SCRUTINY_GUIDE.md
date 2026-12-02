@@ -37,7 +37,7 @@ To ensure rigorous auditing, code isolation, and balanced research contribution 
 | Stream / Work Package | Primary Investigator | Verification Responsibilities & Empirical Probes | Target Git Branch |
 | :--- | :--- | :--- | :--- |
 | **Stream A: Data Pipeline & Test Matrix** *(WP2)* | **Tisha Manandhar** | • Disk byte counts (86,744 train + 10,954 val = 97,698 actual images vs 108k paper claim).<br>• 5-point `dlib` landmark alignment vs MTCNN behavior on raw tensors.<br>• Validate demographic cell coverage across 7 race $\times$ 9 age $\times$ 2 gender groups. | `feat/stream-data` |
-| **Stream B: Regulatory & Reporting Architecture** *(WP3)* | **Tisha Manandhar** | • Legal clause-to-metric verification: Trace EU AI Act Article 10(2)(f), 10(3), Article 13 & NIST AI RMF Measure 2.11.<br>• Offline rendering audit: Verify self-contained HTML report with 0 external network calls (embedded CSS/SVG/SHAP base64). | `feat/stream-report` |
+| **Stream B: Regulatory & Reporting Architecture** *(WP3)* | **Tisha Manandhar** | • Legal clause-to-metric verification: Trace EU AI Act Article 10(2)(f), 10(3), Article 13 & NIST AI RMF Measure 2.11.<br>• Offline rendering audit: Verify self-contained HTML report with 0 external network calls (embedded CSS/SVG/surrogate SHAP base64). | `feat/stream-report` |
 | **Stream C: Fairness Engine & Statistical Math** *(WP4)* | **Aaradhya Dev Tamrakar** | • Hand-calculation verification of the 8-record known-answer baseline (DPD, DIR, EOP, EOD).<br>• Dual-backend harmonization: Cross-validate Fairlearn vs. AIF360 Equalized Odds (max-of-gaps) consensus.<br>• Metric-specific hypothesis testing: Verify conditional TPR for EOP and joint odds for EOD.<br>• Prove $n < 30$ CLT sample-size guard prevents $3\times$–$45\times$ disparity distortions. | `feat/wp4-engine` |
 | **Stream D: Explainability & Orchestration** *(WP4/WP5)* | **Aaradhya Dev Tamrakar** | • Verify Individual Typology Angle (ITA) CIELAB dermatological equations.<br>• Verify surrogate tabular feature attribution stability over deferred pixel-level SHAP.<br>• Orchestration pipeline and dual-remote sync integrity. | `feat/wp5-integration` |
 
@@ -111,7 +111,7 @@ To ensure rigorous auditing, code isolation, and balanced research contribution 
   1. Generate `compliance_report.html`.
   2. Disconnect your machine from Wi-Fi/Internet completely.
   3. Open `compliance_report.html` in Chrome/Firefox.
-  4. Press `F12` $\to$ Network tab $\to$ Reload. Verify that **0 failed network requests** occur, styles render perfectly, and all SHAP images display.
+  4. Press `F12` $\to$ Network tab $\to$ Reload. Verify that **0 failed network requests** occur, styles render perfectly, and all surrogate attribution / visual XAI panels display.
 
 ---
 
@@ -232,7 +232,7 @@ Before defending the capstone, test yourself with these 10 questions:
 1. **Q: Why didn't you just use Aequitas or Google What-If Tool?**
    - *Defense*: Aequitas and WIT are designed for tabular data, do not handle computer vision multi-task logits, lack dual-backend cross-validation, and lack EU AI Act Article 10 sub-clause tracing.
 2. **Q: Why is your sample size guard set to $n \ge 30$? Why not $n \ge 50$ or $10$?**
-   - *Defense*: $n=30$ is the standard Central Limit Theorem threshold where sampling distributions of proportions approximate normality and $\chi^2$ asymptotic tests become stable. Below $n=30$, small random errors distort difference metrics by $3\times$ to $40\times$.
+   - *Defense*: $n=30$ is a conservative engineering minimum screening invariant (paired with cell-support guards $n_{Y=1,a} \ge 5$ and $n_{Y=0,a} \ge 5$ rather than a universal CLT sufficiency claim). Below $n=30$, small random errors distort difference metrics by $3\times$ to $40\times$.
 3. **Q: How can you claim dual-backend cross-validation when Fairlearn and AIF360 use different definitions for Equalized Odds?**
    - *Defense*: We explicitly uncovered this mathematical discrepancy in our research sprint. We harmonized the engine by having our AIF360 backend calculate the max-of-gaps directly from raw TPR/FPR primitives rather than its native average, ensuring both backends evaluate the exact same Hardt et al. statistic.
 4. **Q: Why didn't you implement model debiasing or retraining?**
@@ -243,8 +243,8 @@ Before defending the capstone, test yourself with these 10 questions:
    - *Defense*: Fairness metrics near boundary values ($0.0$ or $1.0$) exhibit skewed, non-normal sampling distributions. BCa corrects for both median bias ($z_0$) and skewness ($a$) using jackknife acceleration.
 7. **Q: How do you prevent multiple hypothesis testing inflation across your 126 demographic cells?**
    - *Defense*: We apply the Holm-Bonferroni step-down FWER adjustment across hypothesis families, which controls false discovery without the excessive conservatism of standard Bonferroni.
-8. **Q: Why use PartitionExplainer instead of DeepExplainer for SHAP?**
-   - *Defense*: DeepExplainer has known PyTorch hook incompatibilities with in-place ReLU layers in ResNet-34. PartitionExplainer is model-agnostic, black-box friendly, and works seamlessly with predictions-file ingestion.
+8. **Q: Why use a demographic surrogate (with spatial `PartitionExplainer` SHAP deferred) instead of `DeepExplainer`?**
+   - *Defense*: `DeepExplainer` has PyTorch hook incompatibilities with in-place ReLU layers, and native pixel-space SHAP is deferred; the implemented demographic-dummy logistic surrogate runs black-box on predictions-file inputs while optional Visual XAI (Grad-CAM, Patch Occlusion, GMAR, Contrastive, Eigen-CAM) handles image-level overlays.
 9. **Q: What happens when Disparate Impact Ratio has a zero denominator?**
    - *Defense*: If no group receives positive selection ($\max=0$), DIR evaluates to $1.0$ (no relative disparity). If the unprivileged group has $0$ selection while privileged is $>0$, DIR evaluates to $0.0$.
 10. **Q: How does BiasAperture satisfy the NIST AI RMF?**

@@ -15,7 +15,7 @@ if exist ".venv\Scripts\python.exe" (
     where uv >nul 2>nul
     if %ERRORLEVEL% equ 0 (
         echo [BiasAperture] Launching interactive Audit Studio server via uv...
-        uv run --extra dev python -m bias_aperture.cli ui %*
+        uv run --extra fairness python -m bias_aperture.cli ui %*
         goto done
     )
     where python >nul 2>nul
@@ -25,7 +25,7 @@ if exist ".venv\Scripts\python.exe" (
 )
 
 if defined PYTHON_EXE (
-    echo [BiasAperture] Starting local Audit Studio server on http://127.0.0.1:8501...
+    echo [BiasAperture] Starting local Audit Studio server...
     set "PYTHONPATH=src;%PYTHONPATH%"
     "%PYTHON_EXE%" -m bias_aperture.cli ui %*
     goto done

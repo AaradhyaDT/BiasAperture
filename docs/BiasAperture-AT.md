@@ -1,5 +1,7 @@
 # BiasAperture-AT (v13)
 
+> **Historical Sprint Log (Sep 2026).** Milestone/test counts and architecture notes reflect the Phase 1/pre-benchmark sprint and are superseded by [`README.md`](../README.md), [`docs/research/CLAIM_LEDGER.md`](research/CLAIM_LEDGER.md), and [`docs/research/canonical_model_comparison_benchmark.md`](research/canonical_model_comparison_benchmark.md).
+
 Fuse Capstone Project — BiasAperture (Fairness & Bias Audit)
 
 **Owner:** A (Aaradhya Dev Tamrakar)

@@ -100,6 +100,7 @@ def run_audit(
         print(f"[*] Writing comprehensive markdown audit to: {output_md}...")
         _write_markdown_audit(
             output_md,
+            val_csv=val_csv,
             total_subjects=total_subjects,
             matrix_126=matrix_126,
             race_stats=race_stats,
@@ -121,6 +122,7 @@ def run_audit(
 def _write_markdown_audit(
     output_path: Path,
     *,
+    val_csv: Path,
     total_subjects: int,
     matrix_126: dict,
     race_stats: dict,
@@ -135,7 +137,7 @@ def _write_markdown_audit(
     content.append("**Project:** BiasAperture (Demographic Bias Auditing Platform for Computer Vision)  ")
     content.append("**Work Package:** WP2 (Stream A: Data Ingestion & Governance) & WP3 (Reporting)  ")
     content.append("**Author:** Tisha Manandhar (`tiixsha`)  ")
-    content.append("**Dataset:** FairFace Benchmark Validation Cohort (`data/processed/fairface_predictions_val.csv`)  ")
+    content.append(f"**Dataset:** FairFace Benchmark Validation Cohort (`{val_csv.as_posix()}`)  ")
     content.append("**Sample Size Threshold:** $n \\ge 30$ (NFR-003, EU AI Act Article 4a (former 10(5)))  ")
     content.append("**Taxonomy Lock:** Milestone M1 (7 Races × 9 Age Bins × 2 Genders = 126 Cells)  ")
     content.append("")
@@ -236,6 +238,6 @@ def _write_markdown_audit(
 
 
 if __name__ == "__main__":
-    val_path = Path("data/processed/fairface_predictions_val.csv")
+    val_path = Path("docs/research/reference_audit_records.csv")
     out_path = Path("docs/research/INTERSECTIONAL_COHORT_AUDIT_126.md")
     run_audit(val_path, out_path)

@@ -1,4 +1,4 @@
-[CmdletBinding(DefaultParameterSetName = 'Sync')]
+﻿[CmdletBinding(DefaultParameterSetName = 'Sync')]
 param(
     [Parameter(ParameterSetName = 'Sync')]
     [string]$m,
@@ -449,7 +449,7 @@ function Invoke-LocalCiSuite {
     Show-CiProgress -Step 3 -Total 4 -Label "Deterministic verification (scripts/verify.py)"
     $t0 = Get-Date
     $verifyLines = @()
-    uv run python scripts/verify.py | Tee-Object -Variable verifyLines
+    uv run --extra dev python scripts/verify.py | Tee-Object -Variable verifyLines
     $verifyPass = ($LASTEXITCODE -eq 0)
     $verifyOut = $verifyLines -join "`n"
     $verifyTag = if ($verifyOut -match 'Passed:\s*(\d+)\s+Errors:\s*(\d+)') {

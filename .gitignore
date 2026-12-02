@@ -301,5 +301,8 @@ tmp/
 # Generated visual explainability heatmaps & custom UI reports
 report/visual_explainability/
 /report/audit_report_custom*.html
+/bias_aperture*_report.html
+.worktrees/
+.worktree/
 
 

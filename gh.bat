@@ -15,6 +15,12 @@ if exist "%~dp0scripts\gh.ps1" (
     set "TARGET_PS1=%~dp0gh.ps1"
 )
 
+if not exist "%TARGET_PS1%" (
+    echo [ERROR] GitHub workflow helper script not found at "%TARGET_PS1%".
+    echo         Ensure gh.ps1 exists in scripts\gh.ps1 or install the global github-workflow skill.
+    exit /b 1
+)
+
 where pwsh >nul 2>nul
 if %ERRORLEVEL% equ 0 (
     pwsh -NoProfile -ExecutionPolicy Bypass -File "%TARGET_PS1%" %*

@@ -3,7 +3,8 @@
 Routes each facial analysis model category to its mathematically principled
 visual explainability engine:
 - Standard CNNs (ResNet-34, ResNet-50) -> GradCamExplainer
-- Vision Transformers (ViT-B/16, DeiT, Swin) -> GMARExplainer
+- Vision Transformers (ViT-B/16, DeiT, Swin) -> OcclusionExplainer
+  (14x14 Patch Occlusion; GMARExplainer also available via --explainability gmar)
 - Multimodal VLMs (SigLIP, CLIP) -> ContrastiveExplainer
 - Edge / Quantized CNNs (MobileNet, ShuffleNet) -> EigenCamExplainer
 """

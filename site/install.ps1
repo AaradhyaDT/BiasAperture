@@ -20,7 +20,14 @@ $RepoUrl = "https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Frame
 if ($Ref -match "^refs/") {
     $ArchiveUrl = "$RepoUrl/archive/$Ref.zip"
 } else {
-    $ArchiveUrl = "$RepoUrl/archive/refs/heads/$Ref.zip"
+    $HeadUrl = "$RepoUrl/archive/refs/heads/$Ref.zip"
+    $TagUrl = "$RepoUrl/archive/refs/tags/$Ref.zip"
+    $ArchiveUrl = $HeadUrl
+    try {
+        Invoke-WebRequest -Uri $HeadUrl -Method Head -UseBasicParsing -ErrorAction Stop | Out-Null
+    } catch {
+        $ArchiveUrl = $TagUrl
+    }
 }
 
 Write-Host "==================================================================" -ForegroundColor Cyan
@@ -56,18 +63,14 @@ function Invoke-BiasApertureToolInstall {
     param([string]$Extras)
     $spec = "bias_aperture[$Extras] @ $ArchiveUrl"
     Write-Host "[*] Installing $spec ..." -ForegroundColor Cyan
-    & uv tool install --force --python 3.12 $spec
+    & uv tool install --force --python ">=3.11" $spec
     return $LASTEXITCODE
 }
 
 if ($Mode -eq "direct") {
     $code = Invoke-BiasApertureToolInstall -Extras "all"
     if ($code -ne 0) {
-        Write-Warning "Extra [all] is unavailable on ref '$Ref'; falling back to [fairness]..."
-        $code = Invoke-BiasApertureToolInstall -Extras "fairness"
-        if ($code -ne 0) {
-            throw "BiasAperture installation failed with exit code $code."
-        }
+        throw "BiasAperture direct installation (bias_aperture[all]) failed with exit code $code. Retry with -Mode core for CSV-only installation."
     }
 } else {
     $code = Invoke-BiasApertureToolInstall -Extras "fairness"

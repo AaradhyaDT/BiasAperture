@@ -19,7 +19,7 @@ The demographic fields are fixed vocabularies. Task labels remain caller-defined
 
 ## MetricResult
 
-Each metric row contains `metric_name`, `subgroup`, `subgroup_sample_size`, `metric_value`, `ci_lower`, `ci_upper`, `p_value`, and `insufficient_sample`.
+Each metric row contains `metric_name`, `subgroup`, `subgroup_sample_size`, `metric_value`, `ci_lower`, `ci_upper`, `p_value`, and `insufficient_sample`, plus four optional Phase-2 statistical extension fields (`raw_p_value`, `adjusted_p_value`, `hypothesis_family`, `adjustment_method`).
 
 The permitted metric names are:
 

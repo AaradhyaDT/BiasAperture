@@ -23,7 +23,7 @@ This section provides an end-to-end, high-agency walkthrough of BiasAperture fro
 
 ### 1. The Entire Project in 4 Sentences of Plain English
 
-1. **What we did:** We took a balanced dataset of ~11,000 face photos ([FairFace](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/data/processed/fairface_predictions_val.csv)) and tested 5 popular computer vision models on whether they could guess gender correctly.
+1. **What we did:** We took a balanced dataset of ~11,000 face photos ([FairFace](../research/reference_audit_records.csv)) and tested 5 popular computer vision models on whether they could guess gender correctly.
 2. **What we found:** Even though all 5 models achieved high overall accuracy (80% to 85%), every single model exhibited severe demographic disparities—failing up to 20% more often on darker-skinned faces (especially Black women) than on White men.
 3. **The two basic safety rules we added:**
    * If a group has fewer than 30 people (like 80-year-old Asian women), don't calculate a score because 5 people is too small to mean anything ($n < 30$ suppression).
@@ -158,8 +158,8 @@ The pipeline computes four distinct legal and statistical metrics, answering two
   * Why not standard $\pm 1.96 \text{SE}$? Demographic subgroups have skewed distributions. Standard bell-curve intervals can produce impossible bounds or drift outside $[0, 1]$.
   * BiasAperture resamples the test cohort 1,000 times using **Bias-Corrected and Accelerated (BCa)** adjustments, producing the whisker interval **$[0.156, 0.222]$**. Because the entire interval sits above $0.10$, we are 95% certain that the model breaches parity in deployment.
 
-#### E. Explainability: Surrogate Attribution vs. Native Pixel SHAP
-* **The Problem:** Explaining why a model fails on certain demographics usually requires pixel-space Kernel SHAP. But running SHAP on 10,954 images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
+#### E. Explainability: Surrogate Attribution vs. Native Pixel SHAP (Deferred)
+* **The Problem:** Explaining why a model fails on certain demographics usually requires pixel-space Kernel SHAP (deferred). But running native SHAP on 10,954 images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
 * **Our Innovation (`explainability.py`):** BiasAperture implements an **Additive Shapley Surrogate Attribution Model**. It trains an interpretable surrogate tree on demographic metadata (race, age, gender interactions) to identify which features drive the disparity gap.
 * **The Empirical Benchmark (`scripts/benchmark_shap_vs_surrogate.py`):**
   * Benchmarked on 500 samples:
@@ -288,7 +288,7 @@ All models were evaluated on the **FairFace validation cohort ($N = 10,954$)** a
 | **ViT-B/16** | $86.6\text{M}$ | $84.1\%$ | $0.158$ $[0.136, 0.181]$ | $0.194$ $[0.165, 0.224]$ | $0.819$ | Self-attention provides modest robustness to demographic artifacts, but disparity persists across non-white cohorts. |
 | **SigLIP2 (So400M)** | $438.4\text{M}$ | $84.9\%$ | $0.151$ $[0.130, 0.173]$ | $0.186$ $[0.158, 0.215]$ | $0.826$ | Vision-language pretraining yields highest raw accuracy, yet demographic parity still fails the Four-Fifths rule. |
 
-*Full machine-readable run manifest and raw data hashes are preserved in [`canonical_model_comparison_benchmark.md`](file:///c:/Users/Aaradhya/Downloads/_Organized/Fuse%20AI%20Fellowship/Capstone%20Project/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/docs/research/canonical_model_comparison_benchmark.md).*
+*Full machine-readable run manifest and raw data hashes are preserved in [`canonical_model_comparison_benchmark.md`](../research/canonical_model_comparison_benchmark.md).*
 
 ---
 
@@ -321,7 +321,7 @@ One of BiasAperture's primary academic contributions is replacing simplistic poi
 
 In response to fellowship research recommendations, we investigated the tension between explainability fidelity and computational feasibility (PR #72 / Issue #71).
 
-* **The Problem:** Running native pixel-space Kernel SHAP across 10,954 high-resolution images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
+* **The Problem:** Running native pixel-space Kernel SHAP (deferred) across 10,954 high-resolution images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
 * **Our Solution:** BiasAperture implements an **Additive Shapley Surrogate Attribution Model** (`explainability.py`). It trains an interpretable surrogate tree on high-level demographic and behavioral attributes to explain which demographic intersections account for the model's disparity gap.
 * **The Empirical Benchmark:**
   * We benchmarked 500 samples evaluated under both Native Pixel SHAP and our Additive Surrogate Attribution (`scripts/benchmark_shap_vs_surrogate.py`).

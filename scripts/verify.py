@@ -56,12 +56,17 @@ def err(msg):
 def check_python_syntax():
     print("\n[1/4] Python AST syntax check")
     py_files = []
-    for root_dir, _, files in os.walk("src"):
-        if any(d in root_dir for d in [".git", ".venv", "__pycache__", "graphify-out"]):
+    for scan_dir in ("src", "scripts"):
+        if not os.path.isdir(scan_dir):
             continue
-        for file in files:
-            if file.endswith(".py"):
-                py_files.append(os.path.join(root_dir, file))
+        for root_dir, _, files in os.walk(scan_dir):
+            if any(
+                d in root_dir for d in [".git", ".venv", "__pycache__", "graphify-out"]
+            ):
+                continue
+            for file in files:
+                if file.endswith(".py"):
+                    py_files.append(os.path.join(root_dir, file))
 
     syntax_errors = 0
     for f in py_files:
@@ -74,7 +79,7 @@ def check_python_syntax():
             syntax_errors += 1
 
     if syntax_errors == 0:
-        ok(f"all {len(py_files)} python files valid in src/")
+        ok(f"all {len(py_files)} python files valid in src/ and scripts/")
 
 
 def check_ruff():
@@ -157,7 +162,7 @@ def check_report_integrity():
     print("\n[4/4] Report integrity & self-healing reconciliation check")
     report_dir = os.path.join(ROOT, "report")
     if not os.path.exists(report_dir):
-        ok("report/ directory not present (skipping report check)")
+        err("report/ directory missing")
         return
 
     res = subprocess.run(
