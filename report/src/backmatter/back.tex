@@ -15,7 +15,7 @@ BiasAperture is a pure-software diagnostic platform with no bill of materials or
         \toprule
         \textbf{Service} & \textbf{Description} & \textbf{Cost} \\
         \midrule
-        Open-source software & Python, PyTorch/TensorFlow, AIF360, Fairlearn, scikit-learn, SciPy, OpenCV, scikit-learn demographic surrogate (spatial SHAP deferred), Jinja2 & Free \\
+        Open-source software & Python, PyTorch, Hugging Face Transformers, AIF360, Fairlearn, scikit-learn, SciPy, Pillow, scikit-learn demographic surrogate (spatial \gls{shap} deferred), Jinja2, Headless Blink (Chrome/Edge/Chromium) & Free \\
         Cloud GPU compute (NFR-004 target) & Google Colab, free-tier T4-class GPU for full-dataset evaluation runs & Free \\
         Cloud GPU compute (contingency) & Google Colab Pro, if free-tier quota is exhausted during the full 97{,}698-image FairFace evaluation (NFR-004) & \$10/month \\
         Cloud storage & Google Drive, dataset and checkpoint storage during development & Free (existing quota) \\
@@ -48,12 +48,12 @@ BiasAperture is a pure-software diagnostic platform with no bill of materials or
 \chapter{Project Timeline}%
 \label{app:timeline}
 
-This appendix reproduces the original proposed eight-week schedule from \cref{sec:schedule}, structured into work packages WP1--WP5 as detailed in \cref{tab:wbs}. \Cref{fig:gantt-appendix} shows the planned task durations, Stream~A / Stream~B concurrency, and milestones M1--M4; it is not a completion record.
+This appendix reproduces the original proposed eight-week schedule from \cref{sec:schedule} covering work packages WP1--WP5 as detailed in \cref{tab:wbs} (1.1--1.8); subsequent execution extended the schedule through WP6--WP7 and Milestone~M5. \Cref{fig:gantt-appendix} shows the Milestone~M1--M5 Gantt schedule and Stream~A / Stream~B concurrency.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{src/images/gantt.png}
-    \caption{BiasAperture project schedule, work packages WP1--WP5 (reproduced from \cref{chap:methodology}).}%
+    \caption{BiasAperture project schedule, work packages WP1--WP7 (Milestones M1--M5, reproduced from \cref{chap:methodology}).}%
     \label{fig:gantt-appendix}
 \end{figure}
 
@@ -104,7 +104,7 @@ This appendix reproduces the original proposed eight-week schedule from \cref{se
 \chapter{Risk Register}%
 \label{app:riskregister}
 
-\Cref{tab:riskregister} reproduces the risk register from the feasibility study underlying this proposal, covering the risks judged material enough to shape a design decision elsewhere in this report.
+\Cref{tab:riskregister} reproduces the risk register from the feasibility study underlying this capstone project, covering the risks judged material enough to shape a design decision elsewhere in this report.
 
 \begin{table}[htbp]
     \centering
@@ -119,7 +119,7 @@ This appendix reproduces the original proposed eight-week schedule from \cref{se
         Model interface incompatibility with non-standard prediction formats & Medium & Medium & Provide the documented \gls{csv} / \gls{json} predictions-file ingestion path as a fallback to direct in-process inference \\
         Misinterpretation of metrics by non-specialist stakeholders & Medium & High & Plain-language explanation for every metric, with explicit caveats on statistical significance and sample size, in the generated report \\
         Scope creep toward mitigation or model retraining & Medium & High & Written scope document reviewed with the supervisor; report generation restricted to diagnostic, non-prescriptive output only \\
-        Licensing non-compliance for a custom user-supplied dataset & Low & High & Display and require explicit acknowledgement of licensing terms before an audit executes (FR-009) \\
+        Licensing non-compliance for a custom user-supplied dataset & Low & High & Document dataset provenance and third-party licensing terms in \texttt{DATA\_GOVERNANCE.md} (interactive prompt tracked under FR-009) \\
         Computational resource constraints delaying full-dataset evaluation & Low & Medium & Stratified development subset ($n=5{,}000$) supported for development; expected hardware runtimes documented (NFR-004) \\
         Dependency version drift across AIF360, Fairlearn, and the model framework & Medium & Low & Dependency versions pinned in a lock-file; periodic re-validation against upstream releases (NFR-006) \\
         Dual-use risk: findings used to exploit rather than remediate a model's weaknesses & Low & Medium & Intended, permitted use stated explicitly in project documentation; platform restricted to diagnostic reporting only \\

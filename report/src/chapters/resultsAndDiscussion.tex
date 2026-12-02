@@ -15,7 +15,7 @@ To evaluate the cross-architecture diagnostic capabilities of BiasAperture, five
     \item \textbf{SigLIP} (92.9M parameters): A Sigmoid Vision-Language model with patch-16 resolution adapted for facial attribute classification (\texttt{prithivMLmods/Realistic-Gender-Classification}).
 \end{enumerate}
 
-All models were evaluated on the binary perceived gender classification task ($\text{Male} = 1$ positive class, $\text{Female} = 0$ negative class) across the seven balanced racial cohorts of the FairFace validation cohort: \textit{White} ($n = 2{,}085$), \textit{Black} ($n = 1{,}556$), \textit{Latino/Hispanic} ($n = 1{,}623$), \textit{East Asian} ($n = 1{,}525$), \textit{Southeast Asian} ($n = 1{,}415$), \textit{Indian} ($n = 1{,}511$), and \textit{Middle Eastern} ($n = 1{,}239$). Every cohort substantially exceeds the $n \ge 30$ sample sufficiency threshold, ensuring unflagged, statistically powered metric evaluations.
+All models were evaluated on the binary perceived gender classification task ($\text{Male} = 1$ positive class, $\text{Female} = 0$ negative class) across the seven balanced racial cohorts of the FairFace validation cohort: \textit{White} ($n = 2{,}085$), \textit{Black} ($n = 1{,}556$), \textit{Latino/Hispanic} ($n = 1{,}623$), \textit{East Asian} ($n = 1{,}550$), \textit{Southeast Asian} ($n = 1{,}415$), \textit{Indian} ($n = 1{,}516$), and \textit{Middle Eastern} ($n = 1{,}209$). Every cohort substantially exceeds the $n \ge 30$ sample sufficiency threshold, ensuring unflagged, statistically powered metric evaluations.
 
 \section{Canonical 5-Model Comparative Benchmark}
 \label{sec:results_benchmark}
@@ -24,7 +24,7 @@ All models were evaluated on the binary perceived gender classification task ($\
 
 \begin{table}[htbp]
 \centering
-\caption{Canonical 5-Model Demographic Bias Benchmark on FairFace Validation Cohort ($N = 10{,}954$, Sensitive Axis: Race, Task: Binary Perceived Gender). Brackets denote 95\% BCa bootstrap confidence intervals ($B = 1{,}000$). All reported disparities are statistically significant ($p < 0.001$, Pearson's $\chi^2$ test).}
+\caption{Canonical 5-Model Demographic Bias Benchmark on FairFace Validation Cohort ($N = 10{,}954$, Sensitive Axis: Race, Task: Binary Perceived Gender). Brackets denote 95\% BCa bootstrap confidence intervals ($B = 1{,}000$). All tabulated global disparities (DPD, DIR, EOD) are statistically significant (Holm--Bonferroni adjusted $p < 0.001$, Pearson's $\chi^2$ test); across the full Core Four battery including EOP, all adjusted $p \le 0.007$.}
 \label{tab:canonical_comparison}
 \setlength{\tabcolsep}{3.5pt}
 \fontsize{7.5pt}{9.5pt}\selectfont
@@ -53,10 +53,10 @@ All models were evaluated on the binary perceived gender classification task ($\
 
 A central empirical insight from our audit is the practical manifestation of the Kleinberg--Chouldechova impossibility theorem \cite{kleinberg2016inherent,chouldechova2017fair}. The theorem establishes that whenever the base rate of positive labels $P(Y=1 \mid A=a)$ varies across demographic groups $A$, an algorithm cannot simultaneously satisfy Demographic Parity (equal selection rates) and Equalized Odds (equal false positive and false negative error rates), except in the trivial cases of perfect prediction or equalized base rates.
 
-In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit modest variation across racial cohorts (overall $P(\text{Male}) = 52.8\%$, ranging from $50.2\%$ in Middle Eastern to $54.8\%$ in Indian). As illustrated in \Cref{fig:benchmark_pareto} and detailed in \Cref{tab:canonical_comparison}:
+In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit substantial variation across racial cohorts (overall $P(\text{Male}) = 52.9\%$, ranging from $48.9\%$ in Latino/Hispanic to $67.3\%$ in Middle Eastern; base-rate $\text{DPD} = 0.184$). As illustrated in \Cref{fig:benchmark_pareto} and detailed in \Cref{tab:canonical_comparison}:
 \begin{itemize}
-    \item \textbf{ResNet-34} achieves the highest overall accuracy (96.2\%) and satisfies Equalized Odds with an exceptionally low error disparity ($\text{EOD} = 0.053$, well within the standard regulatory tolerance of $0.10$). However, by accurately mirroring the underlying conditional probabilities, its selection rates vary between $0.477$ (Black cohort) and $0.669$ (East Asian cohort), resulting in a Disparate Impact Ratio of $\text{DIR} = 0.713$. Under employment guidelines (such as the EEOC four-fifths rule requiring $\text{DIR} \ge 0.80$), ResNet-34 would receive an adverse impact flag despite having the most uniform error rates.
-    \item \textbf{ViT-B/16 gc-1} demonstrates the inverse trade-off: it achieves the highest demographic parity ($\text{DPD} = 0.112$) and is the \textit{only} evaluated model to fully satisfy the EEOC four-fifths benchmark with $\text{DIR} = 0.851$ (95\% BCa CI $[0.818, 0.889]$). However, achieving this demographic selection parity severely distorts error rates: its Equalized Odds Difference spikes to $\text{EOD} = 0.232$, driven by a False Positive Rate disparity ranging from $0.183$ (East Asian) to $0.415$ (Indian).
+    \item \textbf{ResNet-34} achieves the highest overall accuracy (96.2\%) and satisfies Equalized Odds with an exceptionally low error disparity ($\text{EOD} = 0.053$, well within the standard regulatory tolerance of $0.10$). However, by accurately mirroring the underlying conditional probabilities, its selection rates vary between $0.478$ (Latino/Hispanic cohort) and $0.670$ (Middle Eastern cohort), resulting in a Disparate Impact Ratio of $\text{DIR} = 0.713$. Under employment guidelines (such as the EEOC four-fifths rule requiring $\text{DIR} \ge 0.80$), ResNet-34 would receive an adverse impact flag despite having the most uniform error rates.
+    \item \textbf{ViT-B/16 gc-1} demonstrates the inverse trade-off: it achieves the highest demographic parity ($\text{DPD} = 0.112$) and is the \textit{only} evaluated model to fully satisfy the EEOC four-fifths benchmark with $\text{DIR} = 0.851$ (95\% BCa CI $[0.818, 0.889]$). However, achieving this demographic selection parity severely distorts error rates: its Equalized Odds Difference spikes to $\text{EOD} = 0.232$, driven by a False Positive Rate disparity ranging from $0.283$ (Middle Eastern, $112/396$) to $0.515$ (Black, $390/757$), yielding a $0.232$ FPR gap.
 \end{itemize}
 
 This quantitative tension illustrates why automated compliance tools must compute both selection parity and error parity metrics simultaneously: presenting either metric in isolation produces a dangerously incomplete and misleading compliance assessment.
@@ -77,13 +77,13 @@ Similarly, the modern contrastive vision-language model \textbf{SigLIP} (92.9M p
 \section{Demographic Surrogate Attribution}
 \label{sec:results_surrogate}
 
-BiasAperture incorporates an additive demographic logistic surrogate to attribute variance in model predictions to demographic indicator variables. Fitting an unregularized logistic surrogate on model predictions across one-hot demographic indicators ($A_{\text{race}}, A_{\text{age}}$) reveals significant demographic associations:
+BiasAperture incorporates an additive demographic logistic surrogate to summarize statistical associations between demographic indicator variables and model predictions. Fitting the logistic surrogate on ResNet-34 predictions across one-hot demographic indicators ($A_{\text{race}}, A_{\text{gender}}, A_{\text{age}}$) and summarizing unsigned mean absolute attributions ($\mathbb{E}[|(X - \bar{X}) \odot \hat{w}|]$, without assigning $p$-values) yields the following pattern in the canonical reference evidence:
 \begin{itemize}
-    \item For the ResNet-34 baseline, the surrogate identifies strong positive associations between the predicted male class and East Asian facial features ($\hat{\beta} = +0.582, p < 0.001$), and negative associations for Black facial features ($\hat{\beta} = -0.324, p < 0.001$).
-    \item These weights mirror the empirical confusion rates, where the model exhibits higher positive prediction rates for East Asian subjects regardless of ground truth.
+    \item Binary gender indicators dominate the surrogate attribution (\texttt{gender\_Male}: $1.6228$; \texttt{gender\_Female}: $1.5932$), confirming that the classifier's outputs align strongly with perceived gender cues.
+    \item Among non-target demographic axes, smaller secondary associations appear across age indicators (\texttt{age\_10-19}: $0.1241$; \texttt{age\_20-29}: $0.0850$; \texttt{age\_3-9}: $0.0763$) and race indicators (\texttt{race\_White}: $0.0758$; \texttt{race\_Latino\_Hispanic}: $0.0700$; \texttt{race\_Black}: $0.0667$; \texttt{race\_East Asian}: $0.0612$; \texttt{race\_Middle Eastern}: $0.0588$). These magnitudes measure unsigned association strength rather than signed directional bias, while empirically the highest positive selection rate occurs on the Middle Eastern cohort ($0.670$), closely tracking its elevated cohort base rate ($0.673$).
 \end{itemize}
 
-In accordance with our strict diagnostic guidelines, these surrogate weights are presented as \textit{statistical associations between demographic metadata and model decision boundaries}, rather than causal explanations of pixel features or proofs of discriminatory intent.
+In accordance with our strict diagnostic guidelines, these surrogate magnitudes are presented as \textit{statistical associations between demographic metadata and model decision boundaries}, rather than signed directional effects, causal explanations of pixel features, or proofs of discriminatory intent.
 
 \section{Statistical Defensibility and Inferential Safeguards}
 \label{sec:results_safeguards}
@@ -91,7 +91,7 @@ In accordance with our strict diagnostic guidelines, these surrogate weights are
 To satisfy regulatory standards for reproducible evidence (EU AI Act Article 10(2)(f) and NIST AI RMF Measure 2.11), BiasAperture enforces three inferential safeguards:
 \begin{enumerate}
     \item \textbf{Sample Size Screening ($n \ge 30$ Invariant):} In accordance with Milestone M1 schema invariants, any demographic cell or intersection with $n < 30$ samples is suppressed from metric computation and flagged as \texttt{insufficient\_sample=True}. This prevents unrepresentative outliers from polluting regulatory compliance summaries.
-    \item \textbf{Contingency Independence Testing:} Every reported disparity is accompanied by Pearson's $\chi^2$ test of independence against the null hypothesis of demographic parity. As shown in \Cref{tab:canonical_comparison}, all global disparities yield $p < 0.001$, proving that observed disparities are not artifacts of finite-sample variance.
+    \item \textbf{Contingency Independence Testing:} Every reported disparity is accompanied by Pearson's $\chi^2$ test of independence against the null hypothesis of demographic parity, with Holm--Bonferroni FWER control. As shown in \Cref{tab:canonical_comparison}, all tabulated global disparities (DPD, DIR, EOD) yield adjusted $p < 0.001$ (and all full Core Four disparities including EOP yield adjusted $p \le 0.007$), indicating that observed disparities are not artifacts of finite-sample variance.
     \item \textbf{Stratified Vectorized BCa Resampling ($B \ge 1{,}000$):} Subgroup and global confidence intervals are calculated using stratified Bias-Corrected and Accelerated bootstrap resampling. The acceleration parameter $a$ and bias correction $z_0$ explicitly correct for skewness and boundary constraints inherent in ratio metrics like DIR, ensuring mathematical validity where traditional Gaussian normal-approximation intervals fail.
 \end{enumerate}
 

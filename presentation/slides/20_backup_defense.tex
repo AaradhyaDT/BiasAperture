@@ -16,7 +16,7 @@
 
       \vspace{0.05cm}
       \begin{card}{Computer Vision Friction}
-        \scriptsize Existing tools are tabular-first. Auditing computer vision models requires multi-class OvR binarization, face alignment, intersectional slicing, and image proxy attribution.
+        \scriptsize Existing tools are tabular-first. Auditing computer vision models requires vision checkpoint inference, schema-locked demographic ingestion, intersectional slicing, and post-hoc Visual XAI attribution.
       \end{card}
     \end{column}
 
@@ -101,7 +101,7 @@
           \item \textbf{Bias Correction ($z_0$):} Adjusts for median bias between bootstrap replicates and empirical estimate:
           $$z_0 = \Phi^{-1}\left(\frac{1}{B}\sum_{b=1}^B \mathbb{I}(\hat{\theta}^*_b < \hat{\theta})\right)$$
           \item \textbf{Acceleration Parameter ($a$):} Corrects for rate of change of standard error via jackknife residuals.
-          \item \textbf{Transformation Invariance:} Respects theoretical bounds without artificial clipping.
+          \item \textbf{Transformation Invariance:} Respects theoretical bounds with explicit boundary clamping in $[0, 1]$ and unavailable-CI guards.
         \end{enumerate}
       \end{successcard}
     \end{column}

@@ -42,11 +42,11 @@
     \end{column}
 
     \begin{column}{0.48\textwidth}
-      \begin{card}{Multi-Class Policy: Macro-OvR Binarization}
+      \begin{card}{Binary Enforcement \& Deferred Multi-Class Policy}
         \scriptsize
         \begin{itemize}
-          \item Facial tasks involve multi-class targets (e.g. 9 age categories).
-          \item We apply \textbf{Macro One-vs-Rest (OvR)} binarization for DPD, EOD, and EOP; DIR is evaluated per-class.
+          \item Current runtime (\texttt{encode\_binary\_labels}) enforces binary targets (\texttt{Male}=1 vs \texttt{Female}=0).
+          \item \textbf{Macro One-vs-Rest (OvR)} binarization for multi-class targets is documented as a deferred extension.
         \end{itemize}
       \end{card}
     \end{column}

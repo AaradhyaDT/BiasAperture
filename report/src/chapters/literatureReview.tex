@@ -1,7 +1,7 @@
 \chapter{Literature Review}
 \label{chap:litreview}
 
-\Cref{chap:intro} described the established literature on algorithmic fairness and the engineering challenge of applying it in computer vision audits. This chapter reviews selected scientific, mathematical, and regulatory sources that inform the proposed BiasAperture architecture.
+\Cref{chap:intro} described the established literature on algorithmic fairness and the engineering challenge of applying it in computer vision audits. This chapter reviews selected scientific, mathematical, and regulatory sources that inform the BiasAperture architecture.
 
 Rather than treating the literature as an uncurated catalogue of citations, we organize this review across seven coherent thematic pillars:
 \begin{enumerate}
@@ -20,7 +20,7 @@ Rather than treating the literature as an uncurated catalogue of citations, we o
 \section{The Empirical Mandate for Facial Analysis Bias Auditing}
 \label{sec:lit_empirical}
 
-Buolamwini and Gebru's \emph{Gender Shades} study audited commercial gender-classification APIs across skin-type and gender intersections \cite{buolamwini2018gendershades}. They reported that aggregate accuracy masked subgroup differences: error rates ranged from 0.8\% for lighter-skinned male subjects to 34.7\% for darker-skinned female subjects. The study motivates reporting subgroup results alongside aggregate measures. The proposed BiasAperture workflow includes intersectional cohorts based on the FairFace demographic categories; this design does not imply that every combination is adequately represented or measured.
+Buolamwini and Gebru's \emph{Gender Shades} study audited commercial gender-classification APIs across skin-type and gender intersections \cite{buolamwini2018gendershades}. They reported that aggregate accuracy masked subgroup differences: error rates ranged from 0.8\% for lighter-skinned male subjects to 34.7\% for darker-skinned female subjects. The study motivates reporting subgroup results alongside aggregate measures. The BiasAperture workflow includes intersectional cohorts based on the FairFace demographic categories; this design does not imply that every combination has sufficient sample support ($n \ge 30$).
 
 Stanley et al. studied bias encoding in convolutional networks using controlled synthetic medical images \cite{stanley2025bias}. Their work motivates caution about interpreting subgroup differences as evidence of a particular mechanism. The demographic logistic surrogate reviewed for BiasAperture uses race, gender, and age indicators to predict model outputs. It summarizes associations between those demographic indicators and predictions; it does not analyse image pixels, determine whether a visual feature is a proxy, identify confounders, or establish the cause of a disparity.
 
@@ -38,7 +38,7 @@ Equal Opportunity requires parity in TPR for the outcome defined as advantageous
 
 Watkins et al. analysed the use of the U.S. Equal Employment Opportunity Commission's four-fifths rule in machine learning fairness \cite{watkins2022fourfifths}. Their discussion cautions against treating a ratio threshold as a context-free pass/fail test. BiasAperture accordingly specifies that Disparate Impact Ratio (\gls{dir}) and Demographic Parity Difference (\gls{dpd}) be presented with statistical context rather than as standalone threshold decisions.
 
-Howard et al. evaluated face-recognition fairness measures against functional criteria, including interpretability, boundedness, and behavior at zero-error cases \cite{howard2022evaluating}. Their analysis illustrates that metric choice can affect comparative conclusions. BiasAperture proposes separate Fairlearn and AIF360 implementations to cross-check calculations; this does not establish independent expert assessment or validate every methodological choice. Howard et al.'s work addresses biometric verification error rates, whereas BiasAperture's proposed metrics concern classification disparities.
+Howard et al. evaluated face-recognition fairness measures against functional criteria, including interpretability, boundedness, and behavior at zero-error cases \cite{howard2022evaluating}. Their analysis illustrates that metric choice can affect comparative conclusions. BiasAperture implements separate Fairlearn and AIF360 adapters to cross-check calculations; this does not establish independent expert assessment or validate every methodological choice. Howard et al.'s work addresses biometric verification error rates, whereas BiasAperture's implemented metrics concern classification disparities.
 
 
 \section{Statistical Rigor, Uncertainty, and Demographic Inference Epistemology}
@@ -65,7 +65,7 @@ Lundberg and Lee proposed SHAP (SHapley Additive exPlanations, for which BiasApe
     \pi_x(z') = \frac{M - 1}{\binom{M}{|z'|} \cdot |z'| \cdot (M - |z'|)}.
 \end{equation}
 
-The reviewed surrogate implementation fits logistic regression on demographic indicator variables (race, gender, and age) to predict the audited model's predictions, then summarizes additive feature attributions. This is association-based attribution over demographic variables, not image explanation. It does not discover causes, identify proxy confounders, or decompose the measured disparity. Image-space attribution and \gls{ita} analysis are outside the current scope.
+The reviewed surrogate implementation fits logistic regression on demographic indicator variables (race, gender, and age) to predict the audited model's predictions, then summarizes additive feature attributions. This is association-based attribution over demographic variables, not causal explanation. Image-native pixel \gls{shap} and continuous \gls{ita} analysis remain deferred (optional post-hoc Visual XAI overlays---Grad-CAM, Patch Occlusion, GMAR, Contrastive Saliency, and Eigen-CAM---are provided separately for spatial inspection).
 
 Bilodeau et al. discuss limits on feature attribution's ability to distinguish causal drivers from correlations \cite{bilodeau2022impossibility}; Slack et al. describe ways post-hoc explainers can be fooled \cite{slack2020fooling}. These findings motivate bounded interpretation. Demographic-surrogate output should be reported as association-based attribution, not as image explanation, causal discovery, proxy-confound identification, disparity decomposition, or evidence that bias is absent.
 
@@ -73,21 +73,21 @@ Bilodeau et al. discuss limits on feature attribution's ability to distinguish c
 \section{Standardized Documentation, Governance, and Regulatory Context}
 \label{sec:lit_governance}
 
-A diagnostic audit benefits from clear reporting for technical and non-technical readers. The proposed report structure draws on established documentation conventions and regulatory sources.
+A diagnostic audit benefits from clear reporting for technical and non-technical readers. The report structure draws on established documentation conventions and regulatory sources.
 
-Mitchell et al. proposed \emph{Model Cards for Model Reporting}, a documentation format for a model's intended domain, performance, evaluation datasets, and ethical considerations \cite{mitchell2019modelcards}. Gebru et al. proposed \emph{Datasheets for Datasets}, a framework for documenting dataset provenance, collection, annotation, and limitations \cite{gebru2018datasheets}. The planned HTML report is informed by these conventions and would describe the FairFace benchmark and how UTKFace was cut and excluded from completed scope.
+Mitchell et al. proposed \emph{Model Cards for Model Reporting}, a documentation format for a model's intended domain, performance, evaluation datasets, and ethical considerations \cite{mitchell2019modelcards}. Gebru et al. proposed \emph{Datasheets for Datasets}, a framework for documenting dataset provenance, collection, annotation, and limitations \cite{gebru2018datasheets}. The offline \gls{html} and companion A4 \gls{pdf} report is informed by these conventions, describing the FairFace benchmark and recording how UTKFace was cut and excluded from completed scope.
 
-Buscemi et al. discuss decomposing high-risk requirements in the European Union Artificial Intelligence Act (Regulation (EU) 2024/1689, as amended by Regulation (EU) 2026/1744) into technical verification activities \cite{buscemi2025assessing,euaiact2024,euomnibus2026}. The proposed BiasAperture crosswalk (\cref{sec:regmapping}) is a research aid, not a clause-level compliance assessment. Article 10(2)(f) concerns examining datasets for possible bias; paragraph 10(2)(g) concerns measures to detect, prevent, and mitigate biases; paragraph 10(3) addresses dataset quality and representativeness; and paragraph 10(4) addresses relevant geographical, contextual, behavioural, or functional settings. Regulation (EU) 2026/1744 deleted Article 10(5) and inserted Article 4a, which provides a conditional legal basis for strictly necessary processing of special categories of personal data for bias detection and correction, subject to safeguards and conditions \cite{euomnibus2026}.
+Buscemi et al. discuss decomposing high-risk requirements in the European Union Artificial Intelligence Act (Regulation (EU) 2024/1689, as amended by Regulation (EU) 2026/1744) into technical verification activities \cite{buscemi2025assessing,euaiact2024,euomnibus2026}. The BiasAperture crosswalk (\cref{sec:regmapping}) is a research aid, not a clause-level compliance assessment. Article 10(2)(f) concerns examining datasets for possible bias; paragraph 10(2)(g) concerns measures to detect, prevent, and mitigate biases; paragraph 10(3) addresses dataset quality and representativeness; and paragraph 10(4) addresses relevant geographical, contextual, behavioural, or functional settings. Regulation (EU) 2026/1744 deleted Article 10(5) and inserted Article 4a, which provides a conditional legal basis for strictly necessary processing of special categories of personal data for bias detection and correction, subject to safeguards and conditions \cite{euomnibus2026}.
 
-The proposed diagnostic controls can be discussed in relation to the \emph{Measure} function of the NIST AI RMF 1.0 \cite{nist2023aiframework}. Measure 2.11 addresses evaluation of fairness and bias; Measure 1.1 concerns documented approaches for measuring AI risks. Measure 1.3 calls for regular assessment involving internal experts not involved in system development or independent assessors. Fairlearn and AIF360 are software backends, not independent assessors, and their comparison does not satisfy Measure 1.3.
+The diagnostic controls can be discussed in relation to the \emph{Measure} function of the NIST AI RMF 1.0 \cite{nist2023aiframework}. Measure 2.11 addresses evaluation of fairness and bias; Measure 1.1 concerns documented approaches for measuring AI risks. Measure 1.3 calls for regular assessment involving internal experts not involved in system development or independent assessors. Fairlearn and AIF360 are software backends, not independent assessors, and their comparison does not satisfy Measure 1.3.
 
 
 \section{Reusable Pipelines for Computer Vision Auditing}
 \label{sec:lit_workflow_gap}
 
-Dehdashtian et al. survey fairness and bias mitigation across the computer-vision lifecycle, including data collection, curation, annotation, training, and post-deployment monitoring \cite{dehdashtian2024survey}. Their review describes a broad literature on metrics and mitigation methods. BiasAperture addresses a narrower engineering goal: specifying a reusable workflow for subgroup evaluation of facial-analysis predictions. General-purpose fairness toolkits such as Fairlearn and AIF360 may require data preparation to apply to this setting.
+Dehdashtian et al. survey fairness and bias mitigation across the computer-vision lifecycle, including data collection, curation, annotation, training, and post-deployment monitoring \cite{dehdashtian2024survey}. Their review describes a broad literature on metrics and mitigation methods. BiasAperture addresses a narrower engineering goal: delivering a reusable workflow for subgroup evaluation of facial-analysis predictions. General-purpose fairness toolkits such as Fairlearn and AIF360 require data preparation to apply to this setting.
 
-The proposed BiasAperture workflow is intended to combine dataset ingestion, fairness calculations, statistical summaries, bounded demographic-surrogate attribution, and HTML reporting. It does not introduce a new fairness metric or mitigation method. Reports are intended as traceable research evidence, not compliance reports or proof of compliance. The design excludes model retraining, weight modification, and synthetic augmentation.
+The implemented BiasAperture workflow combines dataset ingestion, fairness calculations, statistical summaries, bounded demographic-surrogate attribution, optional Visual XAI overlays, and HTML/PDF reporting. It does not introduce a new fairness metric or mitigation method. Reports provide traceable research evidence, not compliance reports or proof of compliance. The system excludes model retraining, weight modification, and synthetic augmentation.
 
 
 \section{Frontiers and Future Diagnostic Extensions}
@@ -105,15 +105,15 @@ Finally, Shilova et al. addressed the limitations of fixed categorical demograph
 \section{Summary of Reviewed Literature}
 \label{sec:lit_summary}
 
-\Cref{tab:litreview} consolidates the twenty works reviewed in this chapter, summarizing their contributions and relevance to the proposed BiasAperture design.
+\Cref{tab:litreview} consolidates the twenty works reviewed in this chapter, summarizing their contributions and relevance to the BiasAperture design.
 
 \begin{center}
 \setlength{\tabcolsep}{3pt}
 \begin{longtable}{|p{2.2cm}|p{2.6cm}|p{4.4cm}|p{4.4cm}|}
-\caption{Literature review matrix: 20 works and their relevance to the proposed BiasAperture design.}
+\caption{Literature review matrix: 20 works and their relevance to the BiasAperture design.}
 \label{tab:litreview} \\
 \hline
-\textbf{Authors} & \textbf{Paper Title (Year)} & \textbf{Contribution} & \textbf{Relevance to Proposed Design} \\
+\textbf{Authors} & \textbf{Paper Title (Year)} & \textbf{Contribution} & \textbf{Relevance to BiasAperture Design} \\
 \hline
 \endfirsthead
 
@@ -173,7 +173,7 @@ Evaluates FR fairness metrics against FFMC criteria; demonstrates metric instabi
 Nemavhola et al. \cite{nemavhola2026reassessing} &
 Statistical Grounding in Bias (2026) &
 Reports bootstrap intervals and effect sizes alongside disparity estimates. &
-\textbf{Core Foundation (Tier 1).} Informs the proposed uncertainty reporting; implemented via stratified 95\% BCa bootstrap intervals ($B \ge 1{,}000$) satisfying NFR-002. \\
+\textbf{Core Foundation (Tier 1).} Informs uncertainty reporting; implemented via stratified 95\% BCa bootstrap intervals ($B \ge 1{,}000$) satisfying NFR-002. \\
 \hline
 
 Fournier-\\Montgieux et al. \cite{fourniermontgieux2025reliable} &
@@ -225,19 +225,19 @@ Proposes standardized, stakeholder-legible documentation format for model perfor
 Gebru et al. \cite{gebru2018datasheets} &
 Datasheets for Datasets (2018) &
 Proposes structured documentation for dataset provenance, collection mechanisms, and demographic composition. &
-\textbf{Core Reporting (Tier 1).} Informs the proposed dataset-provenance section and its scope notes. \\
+\textbf{Core Reporting (Tier 1).} Informs the dataset-provenance section and its scope notes. \\
 \hline
 
 Buscemi et al. \cite{buscemi2025assessing} &
 Assessing High-Risk AI Systems (2025) &
 Decomposes EU AI Act high-risk obligations into concrete, technology-agnostic technical verification activities. &
-\textbf{Regulatory Crosswalk (Tier 1).} Informs a proposed research crosswalk to relevant AI Act provisions; it is not a compliance assessment (\cref{sec:regmapping}). \\
+\textbf{Regulatory Crosswalk (Tier 1).} Informs the research crosswalk to relevant AI Act provisions; it is not a compliance assessment (\cref{sec:regmapping}). \\
 \hline
 
 NIST \cite{nist2023aiframework} &
 AI Risk Management Framework (2023) &
 Consensus risk management taxonomy organizing AI governance into Govern, Map, Measure, and Manage functions. &
-\textbf{Regulatory Crosswalk (Tier 1).} Informs proposed alignment to Measure 2.11 and 1.1; Measure 1.3 requires independent assessors or uninvolved internal experts, not dual software backends. \\
+\textbf{Regulatory Crosswalk (Tier 1).} Informs alignment to Measure 2.11 and 1.1; Measure 1.3 requires independent assessors or uninvolved internal experts, not dual software backends. \\
 \hline
 
 \multicolumn{4}{|l|}{\textbf{Theme 6: Pipeline Engineering \& Diagnostic Tooling}} \\
@@ -245,7 +245,7 @@ Consensus risk management taxonomy organizing AI governance into Govern, Map, Me
 Dehdashtian et al. \cite{dehdashtian2024survey} &
 Fairness in CV: A Survey (2024) &
 Surveys bias sources across CV pipeline; reveals rich mitigation literature but immature reusable auditing pipelines. &
-\textbf{Workflow Gap (Tier 1).} Informs the proposed reusable diagnostic workflow; implementation and validation remain separate evidence questions. \\
+\textbf{Workflow Gap (Tier 1).} Informs the reusable diagnostic workflow; implementation and validation remain separate evidence questions. \\
 \hline
 
 \multicolumn{4}{|l|}{\textbf{Theme 7: Frontiers \& Future Diagnostic Extensions}} \\

@@ -41,13 +41,13 @@
         \begin{itemize}\scriptsize
           \item \textbf{Bias-Corrected and Accelerated (BCa)} bootstrap ($B \ge 1,000$ resamples).
           \item Stratified within-subgroup resampling to hold observed $n_a$ fixed.
-          \item \textbf{Percentile Fallback Policy:}
+          \item \textbf{Unavailable Guard Policy:}
             \begin{itemize}\tiny
               \item Extreme acceleration $|a| > 0.5$.
               \item Degenerate bias correction $z_0$.
-              \item Non-monotonic bounds.
+              \item Non-monotonic bounds or validity $< 90\%$.
+              \item Returns \texttt{(None, None)} / \texttt{GUARD} rather than uncalibrated percentiles.
             \end{itemize}
-          \item Replicate validity $\ge 90\%$.
         \end{itemize}
       \end{successcard}
     \end{column}
