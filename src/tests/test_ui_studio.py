@@ -1383,3 +1383,62 @@ def test_server_sample_csv_allowlist_and_traversal_guard() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_studio_template_escaping_null_guards_and_server_validation(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Verify escaping, null guards, Pareto flip, 400 validation, and unquote."""
+    html = build_standalone_studio_html()
+    assert "function safeJsonStringify" in html
+    assert "if (!currentModelData) return;" in html
+    assert "escapeHtml(cohort.label)" in html
+    assert "escapeHtml(card.title)" in html
+    assert "cx > W * 0.75" in html
+
+    vex_root = tmp_path / "vex"
+    vex_root.mkdir()
+    img = vex_root / "face sample.png"
+    img.write_bytes(b"\x89PNG\r\n\x1a\n")
+    monkeypatch.setattr("bias_aperture.ui.server._VISUAL_XAI_ROOT", vex_root)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{port}"
+
+    try:
+        # Percent-decoded visual XAI path
+        with urllib.request.urlopen(
+            f"{base_url}/api/visual-xai/face%20sample.png", timeout=10
+        ) as resp:
+            assert resp.status == 200
+            assert resp.read().startswith(b"\x89PNG")
+
+        # bca_resamples: null -> 400 JSON error (no unhandled crash)
+        req_null = urllib.request.Request(
+            f"{base_url}/api/audit",
+            data=json.dumps(
+                {"bca_resamples": None, "csv_content": "a,b\n1,2\n"}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as err_null:
+            urllib.request.urlopen(req_null, timeout=10)
+        assert err_null.value.code == 400
+
+        # Invalid Content-Length -> 400
+        req_bad_len = urllib.request.Request(
+            f"{base_url}/api/audit",
+            data=b"{}",
+            headers={"Content-Type": "application/json", "Content-Length": "notanint"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as err_len:
+            urllib.request.urlopen(req_bad_len, timeout=10)
+        assert err_len.value.code == 400
+    finally:
+        server.shutdown()
+        server.server_close()

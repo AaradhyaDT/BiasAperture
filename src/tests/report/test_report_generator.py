@@ -117,3 +117,78 @@ def test_canonical_metric_bar_order(mock_core_four_results: list[MetricResult]) 
             order = {"DPD": 0, "EOD": 1, "EOP": 2, "DIR": 3}
             ranks = [order.get(lbl, 99) for lbl in labels]
             assert ranks == sorted(ranks), f"Bars out of canonical order: {labels}"
+
+
+def test_json_ld_escaping_svg_sanitization_and_negative_surrogate_bars() -> None:
+    """Verify JSON-LD escaping, SVG sanitization, and negative bars render cleanly."""
+    import json
+    import re
+
+    from bias_aperture.explainability import ExplanationResult
+    from bias_aperture.report.generator import (
+        HTMLReportGenerator,
+        ReportContext,
+        sanitize_svg_markup,
+    )
+    from bias_aperture.schema import MetricResult
+
+    assert sanitize_svg_markup("<svg><unclosed>") == ""
+
+    malicious_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">'
+        "<script>alert(2)</script>"
+        "<foreignObject><body><script>alert(3)</script></body></foreignObject>"
+        '<a xlink:href="javascript:alert(4)"><rect width="10" height="10"/></a>'
+        "</svg>"
+    )
+    context = ReportContext(
+        metrics=[
+            MetricResult(
+                metric_name="demographic_parity_difference",
+                subgroup="ALL",
+                subgroup_sample_size=100,
+                metric_value=0.12,
+                ci_lower=0.05,
+                ci_upper=0.20,
+                p_value=0.01,
+                raw_p_value=0.01,
+                adjusted_p_value=0.01,
+                hypothesis_family="selection_rate",
+                insufficient_sample=False,
+            )
+        ],
+        model_name='ResNet "Test" \\ Line\nModel',
+        dataset_name="FairFace\\Val",
+        total_subjects=100,
+        explanations=[
+            ExplanationResult(
+                subgroup="ALL",
+                metric_name="demographic_parity_difference",
+                feature_attributions={"race_Black": -0.42, "race_White": -0.15},
+                base64_visualizations=[malicious_svg],
+            )
+        ],
+    )
+    html_out = HTMLReportGenerator().generate(context)
+
+    m = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>', html_out, re.DOTALL
+    )
+    assert m is not None
+    ld = json.loads(m.group(1))
+    assert ld["about"]["name"] == 'ResNet "Test" \\ Line\nModel'
+    assert "&#34;" not in m.group(1)
+
+    spatial_match = re.search(
+        r'<div class="spatial-attribution">(.*?)</div>', html_out, re.DOTALL
+    )
+    assert spatial_match is not None
+    spatial_html = spatial_match.group(1)
+    assert "onload=" not in spatial_html
+    assert "<script" not in spatial_html
+    assert "foreignObject" not in spatial_html.lower()
+    assert "javascript:alert" not in spatial_html
+    assert "<svg" in spatial_html
+    assert 'width="-' not in html_out
+    assert 'fill="#b45309"' in html_out

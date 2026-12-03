@@ -29,7 +29,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -317,7 +317,7 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path.startswith("/api/visual-xai/"):
-            rel_path = path.removeprefix("/api/visual-xai/").lstrip("/")
+            rel_path = unquote(path.removeprefix("/api/visual-xai/")).lstrip("/")
             self._serve_visual_xai_file(rel_path)
             return
 
@@ -341,7 +341,18 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         path = parsed.path.rstrip("/")
 
-        content_length = int(self.headers.get("Content-Length", 0))
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            content_length = int(raw_len)
+        except (TypeError, ValueError):
+            self._send_error_json("Invalid Content-Length header.", status=400)
+            return
+        if content_length < 0:
+            self._send_error_json("Invalid Content-Length header.", status=400)
+            return
+        if content_length > 64 * 1024 * 1024:
+            self._send_error_json("Request payload exceeds 64 MiB limit.", status=413)
+            return
 
         raw_body = self.rfile.read(content_length)
 
@@ -476,7 +487,19 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         backend = payload.get("backend", "dual")
 
-        bca_resamples = max(1000, int(payload.get("bca_resamples", 1000)))
+        raw_resamples = payload.get("bca_resamples", 1000)
+        if raw_resamples is None or isinstance(raw_resamples, bool):
+            self._send_error_json(
+                "Invalid 'bca_resamples': must be an integer >= 1000.", status=400
+            )
+            return
+        try:
+            bca_resamples = max(1000, int(raw_resamples))
+        except (TypeError, ValueError):
+            self._send_error_json(
+                "Invalid 'bca_resamples': must be an integer >= 1000.", status=400
+            )
+            return
 
         dataset = payload.get("dataset", "custom" if csv_content else "fairface")
 
@@ -995,6 +1018,8 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
             force_rerun=force_rerun,
         )
 
+        manager = self._get_job_manager()
+
         def _register_context(state: Any, outcome: Any) -> None:
             audit_id = uuid.uuid4().hex
             with _CUSTOM_REPORTS_LOCK:
@@ -1003,11 +1028,8 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 while len(reports) > 20:
                     reports.pop(next(iter(reports)))
                 self.server.custom_audit_contexts = reports
-            state.audit_id = audit_id
-            if isinstance(state.result, dict):
-                state.result["audit_id"] = audit_id
+            manager.attach_audit_id(state, audit_id)
 
-        manager = self._get_job_manager()
         try:
             job_state = manager.start_job(request, on_complete=_register_context)
         except RuntimeError as exc:

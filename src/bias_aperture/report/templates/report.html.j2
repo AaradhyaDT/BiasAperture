@@ -9,9 +9,9 @@
     {
         "@context": "https://schema.org",
         "@type": "Report",
-        "name": "BiasAperture Demographic Fairness Audit Dossier — {{ context.model_name }}",
-        "description": "Diagnostic Demographic Bias Evaluation & Regulatory Traceability Report on {{ context.dataset_name }} across {{ context.protected_axis | capitalize }} axis.",
-        "datePublished": "{{ context.timestamp }}",
+        "name": {{ ("BiasAperture Demographic Fairness Audit Dossier — " ~ context.model_name) | tojson }},
+        "description": {{ ("Diagnostic Demographic Bias Evaluation & Regulatory Traceability Report on " ~ context.dataset_name ~ " across " ~ (context.protected_axis | capitalize) ~ " axis.") | tojson }},
+        "datePublished": {{ context.timestamp | tojson }},
         "author": {
             "@type": "SoftwareApplication",
             "name": "BiasAperture",
@@ -19,7 +19,7 @@
         },
         "about": {
             "@type": "Thing",
-            "name": "{{ context.model_name }}"
+            "name": {{ context.model_name | tojson }}
         }
     }
     </script>
@@ -472,7 +472,7 @@
                 <div>
                     <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Demographic association strength (surrogate log-odds)</h4>
                     {% set items = global_explanation.feature_importances.items() | list %}
-                    {% set max_val = items | map(attribute=1) | max %}
+                    {% set max_val = items | map(attribute=1) | map("abs") | max %}
                     {% set bar_h = 16 %}
                     {% set gap = 6 %}
                     {% set label_w = 140 %}
@@ -483,14 +483,15 @@
                          role="img" aria-label="Feature attribution bars">
                         {% for feat, val in items %}
                             {% set y = loop.index0 * (bar_h + gap) + 5 %}
-                            {% set frac = (val / max_val) if max_val > 0 else 0 %}
+                            {% set frac = ((val | abs) / max_val) if max_val > 0 else 0 %}
                             {% set bar_len = frac * track_w %}
+                            {% set bar_fill = "#0f766e" if val >= 0 else "#b45309" %}
                             <text x="{{ label_w - 8 }}" y="{{ y + bar_h - 4 }}"
                                   font-size="11" fill="#475569" text-anchor="end">{{ feat }}</text>
                             <rect x="{{ label_w }}" y="{{ y }}" width="{{ track_w }}"
                                   height="{{ bar_h }}" fill="#f1f5f9" rx="3"/>
                             <rect x="{{ label_w }}" y="{{ y }}" width="{{ bar_len }}"
-                                  height="{{ bar_h }}" fill="#0f766e" rx="3"/>
+                                  height="{{ bar_h }}" fill="{{ bar_fill }}" rx="3"/>
                             <text x="{{ label_w + bar_len + 8 }}" y="{{ y + bar_h - 4 }}"
                                   font-size="11" font-weight="600" fill="#1e293b">{{ "%.3f" | format(val) }}</text>
                         {% endfor %}

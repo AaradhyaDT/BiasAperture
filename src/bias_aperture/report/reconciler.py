@@ -267,7 +267,8 @@ class ReportReconciler:
             )
         healed: list[str] = []
         export_issues: list[ReconciliationIssue] = []
-        html_files = sorted(target_dir.glob("*.html"))
+        scanned_count = 0
+        html_files = sorted(target_dir.glob("*.html")) if target_dir.is_dir() else []
         for html_path in html_files:
             if html_path.name.startswith(
                 (
@@ -279,6 +280,7 @@ class ReportReconciler:
                 )
             ):
                 continue
+            scanned_count += 1
             name = html_path.name
             context = cls.extract_metrics_and_context_from_html(html_path)
             if context is None:
@@ -304,8 +306,8 @@ class ReportReconciler:
         # Run final audit
         issues = export_issues + cls.audit_dossiers(target_dir)
         return ReconciliationSummary(
-            total_scanned=len(html_files),
-            clean_count=len(html_files) - len({i.report_name for i in issues}),
+            total_scanned=scanned_count,
+            clean_count=max(0, scanned_count - len({i.report_name for i in issues})),
             issues=issues,
             healed_reports=healed,
         )

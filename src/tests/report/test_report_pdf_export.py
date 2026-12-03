@@ -255,3 +255,44 @@ def test_pipeline_generate_report_format_resolution(
     )
     assert res3 == html_target
     assert saved_calls[-1][0] == "html"
+
+
+def test_pdf_generator_preserves_existing_sibling_html(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Verify PDFReportGenerator.save(keep_html=False) preserves sibling .html."""
+    from bias_aperture.report import PDFReportGenerator, ReportContext
+    from bias_aperture.schema import MetricResult
+
+    sibling_html = tmp_path / "existing.html"
+    sibling_html.write_text("<html>keep-me-intact</html>", encoding="utf-8")
+    out_pdf = tmp_path / "existing.pdf"
+
+    def fake_convert(html_p: Path, pdf_p: Path) -> Path:
+        assert html_p != sibling_html
+        pdf_p.write_bytes(b"%PDF-1.4")
+        return pdf_p
+
+    monkeypatch.setattr("bias_aperture.report.pdf.convert_html_to_pdf", fake_convert)
+
+    ctx = ReportContext(
+        metrics=[
+            MetricResult(
+                metric_name="demographic_parity_difference",
+                subgroup="ALL",
+                subgroup_sample_size=50,
+                metric_value=0.05,
+                ci_lower=0.01,
+                ci_upper=0.10,
+                p_value=0.04,
+                raw_p_value=0.04,
+                adjusted_p_value=0.04,
+                hypothesis_family="selection_rate",
+                insufficient_sample=False,
+            )
+        ],
+        total_subjects=50,
+    )
+    PDFReportGenerator().save(ctx, out_pdf, keep_html=False)
+    assert out_pdf.is_file()
+    assert sibling_html.read_text(encoding="utf-8") == "<html>keep-me-intact</html>"

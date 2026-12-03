@@ -178,3 +178,40 @@ def test_http_direct_audit_endpoints_and_visual_xai_guard(tmp_path: Path) -> Non
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_job_manager_returns_deepcopy_and_attaches_audit_id_under_lock(
+    tmp_path: Path,
+) -> None:
+    """Verify get_status deep-copies result and attach_audit_id updates under lock."""
+    outcome = _fake_outcome(tmp_path)
+
+    def _runner(req: DirectAuditRequest, progress_cb=None, cancel_event=None):
+        del req, progress_cb, cancel_event
+        return outcome
+
+    mgr = DirectAuditJobManager(runner=_runner)
+
+    def _on_complete(state, out):
+        del out
+        mgr.attach_audit_id(state, "audit-123")
+
+    job = mgr.start_job(DirectAuditRequest(), on_complete=_on_complete)
+    deadline = time.time() + 3
+    status = None
+    while time.time() < deadline:
+        st = mgr.get_status(job.job_id)
+        if st and st["status"] == "completed":
+            status = st
+            break
+        time.sleep(0.02)
+
+    assert status is not None
+    assert status["audit_id"] == "audit-123"
+    assert status["result"]["audit_id"] == "audit-123"
+    # Mutating returned snapshot must not mutate manager state or outcome payload
+    status["result"]["headline_cards"].append({"mutated": True})
+    fresh = mgr.get_status(job.job_id)
+    assert fresh is not None
+    assert fresh["result"]["headline_cards"] == []
+    assert "audit_id" not in outcome.serialized_payload

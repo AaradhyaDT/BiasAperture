@@ -2992,15 +2992,19 @@
 
             let showDeepTelemetry = document.documentElement.getAttribute("data-telemetry") === "expanded";
 
+            function safeJsonStringify(value) {
+                return JSON.stringify(value).replace(/</g, "\\u003c");
+            }
+
             function syncEmbeddedStudioState() {
                 document.documentElement.dataset.selectedPreset = currentModelKey;
                 const presetsEl = document.getElementById("bias-aperture-studio-presets");
                 if (presetsEl) {
-                    presetsEl.textContent = JSON.stringify(presetsData);
+                    presetsEl.textContent = safeJsonStringify(presetsData);
                 }
                 const paretoEl = document.getElementById("bias-aperture-studio-pareto");
                 if (paretoEl) {
-                    paretoEl.textContent = JSON.stringify(paretoPoints);
+                    paretoEl.textContent = safeJsonStringify(paretoPoints);
                 }
             }
 
@@ -3370,6 +3374,7 @@
             function renderGauges() {
 
                 gaugeContainer.innerHTML = "";
+                if (!currentModelData) return;
 
                 const cards = currentModelData.headline_cards || [];
 
@@ -3383,9 +3388,11 @@
 
 
 
-                    const badgeClass = `badge badge-${(card.status || "WARN").toLowerCase()}`;
+                    const badgeClass = `badge badge-${escapeHtml((card.status || "WARN").toLowerCase())}`;
 
-                    const valStr = card.value != null ? card.value.toFixed(3) : "N/A";
+                    const hasVal = card.value != null && Number.isFinite(card.value);
+
+                    const valStr = hasVal ? card.value.toFixed(3) : "N/A";
 
                     const isMin = card.direction === "min";
 
@@ -3403,7 +3410,9 @@
 
                     const safeW = isMin ? ((1 - thresh) * svgW) : (thresh * svgW);
 
-                    const ptX = card.value != null ? Math.max(0, Math.min(svgW, card.value * svgW)) : 0;
+                    const valueDot = hasVal
+                        ? `<circle cx="${Math.max(0, Math.min(svgW, card.value * svgW))}" cy="${svgH/2}" r="6" fill="var(--brand-navy)" stroke="#ffffff" stroke-width="2"/>`
+                        : "";
 
 
 
@@ -3443,13 +3452,13 @@
 
                             <div>
 
-                                <span class="gauge-title">${card.title}</span>
+                                <span class="gauge-title">${escapeHtml(card.title)}</span>
 
-                                <div class="gauge-question">${card.plain_question}</div>
+                                <div class="gauge-question">${escapeHtml(card.plain_question)}</div>
 
                             </div>
 
-                            <span class="${badgeClass}">${card.status}</span>
+                            <span class="${badgeClass}">${escapeHtml(card.status)}</span>
 
                         </div>
 
@@ -3471,7 +3480,7 @@
 
                                 <!-- Value marker -->
 
-                                <circle cx="${ptX}" cy="${svgH/2}" r="6" fill="var(--brand-navy)" stroke="#ffffff" stroke-width="2"/>
+                                ${valueDot}
 
                             </svg>
 
@@ -3479,7 +3488,7 @@
 
                         <div class="gauge-telemetry">
 
-                            <span>Value: <strong>${valStr}</strong> (Target ${card.threshold_label})</span>
+                            <span>Value: <strong>${valStr}</strong> (Target ${escapeHtml(card.threshold_label)})</span>
 
                             ${showDeepTelemetry && card.adjusted_p_value != null ? `<span>p_adj = ${card.adjusted_p_value < 0.001 ? '<0.001' : card.adjusted_p_value.toFixed(4)}</span>` : ''}
 
@@ -3531,8 +3540,9 @@
 
 
 
+                    const safeLabel = escapeHtml(cohort.label);
                     const posRateStr = cohort.positive_rate != null
-                        ? `<div class="cohort-rate" role="img" aria-label="${cohort.label} selection rate ${(cohort.positive_rate * 100).toFixed(1)} percent${benchmarkRate == null ? "" : `; benchmark average ${(benchmarkRate * 100).toFixed(1)} percent`}">
+                        ? `<div class="cohort-rate" role="img" aria-label="${safeLabel} selection rate ${(cohort.positive_rate * 100).toFixed(1)} percent${benchmarkRate == null ? "" : `; benchmark average ${(benchmarkRate * 100).toFixed(1)} percent`}">
                             <span class="cohort-rate-track" aria-hidden="true">
                                 <span class="cohort-rate-fill" style="display:block;width:${Math.max(0, Math.min(100, cohort.positive_rate * 100))}%"></span>
                                 ${benchmarkRate == null ? "" : `<span class="cohort-rate-benchmark" style="left:${Math.max(0, Math.min(100, benchmarkRate * 100))}%"></span>`}
@@ -3579,7 +3589,7 @@
 
                     tr.innerHTML = `
 
-                        <td><strong>${cohort.label}</strong></td>
+                        <td><strong>${safeLabel}</strong></td>
 
                         <td>${cohort.sample_size.toLocaleString()}</td>
 
@@ -3663,11 +3673,11 @@
                             const badgeCls = m.status === "PASS" ? "badge-pass" : m.status === "WARN" ? "badge-warn" : m.status === "FAIL" ? "badge-fail" : "badge-guard";
                             return `
                                 <tr>
-                                    <td><strong>${m.label || m.metric_name}</strong></td>
+                                    <td><strong>${escapeHtml(m.label || m.metric_name)}</strong></td>
                                     <td style="font-family: ui-monospace, monospace;">${valStr}</td>
                                     <td style="font-family: ui-monospace, monospace;">${ciStr}</td>
                                     <td style="font-family: ui-monospace, monospace;">${pAdjStr}</td>
-                                    <td><span class="badge ${badgeCls}">${m.status}</span></td>
+                                    <td><span class="badge ${badgeCls}">${escapeHtml(m.status)}</span></td>
                                 </tr>
                             `;
                         }).join("");
@@ -3802,41 +3812,39 @@
 
                     let ty = cy + 4;
 
-                    if (pt.model_id === "resnet34") {
+                    if (pt.model_id === "resnet34" || cx > W * 0.75) {
 
                         textAnchor = "end";
 
-                        tx = cx - 10;
+                        tx = cx - 8;
 
                         ty = cy + 4;
 
-                    } else if (pt.model_id === "siglip") {
-
-                        tx = cx + 8;
+                    }
+                    if (pt.model_id === "siglip") {
 
                         ty = cy + 12;
 
                     } else if (pt.model_id === "vitb16_gc2") {
 
-                        tx = cx + 8;
-
                         ty = cy - 4;
 
                     }
 
-
+                    const safeModelId = escapeHtml(pt.model_id);
+                    const safeShortName = escapeHtml(pt.short_name);
 
                     pointsSvg += `
 
-                        <g class="pareto-point-group" data-model="${pt.model_id}" style="cursor: pointer;">
+                        <g class="pareto-point-group" data-model="${safeModelId}" style="cursor: pointer;">
 
                             <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="#ffffff" stroke-width="2">
 
-                                <title>${pt.short_name}: DIR=${pt.dir.toFixed(3)}, EOD=${pt.eod.toFixed(3)} (Click to switch)</title>
+                                <title>${safeShortName}: DIR=${pt.dir.toFixed(3)}, EOD=${pt.eod.toFixed(3)} (Click to switch)</title>
 
                             </circle>
 
-                            <text x="${tx}" y="${ty}" text-anchor="${textAnchor}" font-size="10" fill="var(--text-primary)" font-weight="${isSelected ? '700' : '500'}">${pt.short_name}</text>
+                            <text x="${tx}" y="${ty}" text-anchor="${textAnchor}" font-size="10" fill="var(--text-primary)" font-weight="${isSelected ? '700' : '500'}">${safeShortName}</text>
 
                         </g>
 
@@ -3934,9 +3942,9 @@
 
                         <div class="scope-notice" style="margin-bottom: 14px; border-left: 3px solid var(--brand-navy); background: var(--surface-subtle);">
 
-                            <strong>Demographic Error Rate Arithmetic (${ex.label || 'Supported Cohort'}):</strong><br>
+                            <strong>Demographic Error Rate Arithmetic (${escapeHtml(ex.label || 'Supported Cohort')}):</strong><br>
 
-                            ${text}
+                            ${escapeHtml(text)}
 
                         </div>
 
@@ -3956,7 +3964,7 @@
 
                         <div class="worked-calc">
 
-                            DIR = Rate(${dir.lowest_cohort}) / Rate(${dir.highest_cohort}) = ${(dir.lowest_rate * 100).toFixed(2)}% / ${(dir.highest_rate * 100).toFixed(2)}% = <strong>${dir.ratio.toFixed(3)}</strong>
+                            DIR = Rate(${escapeHtml(dir.lowest_cohort)}) / Rate(${escapeHtml(dir.highest_cohort)}) = ${(dir.lowest_rate * 100).toFixed(2)}% / ${(dir.highest_rate * 100).toFixed(2)}% = <strong>${dir.ratio.toFixed(3)}</strong>
 
                         </div>
 
@@ -3978,7 +3986,7 @@
 
                         <div class="worked-calc">
 
-                            DPD = Rate(${dpd.highest_cohort}) - Rate(${dpd.lowest_cohort}) = ${(dpd.highest_rate * 100).toFixed(2)}% - ${(dpd.lowest_rate * 100).toFixed(2)}% = <strong>${dpd.gap.toFixed(3)}</strong> (${(dpd.gap * 100).toFixed(1)} percentage points)
+                            DPD = Rate(${escapeHtml(dpd.highest_cohort)}) - Rate(${escapeHtml(dpd.lowest_cohort)}) = ${(dpd.highest_rate * 100).toFixed(2)}% - ${(dpd.lowest_rate * 100).toFixed(2)}% = <strong>${dpd.gap.toFixed(3)}</strong> (${(dpd.gap * 100).toFixed(1)} percentage points)
 
                         </div>
 
@@ -4038,11 +4046,12 @@
 
                     const barColor = "var(--brand-navy)";
 
+                    const safeKey = escapeHtml(k);
                     featRows += `
 
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.78rem;">
 
-                            <span style="width: 150px; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${k}">${k}</span>
+                            <span style="width: 150px; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${safeKey}">${safeKey}</span>
 
                             <div style="flex: 1; background: var(--surface-subtle); height: 14px; border-radius: 3px; overflow: hidden; display: flex; align-items: center;">
 
