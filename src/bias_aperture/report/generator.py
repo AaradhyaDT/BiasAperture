@@ -10,10 +10,13 @@ and Gebru et al. (2018) Datasheet format with regulatory mapping tables
 from __future__ import annotations
 
 import datetime
+import re
+import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+from xml.etree.ElementTree import Element
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -151,15 +154,63 @@ class ReportContext:
             if primary
             else {},
             "spatial_visualizations": [
-                visualization
+                clean_svg
                 for explanation in resolved
                 for visualization in explanation.base64_visualizations
                 if visualization.lstrip().startswith("<svg")
+                for clean_svg in (sanitize_svg_markup(visualization),)
+                if clean_svg
             ],
             "has_explanation": primary is not None
             and bool(primary.feature_attributions)
             or any(explanation.base64_visualizations for explanation in resolved),
         }
+
+
+_FORBIDDEN_SVG_TAGS = frozenset(
+    {"script", "foreignobject", "iframe", "object", "embed"}
+)
+_UNSAFE_URI_RE = re.compile(
+    r"^\s*(?:javascript:|vbscript:|data\s*:\s*text/html)", re.IGNORECASE
+)
+
+
+def _strip_svg_ns(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def sanitize_svg_markup(svg_markup: str) -> str:
+    """Strip active script/HTML/event vectors from raw inline SVG strings."""
+    stripped = svg_markup.strip()
+    if not stripped.lower().startswith("<svg"):
+        return ""
+    ET.register_namespace("", "http://www.w3.org/2000/svg")
+    ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+    try:
+        root: Element = ET.fromstring(stripped)
+    except ET.ParseError:
+        return ""
+
+    if _strip_svg_ns(root.tag) != "svg":
+        return ""
+
+    def _clean(elem: Element) -> None:
+        for attr in list(elem.attrib):
+            local_attr = _strip_svg_ns(attr)
+            val = elem.attrib[attr]
+            if local_attr.startswith("on") or (
+                local_attr in ("href", "src", "xlink:href")
+                and _UNSAFE_URI_RE.match(val.replace("\x00", ""))
+            ):
+                del elem.attrib[attr]
+        for child in list(elem):
+            if _strip_svg_ns(child.tag) in _FORBIDDEN_SVG_TAGS:
+                elem.remove(child)
+            else:
+                _clean(child)
+
+    _clean(root)
+    return ET.tostring(root, encoding="unicode")
 
 
 class HTMLReportGenerator:

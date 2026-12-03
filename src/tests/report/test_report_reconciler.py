@@ -127,3 +127,18 @@ def test_reconciler_refresh_manifest_updates_hashes(tmp_path: Path):
         expected_sha = hashlib.sha256(p.read_bytes()).hexdigest()
         assert refreshed["outputs"][p.name]["sha256"] == expected_sha
         assert refreshed["outputs"][p.name]["bytes"] == p.stat().st_size
+
+
+def test_reconciler_heal_all_excludes_skipped_and_clamps_clean_count(
+    tmp_path: Path,
+) -> None:
+    """Verify heal_all skips tmp/test prefixes and clamps clean_count >= 0."""
+    (tmp_path / "tmp_scratch.html").write_text("<html/>", encoding="utf-8")
+    summary = ReportReconciler.heal_all(tmp_path)
+    assert summary.total_scanned == 0
+    assert summary.clean_count == 0
+    assert summary.clean_count >= 0
+
+    missing_summary = ReportReconciler.heal_all(tmp_path / "does_not_exist")
+    assert missing_summary.total_scanned == 0
+    assert missing_summary.clean_count == 0

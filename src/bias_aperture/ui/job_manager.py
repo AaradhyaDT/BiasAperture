@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 import uuid
@@ -48,7 +49,7 @@ class DirectAuditJobState:
             "architecture_family": self.architecture_family,
             "visual_xai_urls": list(self.visual_xai_urls),
             "audit_id": self.audit_id,
-            "result": self.result,
+            "result": copy.deepcopy(self.result),
             "error": self.error,
         }
 
@@ -140,7 +141,7 @@ class DirectAuditJobManager:
                 state.cache_hit = outcome.cache_hit
                 state.architecture_family = outcome.architecture_family
                 state.report_context = outcome.report_context
-                state.result = outcome.serialized_payload
+                state.result = copy.deepcopy(outcome.serialized_payload)
                 state.visual_xai_urls = list(
                     outcome.serialized_payload.get("visual_explainability", {}).get(
                         "paths", []
@@ -149,6 +150,8 @@ class DirectAuditJobManager:
             if on_complete is not None:
                 on_complete(state, outcome)
             with self._lock:
+                if state.audit_id and isinstance(state.result, dict):
+                    state.result["audit_id"] = state.audit_id
                 state.status = "completed"
                 state.stage = "complete"
                 state.progress_pct = 100
@@ -170,6 +173,13 @@ class DirectAuditJobManager:
             with self._lock:
                 if self._active_job_id == state.job_id:
                     self._active_job_id = None
+
+    def attach_audit_id(self, state: DirectAuditJobState, audit_id: str) -> None:
+        """Attach generated audit_id to job state and result under lock."""
+        with self._lock:
+            state.audit_id = audit_id
+            if isinstance(state.result, dict):
+                state.result["audit_id"] = audit_id
 
     def get_status(self, job_id: str) -> dict[str, Any] | None:
         with self._lock:

@@ -22,11 +22,11 @@
   },
   "outputs": {
     "audit_report_val_vit_race.html": {
-      "sha256": "c24c6d1013a19761cde56f871dd986b9baa3bd822b034a3de5d0a96b43365aea",
-      "bytes": 151797
+      "sha256": "7358b2bd0864023aa71309b28635e9696893cd4cab92514ed5890cb5a67c9060",
+      "bytes": 151815
     },
     "audit_report_val_vit_race.pdf": {
-      "sha256": "e9a8e99ef73740ca04275c83acfd76ea82693851b83c798b765de8e479e3f858",
+      "sha256": "710bb1c08dd7a28ed00a12cc643d61f7fa986339abb887729e54c644c3440781",
       "bytes": 311867
     }
   },

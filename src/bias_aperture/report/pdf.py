@@ -251,20 +251,14 @@ class PDFReportGenerator:
         if target_pdf.suffix.lower() != ".pdf":
             target_pdf = target_pdf.with_suffix(".pdf")
 
-        html_path = target_pdf.with_suffix(".html")
-        self.html_generator.save(context, html_path)
-
-        try:
+        if keep_html:
+            html_path = target_pdf.with_suffix(".html")
+            self.html_generator.save(context, html_path)
             convert_html_to_pdf(html_path, target_pdf)
-        finally:
-            if not keep_html and html_path.exists():
-                try:
-                    html_path.unlink()
-                except OSError as exc:
-                    logger.debug(
-                        "Failed to remove intermediate HTML report %s: %s",
-                        html_path,
-                        exc,
-                    )
+        else:
+            with tempfile.TemporaryDirectory(prefix="biasaperture_pdf_") as tmp_dir:
+                html_path = Path(tmp_dir) / f"{target_pdf.stem}.html"
+                self.html_generator.save(context, html_path)
+                convert_html_to_pdf(html_path, target_pdf)
 
         return target_pdf
