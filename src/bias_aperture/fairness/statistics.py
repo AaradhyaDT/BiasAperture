@@ -94,11 +94,17 @@ def compute_contingency_chi2(
             row_sums = table_arr.sum(axis=1)
             col_sums = table_arr.sum(axis=0)
             total = table_arr.sum()
+            if (row_sums == 0).any() or (col_sums == 0).any():
+                return None, None, 1
             if total > 0:
                 expected = np.outer(row_sums, col_sums) / total
                 if (expected < 5).any():
                     res = stats.fisher_exact(table_arr)
-                    return float(res.statistic), float(res.pvalue), 1
+                    statistic = float(res.statistic)
+                    p_value = float(res.pvalue)
+                    if not np.isfinite(statistic):
+                        return None, None, 1
+                    return statistic, p_value, 1
 
         chi2, p_val, dof, _ = stats.chi2_contingency(table_arr)
         return float(chi2), float(p_val), int(dof)
@@ -108,7 +114,7 @@ def compute_contingency_chi2(
 
 
 def holm_bonferroni_correction(
-    p_values: Sequence[float],
+    p_values: Sequence[float | None],
 ) -> list[float]:
     """Apply Holm-Bonferroni step-down procedure for FWER control (R-011).
 
@@ -129,21 +135,30 @@ def holm_bonferroni_correction(
     if m == 0:
         return []
 
-    p_arr = np.asarray(p_values, dtype=float)
-    order = np.argsort(p_arr)
-    sorted_p = p_arr[order]
+    p_arr = np.asarray(
+        [np.nan if value is None else float(value) for value in p_values],
+        dtype=float,
+    )
+    out = np.full(m, np.nan, dtype=float)
+    valid_indices = np.flatnonzero(~np.isnan(p_arr))
+    if len(valid_indices) == 0:
+        return [float(x) for x in out]
 
-    adjusted = np.empty(m, dtype=float)
+    valid_p = p_arr[valid_indices]
+    valid_order = np.argsort(valid_p)
+    sorted_indices = valid_indices[valid_order]
+    sorted_p = valid_p[valid_order]
+
+    m_valid = len(valid_indices)
     running_max = 0.0
-    for j in range(m):
-        multiplier = m - j
+    adjusted = np.empty(m_valid, dtype=float)
+    for j in range(m_valid):
+        multiplier = m_valid - j
         val = multiplier * sorted_p[j]
         running_max = max(running_max, val)
         adjusted[j] = min(1.0, running_max)
 
-    # Revert back to original ordering
-    out = np.empty(m, dtype=float)
-    out[order] = adjusted
+    out[sorted_indices] = adjusted
     return [float(x) for x in out]
 
 
@@ -207,16 +222,40 @@ def compute_metric_specific_test(
         neg_mask = y_true == 0
 
         p_tpr, stat_tpr, dof_tpr = None, None, 0
-        if pos_mask.sum() > 0 and len(np.unique(sensitive[pos_mask])) >= 2:
+        has_pos_support = (
+            pos_mask.sum() > 0 and len(np.unique(sensitive[pos_mask])) >= 2
+        )
+        if has_pos_support:
             stat_tpr, p_tpr, dof_tpr = compute_contingency_chi2(
                 y_true[pos_mask], y_pred[pos_mask], sensitive[pos_mask]
             )
 
         p_fpr, stat_fpr, dof_fpr = None, None, 0
-        if neg_mask.sum() > 0 and len(np.unique(sensitive[neg_mask])) >= 2:
+        has_neg_support = (
+            neg_mask.sum() > 0 and len(np.unique(sensitive[neg_mask])) >= 2
+        )
+        if has_neg_support:
             stat_fpr, p_fpr, dof_fpr = compute_contingency_chi2(
                 y_true[neg_mask], y_pred[neg_mask], sensitive[neg_mask]
             )
+
+        # If one stratum has demographic support but constant predictions
+        # (e.g. FPR=0 across all groups) while the other stratum has a valid
+        # test, treat the constant stratum as p=1.0, stat=0.0 (no disparity).
+        if (
+            p_tpr is None
+            and p_fpr is not None
+            and has_pos_support
+            and len(np.unique(y_pred[pos_mask])) < 2
+        ):
+            p_tpr, stat_tpr = 1.0, 0.0
+        if (
+            p_fpr is None
+            and p_tpr is not None
+            and has_neg_support
+            and len(np.unique(y_pred[neg_mask])) < 2
+        ):
+            p_fpr, stat_fpr = 1.0, 0.0
 
         if p_tpr is None or p_fpr is None:
             joint_p = None
@@ -421,10 +460,35 @@ def compute_stratified_bootstrap_ci(
         else:
             # Subsample jackknife delete-d (100 blocks)
             d = max(1, n // 100)
-            n_sub = n // d
-            jack_thetas = np.empty(n_sub, dtype=float)
-            for k in range(n_sub):
-                j_idx = np.delete(np.arange(n), slice(k * d, (k + 1) * d))
+            n_blocks = (n + d - 1) // d
+            jack_thetas = np.empty(n_blocks, dtype=float)
+
+            jack_rng = np.random.default_rng(seed)
+            stratified_perm = []
+            stratum_positions = {
+                stratum: jack_rng.permutation(indices)
+                for stratum, indices in group_indices.items()
+            }
+            stratum_offsets = dict.fromkeys(group_indices, 0)
+            remaining = n
+            ordered_strata = list(group_indices)
+            while remaining > 0:
+                for stratum in ordered_strata:
+                    offset = stratum_offsets[stratum]
+                    if offset < len(stratum_positions[stratum]):
+                        stratified_perm.append(stratum_positions[stratum][offset])
+                        stratum_offsets[stratum] += 1
+                        remaining -= 1
+                        if remaining == 0:
+                            break
+
+            permutation = np.asarray(stratified_perm, dtype=int)
+            for k in range(n_blocks):
+                start = k * n // n_blocks
+                end = (k + 1) * n // n_blocks
+                keep_mask = np.ones(n, dtype=bool)
+                keep_mask[permutation[start:end]] = False
+                j_idx = np.flatnonzero(keep_mask)
                 jack_thetas[k] = metric_fn(
                     y_true[j_idx], y_pred[j_idx], sensitive[j_idx]
                 )

@@ -114,8 +114,13 @@ def _make_eod_fn(
             for g in eod_groups
             if g in rates and rates[g]["fpr"] is not None
         }
-        if len(tpr_map) < 2 or len(fpr_map) < 2:
-            return 0.0
+        if (
+            len(tpr_map) < len(eod_groups)
+            or len(fpr_map) < len(eod_groups)
+            or len(tpr_map) < 2
+            or len(fpr_map) < 2
+        ):
+            raise ValueError("insufficient conditional support for EOD/EOP")
         return equalized_odds_difference(tpr_map, fpr_map)
 
     return eod_fn
@@ -133,8 +138,8 @@ def _make_eop_fn(
             for g in eop_groups
             if g in rates and rates[g]["tpr"] is not None
         }
-        if len(tpr_map) < 2:
-            return 0.0
+        if len(tpr_map) < len(eop_groups) or len(tpr_map) < 2:
+            raise ValueError("insufficient conditional support for EOD/EOP")
         return equal_opportunity_difference(tpr_map)
 
     return eop_fn
@@ -190,7 +195,11 @@ def _build_summary_row(
     )
     metric_value = compute_value_fn(group_rates, eligible_grps)
     ci_low, ci_high = compute_stratified_bootstrap_ci(
-        y_true, y_pred, sensitive, metric_fn, n_resamples=n_bootstrap_resamples
+        y_true[eligible_mask],
+        y_pred[eligible_mask],
+        sensitive[eligible_mask],
+        metric_fn,
+        n_resamples=n_bootstrap_resamples,
     )
     return MetricResult(
         metric_name=metric_name,  # type: ignore[arg-type]
@@ -565,6 +574,38 @@ class AIF360Backend(FairnessBackend):
         n_bootstrap_resamples: int = 1000,
     ) -> list[MetricResult]:
         """Compute Core Four metrics using native AIF360 dataset & metrics."""
+        unique_groups = np.unique(sensitive)
+        if len(unique_groups) == 1:
+            group_name = str(unique_groups[0])
+            mask = sensitive == unique_groups[0]
+            positive_mask = mask & (y_true == 1)
+            negative_mask = mask & (y_true == 0)
+            tpr = (
+                float(y_pred[positive_mask].mean())
+                if int(positive_mask.sum()) > 0
+                else None
+            )
+            fpr = (
+                float(y_pred[negative_mask].mean())
+                if int(negative_mask.sum()) > 0
+                else None
+            )
+            group_rates = {
+                group_name: {
+                    "selection_rate": float(y_pred[mask].mean()),
+                    "tpr": tpr,
+                    "fpr": fpr,
+                }
+            }
+            return _build_core_metric_results(
+                y_true,
+                y_pred,
+                sensitive,
+                group_rates,
+                eligibility,
+                n_bootstrap_resamples=n_bootstrap_resamples,
+            )
+
         try:
             import pandas as pd
             from aif360.datasets import BinaryLabelDataset
@@ -640,7 +681,9 @@ class AIF360Backend(FairnessBackend):
             )
             all_groups = sorted(eligibility.keys())
             total_n = len(y_true)
-            return self._unavailable_results(all_groups, total_n, str(exc))
+            return self._unavailable_results(
+                all_groups, total_n, str(exc), eligibility=eligibility
+            )
 
         return _build_core_metric_results(
             y_true,
@@ -652,7 +695,11 @@ class AIF360Backend(FairnessBackend):
         )
 
     def _unavailable_results(
-        self, all_groups: Sequence[str], total_n: int, reason: str
+        self,
+        all_groups: Sequence[str],
+        total_n: int,
+        reason: str,
+        eligibility: dict[str, EligibilityReport] | None = None,
     ) -> list[MetricResult]:
         """Produce unavailable MetricResults when AIF360 execution fails."""
         results: list[MetricResult] = []
@@ -677,7 +724,9 @@ class AIF360Backend(FairnessBackend):
                     _make_insufficient_result(
                         m_name,
                         g,
-                        0,
+                        eligibility[g].n
+                        if eligibility is not None and g in eligibility
+                        else 0,
                         adjustment_method=f"aif360_unavailable: {reason}",
                     )
                 )
