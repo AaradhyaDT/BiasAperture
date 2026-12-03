@@ -304,24 +304,35 @@ class HuggingFaceGenderRunner:
                 f"({scan['labels_csv']})."
             )
 
-        images_dir = next(
-            p
-            for p in (
-                root_path / "val",
-                root_path / "faces" / "val",
-                root_path / "face_images" / "val",
-                root_path / "detected_faces" / "val",
+        if self.batch_size is not None and self.batch_size <= 0:
+            raise ValueError(
+                f"batch_size must be a positive integer, got {self.batch_size!r}."
             )
-            if p.is_dir()
+
+        image_dir_candidates = (
+            root_path / "val",
+            root_path / "faces" / "val",
+            root_path / "face_images" / "val",
+            root_path / "detected_faces" / "val",
         )
+        images_dir = next(
+            (p for p in image_dir_candidates if p.is_dir()),
+            None,
+        )
+        if images_dir is None:
+            searched = ", ".join(str(p) for p in image_dir_candidates)
+            raise FileNotFoundError(
+                f"FairFace validation images directory not found under '{root_path}' "
+                f"(searched: {searched})."
+            )
 
         fingerprint = _compute_dataset_fingerprint(labels_csv, images_dir)
         size_tag = str(sample_size) if sample_size is not None else "full"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        cache_csv = (
-            self.cache_dir
-            / f"{_slugify_model_id(self.model_id)}_n{size_tag}_{fingerprint}.csv"
+        cache_name = (
+            f"{_slugify_model_id(self.model_id)}_n{size_tag}_s{seed}_{fingerprint}.csv"
         )
+        cache_csv = self.cache_dir / cache_name
 
         if cache_csv.is_file() and not force_rerun:
             cached_df = pd.read_csv(cache_csv)

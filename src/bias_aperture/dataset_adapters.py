@@ -29,7 +29,7 @@ def map_age_to_bracket(age_val: int | float | str) -> str:
     """Map continuous integer or float age to locked FairFace age brackets.
 
     Brackets: '0-2', '3-9', '10-19', '20-29', '30-39', '40-49', '50-59',
-    '60-69', 'more than 70'.
+    '60-69', '70+'.
     """
     try:
         age_int = int(float(age_val))
@@ -54,7 +54,7 @@ def map_age_to_bracket(age_val: int | float | str) -> str:
         return "50-59"
     if age_int <= 69:
         return "60-69"
-    return "more than 70"
+    return "70+"
 
 
 class DatasetAdapter(ABC):
@@ -75,7 +75,15 @@ class DatasetAdapter(ABC):
         ...
 
     @abstractmethod
-    def normalize_record(self, raw_row: dict[str, Any]) -> dict[str, Any]:
+    def normalize_record(
+        self,
+        raw_row: dict[str, Any],
+        *,
+        image_col: str | None = None,
+        race_col: str = "race",
+        gender_col: str = "gender",
+        age_col: str = "age",
+    ) -> dict[str, Any]:
         """Normalize raw dictionary into canonical locked schema vocabularies."""
         ...
 
@@ -104,13 +112,21 @@ class FairFaceAdapter(DatasetAdapter):
             "Age categorized into 9 distinct intervals.",
         )
 
-    def normalize_record(self, raw_row: dict[str, Any]) -> dict[str, Any]:
+    def normalize_record(
+        self,
+        raw_row: dict[str, Any],
+        *,
+        image_col: str | None = None,
+        race_col: str = "race",
+        gender_col: str = "gender",
+        age_col: str = "age",
+    ) -> dict[str, Any]:
         """Pass through standard FairFace row with canonical taxonomy validation."""
         normalized = dict(raw_row)
-        # Standardize age alias '70+' -> 'more than 70' if needed
-        age_val = normalized.get("age")
-        if age_val == "70+":
-            normalized["age"] = "more than 70"
+        # Standardize age alias 'more than 70' -> '70+' (canonical M1 AGE_LABELS)
+        age_val = normalized.get(age_col)
+        if isinstance(age_val, str) and age_val.strip().lower() == "more than 70":
+            normalized[age_col] = "70+"
         return normalized
 
 
@@ -186,55 +202,79 @@ class UTKFaceAdapter(DatasetAdapter):
             "race": self.UTK_RACE_MAP.get(raw_race, "White"),
         }
 
-    def normalize_record(self, raw_row: dict[str, Any]) -> dict[str, Any]:
+    def normalize_record(
+        self,
+        raw_row: dict[str, Any],
+        *,
+        image_col: str | None = None,
+        race_col: str = "race",
+        gender_col: str = "gender",
+        age_col: str = "age",
+    ) -> dict[str, Any]:
         """Normalize raw UTKFace tabular or filename data into canonical schema."""
         normalized = dict(raw_row)
 
         # 1. Attempt extraction from filename if demographic columns are missing
-        img_id = normalized.get("face_name_align") or normalized.get("image_id") or ""
-        parsed = self.parse_filename(str(img_id)) if img_id else None
+        img_id = ""
+        if image_col and normalized.get(image_col):
+            img_id = str(normalized[image_col])
+        else:
+            for key in (
+                "face_name_align",
+                "image_id",
+                "file",
+                "img_path",
+                "filename",
+            ):
+                if normalized.get(key):
+                    img_id = str(normalized[key])
+                    break
+        parsed = self.parse_filename(img_id) if img_id else None
 
         # 2. Race normalization
-        race_val = normalized.get("race")
+        race_val = normalized.get(race_col)
         if race_val is not None:
             race_key = str(race_val).strip().lower()
             if race_val in self.UTK_RACE_MAP:
-                normalized["race"] = self.UTK_RACE_MAP[race_val]
+                normalized[race_col] = self.UTK_RACE_MAP[race_val]
             elif race_key in self.UTK_RACE_MAP:
-                normalized["race"] = self.UTK_RACE_MAP[race_key]
+                normalized[race_col] = self.UTK_RACE_MAP[race_key]
             elif race_val not in RACE_LABELS and parsed and "race" in parsed:
-                normalized["race"] = parsed["race"]
+                normalized[race_col] = parsed["race"]
         elif parsed and "race" in parsed:
-            normalized["race"] = parsed["race"]
+            normalized[race_col] = parsed["race"]
 
         # 3. Gender normalization
-        gender_val = normalized.get("gender")
+        gender_val = normalized.get(gender_col)
         if gender_val is not None:
             gender_key = str(gender_val).strip().lower()
             if gender_val in self.UTK_GENDER_MAP:
-                normalized["gender"] = self.UTK_GENDER_MAP[gender_val]
+                normalized[gender_col] = self.UTK_GENDER_MAP[gender_val]
             elif gender_key in self.UTK_GENDER_MAP:
-                normalized["gender"] = self.UTK_GENDER_MAP[gender_key]
+                normalized[gender_col] = self.UTK_GENDER_MAP[gender_key]
             elif gender_val not in GENDER_LABELS and parsed and "gender" in parsed:
-                normalized["gender"] = parsed["gender"]
+                normalized[gender_col] = parsed["gender"]
         elif parsed and "gender" in parsed:
-            normalized["gender"] = parsed["gender"]
+            normalized[gender_col] = parsed["gender"]
 
-        # 4. Age normalization
-        age_val = normalized.get("age")
+        # 4. Age normalization (canonical M1 label is '70+')
+        age_val = normalized.get(age_col)
         if age_val is not None:
             if age_val in AGE_LABELS:
-                normalized["age"] = age_val
-            elif age_val == "70+":
-                normalized["age"] = "more than 70"
+                normalized[age_col] = age_val
+            elif isinstance(age_val, str) and age_val.strip().lower() in (
+                "70+",
+                "more than 70",
+            ):
+                normalized[age_col] = "70+"
             else:
                 try:
-                    normalized["age"] = map_age_to_bracket(age_val)
+                    normalized[age_col] = map_age_to_bracket(age_val)
                 except ValueError:
                     if parsed and "age" in parsed:
-                        normalized["age"] = parsed["age"]
+                        normalized[age_col] = parsed["age"]
         elif parsed and "age" in parsed:
-            normalized["age"] = parsed["age"]
+            normalized[age_col] = parsed["age"]
 
         return normalized
 
@@ -252,7 +292,15 @@ class CustomDatasetAdapter(DatasetAdapter):
     def label_limitations(self) -> tuple[str, ...]:
         return ("Custom dataset provenance and label limitations are user supplied.",)
 
-    def normalize_record(self, raw_row: dict[str, Any]) -> dict[str, Any]:
+    def normalize_record(
+        self,
+        raw_row: dict[str, Any],
+        *,
+        image_col: str | None = None,
+        race_col: str = "race",
+        gender_col: str = "gender",
+        age_col: str = "age",
+    ) -> dict[str, Any]:
         return dict(raw_row)
 
 

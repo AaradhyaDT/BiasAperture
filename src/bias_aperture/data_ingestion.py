@@ -150,9 +150,23 @@ class DataIngestionPipeline(IngestionValidator):
     ) -> IngestionResult:
         """Ingest and validate an iterable of dictionary rows."""
         resolved_rows = list(rows)
-        if getattr(self, "dataset_adapter", None) is not None:
+        if getattr(self, "dataset_adapter", None) is not None and resolved_rows:
+            sample = resolved_rows[0]
+            image_col = self.config.image_id_col
+            if image_col not in sample:
+                for alias in IMAGE_COL_ALIASES:
+                    if alias in sample:
+                        image_col = alias
+                        break
             resolved_rows = [
-                self.dataset_adapter.normalize_record(r) for r in resolved_rows
+                self.dataset_adapter.normalize_record(
+                    r,
+                    image_col=image_col,
+                    race_col=self.config.race_col,
+                    gender_col=self.config.gender_col,
+                    age_col=self.config.age_col,
+                )
+                for r in resolved_rows
             ]
         total_count = len(resolved_rows)
 

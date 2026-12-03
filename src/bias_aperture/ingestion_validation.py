@@ -148,7 +148,7 @@ class IngestionValidator:
         race_str = str(raw_race).strip()
         gender_str = str(raw_gender).strip()
         raw_age_str = str(raw_age).strip()
-        age_str = RAW_AGE_LABEL_ALIASES.get(raw_age_str, raw_age_str)
+        age_str = RAW_AGE_LABEL_ALIASES.get(raw_age_str.lower(), raw_age_str)
 
         taxonomy_invalid = False
         if race_str not in RACE_LABELS:

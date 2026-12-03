@@ -194,7 +194,23 @@ def load_audit_config(config_path: Path | str) -> dict[str, Any]:
         validated["backend"] = bk
 
     if "bca_resamples" in flattened:
-        resamples = int(flattened["bca_resamples"])
+        raw_resamples = flattened["bca_resamples"]
+        if (
+            raw_resamples is None
+            or isinstance(raw_resamples, bool)
+            or (isinstance(raw_resamples, float) and not raw_resamples.is_integer())
+        ):
+            raise ValueError(
+                f"Invalid 'bca_resamples' in configuration: {raw_resamples!r}. "
+                "Must be an integer >= 1000 for statistical validity."
+            )
+        try:
+            resamples = int(raw_resamples)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"Invalid 'bca_resamples' in configuration: {raw_resamples!r}. "
+                "Must be an integer >= 1000 for statistical validity."
+            ) from exc
         if resamples < 1000:
             raise ValueError(
                 f"Invalid 'bca_resamples' in configuration: {resamples}. "
