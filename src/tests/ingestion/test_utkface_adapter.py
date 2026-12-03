@@ -32,7 +32,7 @@ def test_fairface_adapter_defaults() -> None:
         "age": "70+",
     }
     norm = adapter.normalize_record(row)
-    assert norm["age"] == "more than 70"
+    assert norm["age"] == "70+"
 
 
 def test_utkface_adapter_properties() -> None:
@@ -74,7 +74,7 @@ def test_utkface_filename_parsing() -> None:
     # 72-year-old male (0), Others (4) -> mapped to Latino_Hispanic
     parsed_4 = adapter.parse_filename("72_0_4_20170116180356182.jpg")
     assert parsed_4 is not None
-    assert parsed_4["age"] == "more than 70"
+    assert parsed_4["age"] == "70+"
     assert parsed_4["gender"] == "Male"
     assert parsed_4["race"] == "Latino_Hispanic"
 
@@ -124,8 +124,8 @@ def test_map_age_to_bracket_boundaries() -> None:
     assert map_age_to_bracket(59) == "50-59"
     assert map_age_to_bracket(60) == "60-69"
     assert map_age_to_bracket(69) == "60-69"
-    assert map_age_to_bracket(70) == "more than 70"
-    assert map_age_to_bracket(95) == "more than 70"
+    assert map_age_to_bracket(70) == "70+"
+    assert map_age_to_bracket(95) == "70+"
 
     with pytest.raises(ValueError, match="Negative age"):
         map_age_to_bracket(-5)
@@ -194,3 +194,45 @@ def test_cli_parser_dataset_flag() -> None:
     parser = build_parser()
     args = parser.parse_args(["-i", "dummy.csv", "--dataset", "utkface"])
     assert args.dataset == "utkface"
+
+
+def test_utkface_custom_column_names_and_image_aliases() -> None:
+    """Verify UTKFace ingestion honors custom columns, aliases, and 'More than 70'."""
+    df = pd.DataFrame(
+        [
+            {
+                "filename": "72_0_4_20170116180356182.jpg",
+                "eth": 0,
+                "sex": 1,
+                "age_grp": "More than 70",
+                "gt": "Female",
+                "pred": "Female",
+            },
+            {
+                "filename": "26_0_0_20170116180356182.jpg",
+                "eth": None,
+                "sex": None,
+                "age_grp": None,
+                "gt": "Male",
+                "pred": "Male",
+            },
+        ]
+    )
+    pipeline = DataIngestionPipeline(
+        config=IngestionConfig(
+            true_label_col="gt",
+            predicted_label_col="pred",
+            race_col="eth",
+            gender_col="sex",
+            age_col="age_grp",
+            dataset="utkface",
+        )
+    )
+    res = pipeline.ingest_dataframe(df)
+    assert len(res.records) == 2
+    assert res.records[0].race == "White"
+    assert res.records[0].gender == "Female"
+    assert res.records[0].age == "70+"
+    assert res.records[1].race == "White"
+    assert res.records[1].gender == "Male"
+    assert res.records[1].age == "20-29"

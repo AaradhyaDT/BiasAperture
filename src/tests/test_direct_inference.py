@@ -163,3 +163,126 @@ def test_processor_fallback_when_hf_preprocessor_missing() -> None:
     encoded = processor(images=imgs, return_tensors="pt")
     assert set(encoded.keys()) == {"pixel_values"}
     assert tuple(encoded["pixel_values"].shape) == (2, 3, 224, 224)
+
+
+def test_hf_runner_cache_key_includes_seed_and_validates_inputs(tmp_path: Path) -> None:
+    dataset_root = tmp_path / "fairface with spaces"
+    cache_dir = tmp_path / "cache"
+    _create_mini_fairface(dataset_root, per_race=2)
+
+    tiny_model = _TinyGenderNet()
+    fake_proc = _FakeProcessor()
+    runner = HuggingFaceGenderRunner(
+        "org/synthetic-gender",
+        device="cpu",
+        batch_size=4,
+        cache_dir=cache_dir,
+    )
+
+    with patch.object(
+        HuggingFaceGenderRunner,
+        "_load_model_and_processor",
+        return_value=(tiny_model, fake_proc, {0: "Female", 1: "Male"}, "cpu"),
+    ):
+        res_s42 = runner.run(dataset_root, sample_size=7, seed=42)
+        res_s99 = runner.run(dataset_root, sample_size=7, seed=99)
+        assert res_s42.cache_hit is False
+        assert res_s99.cache_hit is False
+        assert res_s42.predictions_csv != res_s99.predictions_csv
+
+    for bad_batch in (0, -2):
+        bad_runner = HuggingFaceGenderRunner(
+            "org/synthetic-gender",
+            device="cpu",
+            batch_size=bad_batch,
+            cache_dir=cache_dir,
+        )
+        with pytest.raises(ValueError, match="batch_size"):
+            bad_runner.run(dataset_root, sample_size=7)
+
+    empty_root = tmp_path / "missing_imgs"
+    empty_root.mkdir()
+    labels_p = empty_root / "fairface_label_val.csv"
+    labels_p.write_text("file,age,gender,race\n")
+    with (
+        patch(
+            "bias_aperture.ui.dataset_scanner.scan_local_fairface",
+            return_value={
+                "available": True,
+                "labels_csv": str(labels_p),
+                "image_count": 1,
+            },
+        ),
+        pytest.raises(FileNotFoundError, match="FairFace validation images directory"),
+    ):
+        runner.run(empty_root, sample_size=7)
+
+
+def test_external_fairface_root_resolution_and_temp_pdf_cleanup(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from bias_aperture.direct_runner import (
+        DirectAuditRequest,
+        _resolve_dataset,
+        run_direct_audit,
+    )
+
+    ext_root = tmp_path / "External FairFace Dir"
+    _create_mini_fairface(ext_root, per_race=5)
+    monkeypatch.setenv("BIAS_APERTURE_FAIRFACE_ROOT", str(ext_root))
+
+    resolved = _resolve_dataset(
+        DirectAuditRequest(model_id="org/synthetic-gender", dataset_source="local"),
+        progress_cb=None,
+        cancel_event=None,
+    )
+    assert resolved == ext_root.resolve()
+
+    # Verify temp .pdf sibling cleanup when output_report=None
+    tmp_html = tmp_path / "temp_out.html"
+    tmp_pdf = tmp_html.with_suffix(".pdf")
+    with (
+        patch("bias_aperture.direct_runner.tempfile.NamedTemporaryFile") as mock_tmp,
+        patch("bias_aperture.direct_runner.HuggingFaceGenderRunner.run") as mock_inf,
+        patch("bias_aperture.direct_runner.AuditPipeline.run") as mock_pipe,
+        patch(
+            "bias_aperture.direct_runner.extract_metrics_and_context_from_html",
+            return_value=None,
+        ),
+    ):
+        mock_tmp.return_value.name = str(tmp_html)
+        mock_inf.return_value = SimpleNamespace(
+            predictions_csv=tmp_path / "preds.csv",
+            total_records=35,
+            cache_hit=True,
+            device="cpu",
+            images_dir=ext_root / "faces" / "val",
+            model=None,
+        )
+
+        def fake_pipe_run(**kwargs):
+            Path(kwargs["output_report"]).write_text("<html/>", encoding="utf-8")
+            Path(kwargs["output_report"]).with_suffix(".pdf").write_bytes(b"%PDF")
+            return SimpleNamespace(
+                report_path=Path(kwargs["output_report"]),
+                metrics=[],
+                records_ingested=35,
+                validation_warnings=0,
+                divergence_count=0,
+                visual_explainability_paths=[],
+                visual_explainability_metadata={},
+                report_context=None,
+            )
+
+        mock_pipe.side_effect = fake_pipe_run
+        run_direct_audit(
+            DirectAuditRequest(
+                model_id="org/synthetic-gender",
+                dataset_source="local",
+                report_format="both",
+                output_report=None,
+                visual_xai="none",
+            )
+        )
+        assert not tmp_html.exists()
+        assert not tmp_pdf.exists()

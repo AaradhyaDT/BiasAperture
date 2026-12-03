@@ -308,3 +308,15 @@ gradcam_model_name: "rizvandwiki/gender-classification"
     bad_cfg.write_text('explain: "maybe"\n', encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid 'explain'"):
         load_audit_config(bad_cfg)
+
+
+@pytest.mark.parametrize("raw_val", ["null", '"abc"', "true", "1000.5"])
+def test_load_audit_config_rejects_non_int_bca_resamples(
+    tmp_path: Path, raw_val: str
+) -> None:
+    """Verify null, bool, float, or non-numeric bca_resamples raises ValueError."""
+    cfg_file = tmp_path / "bad_resamples.yaml"
+    cfg_file.write_text(f"bca_resamples: {raw_val}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="bca_resamples"):
+        load_audit_config(cfg_file)
+    assert main(["--config", str(cfg_file)]) == 1

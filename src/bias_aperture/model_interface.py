@@ -171,9 +171,10 @@ class PredictionsFileInterface(ModelInterface):
 
     def get_predictions(self) -> Iterator[SubjectRecord]:
         for row in self._load_rows():
-            race = row[_FAIRFACE_RACE_COL]
-            gender = row[_FAIRFACE_GENDER_COL]
-            age = row[_FAIRFACE_AGE_COL]
+            race = str(row[_FAIRFACE_RACE_COL]).strip()
+            gender = str(row[_FAIRFACE_GENDER_COL]).strip()
+            raw_age = str(row[_FAIRFACE_AGE_COL]).strip()
+            age = "70+" if raw_age.lower() == "more than 70" else raw_age
 
             if race not in RACE_LABELS:
                 raise ValueError(

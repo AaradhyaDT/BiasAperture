@@ -157,6 +157,7 @@ def scan_local_fairface(
             return {
                 "available": True,
                 "dataset_root": display_root,
+                "resolved_dataset_root": str(root_dir),
                 "labels_csv": _display_path(labels_csv, resolved_root),
                 "images_dir": _display_path(images_dir, resolved_root),
                 "label_count": label_count,

@@ -99,3 +99,17 @@ def test_in_process_interface_not_implemented():
 def test_in_process_interface_rejects_bad_framework():
     with pytest.raises(ValueError, match="framework must be"):
         InProcessInterface(model=object(), framework="jax")
+
+
+def test_predictions_file_normalizes_more_than_70_alias(tmp_path):
+    p = tmp_path / "preds_age_alias.csv"
+    p.write_text(
+        "face_name_align,race,gender,age,gt_gender\n"
+        "img1.jpg,White,Female,More than 70,Female\n"
+        "img2.jpg,Black,Male,70+,Male\n"
+    )
+    iface = PredictionsFileInterface(
+        p, true_label_col="gt_gender", predicted_label_col="gender"
+    )
+    records = list(iface.get_predictions())
+    assert [r.age for r in records] == ["70+", "70+"]

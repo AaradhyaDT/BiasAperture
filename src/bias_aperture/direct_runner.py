@@ -140,7 +140,7 @@ def _resolve_dataset(
             raise FileNotFoundError(
                 f"Local FairFace dataset not available: {scan.get('reason')}"
             )
-        resolved = Path(scan["dataset_root"])
+        resolved = Path(scan.get("resolved_dataset_root") or scan["dataset_root"])
         if not resolved.is_absolute():
             resolved = Path(__file__).resolve().parents[2] / resolved
         _emit(
@@ -168,7 +168,9 @@ def _resolve_dataset(
         else scan_local_fairface()
     )
     if existing.get("available") and existing.get("image_count", 0) >= required:
-        resolved = Path(existing["dataset_root"])
+        resolved = Path(
+            existing.get("resolved_dataset_root") or existing["dataset_root"]
+        )
         if not resolved.is_absolute():
             resolved = Path(__file__).resolve().parents[2] / resolved
         _emit(
@@ -432,6 +434,7 @@ def run_direct_audit(
     finally:
         if temp_report_path is not None:
             temp_report_path.unlink(missing_ok=True)
+            temp_report_path.with_suffix(".pdf").unlink(missing_ok=True)
 
     _emit(progress_cb, "complete", 100, "Direct audit completed successfully.")
     return DirectAuditOutcome(
