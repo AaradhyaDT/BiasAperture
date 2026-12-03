@@ -231,3 +231,75 @@ def test_chi_square_failure_is_unavailable_not_non_significant(monkeypatch) -> N
     assert statistic is None
     assert p_value is None
     assert dof == 1
+
+
+def test_sorted_and_shuffled_stratified_jackknife_are_invariant() -> None:
+    rng = np.random.default_rng(7)
+    n_small = 35
+    n_large = 400
+    sensitive = np.array(["small"] * n_small + ["large"] * n_large)
+    y_true = rng.integers(0, 2, size=n_small + n_large)
+    y_pred = rng.integers(0, 2, size=n_small + n_large)
+
+    def dpd(yt: np.ndarray, yp: np.ndarray, s: np.ndarray) -> float:
+        small = yp[s == "small"].mean()
+        large = yp[s == "large"].mean()
+        return abs(float(small - large))
+
+    sorted_ci = compute_stratified_bootstrap_ci(
+        y_true, y_pred, sensitive, dpd, n_resamples=1000, seed=42
+    )
+    order = rng.permutation(len(sensitive))
+    shuffled_ci = compute_stratified_bootstrap_ci(
+        y_true[order],
+        y_pred[order],
+        sensitive[order],
+        dpd,
+        n_resamples=1000,
+        seed=42,
+    )
+
+    assert sorted_ci == pytest.approx(shuffled_ci, abs=1e-2)
+    subgroup_sorted = compute_subgroup_bootstrap_ci(
+        y_true,
+        y_pred,
+        sensitive,
+        "small",
+        "demographic_parity_difference",
+        n_resamples=1000,
+        seed=42,
+    )
+    subgroup_shuffled = compute_subgroup_bootstrap_ci(
+        y_true[order],
+        y_pred[order],
+        sensitive[order],
+        "small",
+        "demographic_parity_difference",
+        n_resamples=1000,
+        seed=42,
+    )
+    assert subgroup_sorted == pytest.approx(subgroup_shuffled, abs=1e-2)
+
+
+@pytest.mark.parametrize(
+    ("y_pred", "expected"),
+    [
+        (np.zeros(100, dtype=int), (None, None, 1)),
+        (np.ones(100, dtype=int), (None, None, 1)),
+    ],
+)
+def test_all_zero_or_one_predictions_are_degenerate(
+    y_pred: np.ndarray, expected: tuple[float | None, float | None, int]
+) -> None:
+    y_true = np.array([1] * 50 + [0] * 50)
+    sensitive = np.array(["A"] * 50 + ["B"] * 50)
+    result = compute_contingency_chi2(y_true, y_pred, sensitive)
+    assert result == expected
+
+
+def test_holm_correction_propagates_nan_and_none_without_corrupting_valid() -> None:
+    adjusted = holm_bonferroni_correction([0.01, float("nan"), None, 0.04])
+    assert adjusted[0] == pytest.approx(0.02)
+    assert np.isnan(adjusted[1])
+    assert np.isnan(adjusted[2])
+    assert adjusted[3] == pytest.approx(0.04)
