@@ -372,3 +372,149 @@ def test_report_template_renders_method_aware_visual_xai_heading() -> None:
     assert "Visual Explainability (14x14 Patch Occlusion Sensitivity)" in html
     assert "Sample 1" in html
     assert "Black" in html
+
+
+@pytest.mark.parametrize(
+    ("label", "expected_default", "expected_inverted"),
+    [
+        ("0", 0, 1),
+        (0, 0, 1),
+        ("1", 1, 0),
+        (1, 1, 0),
+        ("Female", 0, 1),
+        ("female", 0, 1),
+        ("Male", 1, 0),
+        ("male", 1, 0),
+    ],
+)
+def test_infer_target_class_numeric_and_string_polarity(
+    label: str | int, expected_default: int, expected_inverted: int
+) -> None:
+    """Verify numeric '0'/'1' labels map identically to 'Female'/'Male'."""
+    from bias_aperture.explainability.base import infer_target_class
+
+    record = SimpleNamespace(predicted_label=label, true_label=label)
+    inverted_model = SimpleNamespace(
+        config=SimpleNamespace(id2label={0: "Male", 1: "Female"})
+    )
+    assert infer_target_class(record, model=None) == expected_default
+    assert infer_target_class(record, model=inverted_model) == expected_inverted
+
+
+def test_base_visual_explainer_moves_input_to_model_device(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Verify BaseVisualExplainer.run() moves input_tensor to model device."""
+    torch = pytest.importorskip("torch")
+    from bias_aperture.explainability.base import BaseVisualExplainer
+
+    seen_devices: list[str] = []
+    fake_device = torch.device("meta")
+
+    class _DeviceSpyExplainer(BaseVisualExplainer):
+        method_name = "spy"
+
+        def _validate_architecture(self) -> tuple[bool, str]:
+            return True, "ok"
+
+        def _compute_saliency_map(self, input_tensor, target_class):
+            del target_class
+            seen_devices.append(str(input_tensor.device))
+            return torch.zeros((224, 224), dtype=torch.float32)
+
+    class _DummyModel(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.p = torch.nn.Parameter(torch.empty(1, device=fake_device))
+
+    records, img_dir = _make_sample_records(tmp_path, count=1)
+    explainer = _DeviceSpyExplainer(
+        model=_DummyModel(),
+        sample_size=1,
+        output_dir=tmp_path / "spy_out",
+        image_dir=img_dir,
+    )
+    res = explainer.run(records)
+    assert len(res) == 1
+    assert seen_devices == ["meta"]
+
+
+def test_gradcam_overlay_resizes_non_224_images() -> None:
+    """Verify _overlay_heatmap resizes 224x224 CAM to match non-square PIL images."""
+    torch = pytest.importorskip("torch")
+    explainer = GradCamExplainer()
+    for size in ((128, 256), (300, 300)):
+        pil_img = Image.new("RGB", size, color=(80, 90, 100))
+        cam = torch.linspace(0.0, 1.0, 224 * 224).reshape(224, 224)
+        blended = explainer._overlay_heatmap(pil_img, cam)
+        assert blended.size == size
+
+
+def test_gmar_gracefully_refuses_swin_and_windowed_attention(tmp_path: Path) -> None:
+    """Verify GMAR refuses Swin / hierarchical windowed attention without crashing."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class MockSwinClassifier(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.conv = nn.Conv2d(3, 4, 3)
+
+        def forward(self, x: torch.Tensor) -> SimpleNamespace:
+            return SimpleNamespace(logits=torch.zeros((x.shape[0], 2)))
+
+    records, img_dir = _make_sample_records(tmp_path, count=1)
+    swin_explainer = GMARExplainer(
+        model=MockSwinClassifier(),
+        sample_size=1,
+        output_dir=tmp_path / "swin_out",
+        image_dir=img_dir,
+    )
+    res = swin_explainer.run(records)
+    assert len(res) == 1
+    assert "unsupported" in res[0].details.lower()
+
+    class WindowedAttentionViT(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.scale = nn.Parameter(torch.tensor(1.0))
+
+        def forward(self, x: torch.Tensor, output_attentions: bool = False):
+            del x, output_attentions
+            logits = torch.stack([self.scale, -self.scale]).unsqueeze(0)
+            a1 = torch.ones((16, 2, 49, 49))
+            a2 = torch.ones((4, 2, 49, 49))
+            return SimpleNamespace(logits=logits, attentions=(a1, a2))
+
+    win_explainer = GMARExplainer(
+        model=WindowedAttentionViT(),
+        sample_size=1,
+        output_dir=tmp_path / "win_out",
+        image_dir=img_dir,
+    )
+    res2 = win_explainer.run(records)
+    assert len(res2) == 1
+    assert not win_explainer.generated_paths
+    assert "unsupported" in res2[0].details.lower()
+
+
+def test_attention_equipped_cnn_not_misclassified_as_vit() -> None:
+    """Verify CNNs with SE/CBAM attention submodules stay classified as cnn/edge."""
+    torch = pytest.importorskip("torch")
+    nn = torch.nn
+
+    class ChannelAttention(nn.Module):
+        def __init__(self, ch: int) -> None:
+            super().__init__()
+            self.fc = nn.Linear(ch, ch)
+
+    class ResNetWithCBAM(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.conv1 = nn.Conv2d(3, 8, 3, padding=1)
+            self.conv2 = nn.Conv2d(8, 8, 3, padding=1)
+            self.channel_attention = ChannelAttention(8)
+            self.spatial_attention = nn.Conv2d(2, 1, 7, padding=3)
+            self.fc = nn.Linear(8, 2)
+
+    assert detect_architecture_family(model=ResNetWithCBAM()) == "cnn"
