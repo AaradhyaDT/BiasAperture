@@ -39,11 +39,14 @@ def detect_architecture_family(model: Any = None, model_name: str | None = None)
     if model is not None:
         if is_multimodal_model(model)[0]:
             return "multimodal"
+        cls_name = type(model).__name__.lower()
+        if (
+            any(tok in cls_name for tok in ("mobile", "shuffle", "efficient", "mnas"))
+            and "vit" not in cls_name
+        ):
+            return "edge"
         if is_vit_model(model)[0]:
             return "vit"
-        cls_name = type(model).__name__.lower()
-        if any(tok in cls_name for tok in ("mobile", "shuffle", "efficient", "mnas")):
-            return "edge"
         if is_cnn_model(model)[0]:
             return "cnn"
 

@@ -122,24 +122,53 @@ def resolve_norm_stats(
     return mean, std
 
 
+def _resolve_model_device(model: Any) -> Any:
+    """Return the torch device of ``model`` parameters/buffers, or ``None``."""
+    params_fn = getattr(model, "parameters", None)
+    if callable(params_fn):
+        try:
+            first_param = next(iter(params_fn()), None)
+            if first_param is not None and hasattr(first_param, "device"):
+                return first_param.device
+        except Exception:
+            pass
+    buffers_fn = getattr(model, "buffers", None)
+    if callable(buffers_fn):
+        try:
+            first_buf = next(iter(buffers_fn()), None)
+            if first_buf is not None and hasattr(first_buf, "device"):
+                return first_buf.device
+        except Exception:
+            pass
+    return None
+
+
 def infer_target_class(record: SubjectRecord, model: Any = None) -> int:
     """Map predicted/true gender label string to binary class index (0 or 1)."""
-    pred_label = str(
-        getattr(record, "predicted_label", None)
-        or getattr(record, "true_label", "Male")
-    ).lower()
+    raw_label = getattr(record, "predicted_label", None)
+    if raw_label is None or str(raw_label).strip() == "":
+        raw_label = getattr(record, "true_label", "Male")
+    pred_label = str(raw_label).strip().lower()
+
+    if pred_label in ("0", "0.0", "female", "f", "woman", "girl"):
+        is_female = True
+    elif pred_label in ("1", "1.0", "male", "m", "man", "boy"):
+        is_female = False
+    else:
+        is_female = "female" in pred_label
+
     id2label = getattr(getattr(model, "config", None), "id2label", None)
     if isinstance(id2label, dict):
         for raw_idx, raw_name in id2label.items():
             name = str(raw_name).strip().lower()
-            if ("female" in pred_label and "female" in name) or (
-                "female" not in pred_label and "male" in name and "female" not in name
+            if (is_female and "female" in name) or (
+                not is_female and "male" in name and "female" not in name
             ):
                 try:
                     return int(raw_idx)
                 except (TypeError, ValueError):
                     pass
-    return 0 if "female" in pred_label else 1
+    return 0 if is_female else 1
 
 
 class BaseVisualExplainer(ABC):
@@ -261,6 +290,8 @@ class BaseVisualExplainer(ABC):
         self.model.eval()
 
         missing_count = 0
+        last_error: str | None = None
+        model_device = _resolve_model_device(self.model)
         try:
             for idx, record in enumerate(sampled):
                 img_path = find_image_path(record.image_id, self.image_dir)
@@ -271,6 +302,8 @@ class BaseVisualExplainer(ABC):
                 try:
                     pil_img = Image.open(img_path).convert("RGB")
                     input_tensor = preprocess(pil_img).unsqueeze(0)
+                    if model_device is not None and hasattr(input_tensor, "to"):
+                        input_tensor = input_tensor.to(model_device)
                     target_class = infer_target_class(record, model=self.model)
                     saliency = self._compute_saliency_map(input_tensor, target_class)
 
@@ -301,6 +334,7 @@ class BaseVisualExplainer(ABC):
                         }
                     )
                 except Exception as exc:
+                    last_error = f"{type(exc).__name__}: {exc}"
                     logger.debug(
                         "%s failed for %s: %s",
                         self.method_name,
@@ -318,6 +352,11 @@ class BaseVisualExplainer(ABC):
                     f"{self.method_name} visual explainability is not available for "
                     "this CSV-only audit because no image directory was supplied "
                     "(--gradcam-image-dir)."
+                )
+            elif last_error and missing_count < len(sampled):
+                msg = (
+                    f"{self.method_name} results not available: saliency computation "
+                    f"failed ({last_error})."
                 )
             else:
                 msg = (

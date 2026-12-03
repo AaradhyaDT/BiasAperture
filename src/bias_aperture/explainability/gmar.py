@@ -23,14 +23,53 @@ def is_vit_model(model: Any) -> tuple[bool, str]:
         return False, "Model is None."
 
     cls_name = type(model).__name__.lower()
-    if any(tok in cls_name for tok in ("vit", "deit", "swin", "beit")):
+    if cls_name.startswith(("siglip", "clip")):
+        return (
+            False,
+            f"Model '{type(model).__name__}' is a multimodal vision-language model.",
+        )
+
+    config_type = str(
+        getattr(getattr(model, "config", None), "model_type", "") or ""
+    ).lower()
+    vit_tokens = ("vit", "deit", "swin", "beit", "dinov2", "eva")
+    if any(tok in cls_name for tok in vit_tokens) or any(
+        tok in config_type for tok in vit_tokens
+    ):
         return True, f"Model '{type(model).__name__}' is a Vision Transformer."
 
-    has_attention = any(
-        "attention" in name.lower() or "self_attn" in name.lower()
-        for name, _ in model.named_modules()
-    )
-    if has_attention and not cls_name.startswith(("siglip", "clip")):
+    conv_count = 0
+    has_transformer_attn = False
+    for name, module in model.named_modules():
+        m_cls = type(module).__name__.lower()
+        n_low = name.lower()
+        if "conv2d" in m_cls:
+            conv_count += 1
+        # Exclude CNN spatial/channel attention modules (SE, CBAM, etc.)
+        if any(
+            cnn_tok in n_low or cnn_tok in m_cls
+            for cnn_tok in (
+                "channel_attention",
+                "channelattention",
+                "spatial_attention",
+                "spatialattention",
+                "cbam",
+                "se_block",
+                "seblock",
+            )
+        ):
+            continue
+        if (
+            "multiheadattention" in m_cls
+            or "vitselfattention" in m_cls
+            or "vitattention" in m_cls
+            or "self_attn" in n_low
+            or "selfattention" in m_cls
+            or ("encoder" in n_low and "attention" in n_low)
+        ):
+            has_transformer_attn = True
+
+    if has_transformer_attn and conv_count <= 1:
         return True, f"Model '{type(model).__name__}' exposes self-attention blocks."
 
     return (
@@ -66,7 +105,20 @@ class GMARExplainer(BaseVisualExplainer):
         self.norm = norm
 
     def _validate_architecture(self) -> tuple[bool, str]:
-        return is_vit_model(self.model)
+        ok, reason = is_vit_model(self.model)
+        if not ok:
+            return False, reason
+        cls_name = type(self.model).__name__.lower()
+        config_type = str(
+            getattr(getattr(self.model, "config", None), "model_type", "") or ""
+        ).lower()
+        if "swin" in cls_name or "swin" in config_type:
+            return (
+                False,
+                "Hierarchical/windowed Swin attention is unsupported by GMAR; "
+                "use occlusion explainability instead.",
+            )
+        return True, reason
 
     def _compute_saliency_map(self, input_tensor: Any, target_class: int) -> Any:
         """Compute GMAR attention rollout map in [0, 1] of shape (224, 224)."""
@@ -106,9 +158,34 @@ class GMARExplainer(BaseVisualExplainer):
             score = logits[0, cls_idx]
             score.backward(retain_graph=True)
 
-            num_tokens = attentions[0].shape[-1]
-            device = attentions[0].device
-            eye = torch.eye(num_tokens, device=device, dtype=attentions[0].dtype)
+            first_attn = attentions[0]
+            if (
+                first_attn.ndim != 4
+                or first_attn.shape[0] != 1
+                or first_attn.shape[-1] != first_attn.shape[-2]
+            ):
+                raise ValueError(
+                    "GMAR requires uniform (1, num_heads, N, N) attention matrices; "
+                    f"got shape {tuple(first_attn.shape)} (windowed/hierarchical "
+                    "attention is unsupported)."
+                )
+
+            num_tokens = first_attn.shape[-1]
+            for layer_idx, attn in enumerate(attentions):
+                if (
+                    attn.ndim != 4
+                    or attn.shape[0] != 1
+                    or attn.shape[-1] != num_tokens
+                    or attn.shape[-2] != num_tokens
+                ):
+                    raise ValueError(
+                        "GMAR requires uniform (1, num_heads, N, N) attention matrices "
+                        f"across all layers; layer {layer_idx} has shape "
+                        f"{tuple(attn.shape)} (expected N={num_tokens})."
+                    )
+
+            device = first_attn.device
+            eye = torch.eye(num_tokens, device=device, dtype=first_attn.dtype)
             rollout = eye.clone()
 
             for attn in attentions:

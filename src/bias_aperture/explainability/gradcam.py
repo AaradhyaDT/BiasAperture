@@ -315,7 +315,11 @@ class GradCamExplainer:
         b = np.clip(1.5 - np.abs(4.0 * cam_np - 1.0), 0.0, 1.0)
         heatmap_rgb = np.stack([r, g, b], axis=-1)
         heatmap_img = Image.fromarray((heatmap_rgb * 255).astype(np.uint8))
-        return Image.blend(pil_img.convert("RGB"), heatmap_img, alpha=alpha)
+        base_img = pil_img.convert("RGB")
+        if heatmap_img.size != base_img.size:
+            bilinear = getattr(Image, "Resampling", Image).BILINEAR
+            heatmap_img = heatmap_img.resize(base_img.size, bilinear)
+        return Image.blend(base_img, heatmap_img, alpha=alpha)
 
     def validate_fidelity(
         self,
