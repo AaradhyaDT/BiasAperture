@@ -2562,7 +2562,9 @@
 
                         <span class="sidebar-heading">CLI Equivalent Command</span>
 
-                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i docs/research/reference_audit_records.csv -a race --backend dual --bca-resamples 1000</div>
+                        <div class="cli-box" id="cli-command-box">bias-aperture audit -i reference_audit_records.csv -a race --backend dual --bca-resamples 1000</div>
+
+                        <p style="margin: 6px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Installed without cloning? Download a sample CSV above or replace the <code>-i</code> path with your local CSV file.</p>
 
                     </div>
 
@@ -2652,7 +2654,7 @@
 
                         <span class="stat-value" id="stat-guard-count">0</span>
 
-                        <span class="stat-sub" id="stat-guard-sub">All cohorts powered</span>
+                        <span class="stat-sub" id="stat-guard-sub">All cohorts meet minimum size</span>
 
                     </div>
 
@@ -2876,7 +2878,7 @@
 
             <footer class="footer-scope" id="diagnostic-scope-text">
 
-                Diagnostic Scope: Empirical demographic bias diagnostics (Pearson chi-squared test, alpha=0.05, 95% bootstrap confidence intervals) across model predictions without retraining or modifying weights. Supports review under EU AI Act Article 10 and NIST AI RMF Measure 2.11.
+                Diagnostic Scope: Empirical demographic bias diagnostics (exploratory per-subgroup Pearson chi-squared tests at alpha=0.05 without multiplicity adjustment; 95% BCa bootstrap confidence intervals; practical flagging governed by DIR &gt;= 0.80 and EOD &lt;= 0.10, with EOD primary for symmetric tasks such as gender classification) across model predictions without retraining or modifying weights. Results inform—but do not certify—review under EU AI Act Article 10 and NIST AI RMF Measure 2.11, and remain scoped to FairFace's 7-race / binary-gender label taxonomy.
 
             </footer>
 
@@ -3341,7 +3343,7 @@
 
                 if (statGuardSub) {
                     statGuardSub.textContent = suppressedCount === 0
-                        ? "All cohorts powered (n ≥ 30)"
+                        ? "All cohorts meet minimum size (n ≥ 30)"
                         : `${suppressedCount} cohort${suppressedCount > 1 ? 's' : ''} suppressed (n < 30)`;
                 }
 

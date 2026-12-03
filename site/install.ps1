@@ -22,11 +22,16 @@ if ($Ref -match "^refs/") {
 } else {
     $HeadUrl = "$RepoUrl/archive/refs/heads/$Ref.zip"
     $TagUrl = "$RepoUrl/archive/refs/tags/$Ref.zip"
-    $ArchiveUrl = $HeadUrl
     try {
         Invoke-WebRequest -Uri $HeadUrl -Method Head -UseBasicParsing -ErrorAction Stop | Out-Null
+        $ArchiveUrl = $HeadUrl
     } catch {
-        $ArchiveUrl = $TagUrl
+        try {
+            Invoke-WebRequest -Uri $TagUrl -Method Head -UseBasicParsing -ErrorAction Stop | Out-Null
+            $ArchiveUrl = $TagUrl
+        } catch {
+            throw "Ref '$Ref' was not found as a branch or tag in $RepoUrl."
+        }
     }
 }
 
@@ -79,6 +84,7 @@ if ($Mode -eq "direct") {
     }
 }
 
+Write-Host "[*] Updating shell PATH configuration via 'uv tool update-shell'..." -ForegroundColor Cyan
 & uv tool update-shell | Out-Null
 Add-UvUserPaths
 

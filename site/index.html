@@ -393,7 +393,7 @@
             <div class="card-header">
                 <div>
                     <h2 id="installer-heading">Local CLI &amp; Audit Studio Installer</h2>
-                    <p>Installs Python 3.12 + <code>bias-aperture</code> in an isolated <code>uv</code> tool environment with zero repository clone or SmartScreen prompts.</p>
+                    <p>Installs Python 3.11+ and <code>bias-aperture</code> in an isolated <code>uv</code> tool environment with zero repository clone or SmartScreen prompts.</p>
                 </div>
                 <span class="detected-pill" id="os-detected-badge">Detected: Windows</span>
             </div>
@@ -419,15 +419,15 @@
             <div class="meta-row">
                 <span id="mode-summary">Core tier: Fairlearn, AIF360, BCa bootstrap CIs, chi-squared tests, and local Audit Studio UI.</span>
                 <div class="meta-links">
-                    <a id="inspect-ps1-link" href="./install.ps1">Inspect install.ps1</a>
-                    <a id="inspect-sh-link" href="./install.sh">Inspect install.sh</a>
+                    <a id="inspect-ps1-link" href="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/blob/main/site/install.ps1" target="_blank" rel="noopener noreferrer">Inspect install.ps1</a>
+                    <a id="inspect-sh-link" href="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models/blob/main/site/install.sh" target="_blank" rel="noopener noreferrer">Inspect install.sh</a>
                 </div>
             </div>
 
             <details class="disclosure">
                 <summary>What this command does &amp; local repository fallback</summary>
                 <p>
-                    The remote bootstrapper checks for Astral <code>uv</code> (installing it only if missing), downloads the source archive from GitHub over HTTPS, and registers <code>bias-aperture</code> on your <code>PATH</code>. Afterward, launch the local server anytime with <code>bias-aperture ui</code>.
+                    The remote bootstrapper checks for Astral <code>uv</code> (installing it only if missing), downloads the source archive from GitHub over HTTPS, and registers <code>bias-aperture</code> on your <code>PATH</code> via <code>uv tool update-shell</code> (which updates your shell profile). Afterward, launch the local server anytime with <code>bias-aperture ui</code>.
                 </p>
                 <p>
                     Prefer a cloned checkout? Run <code>install.bat</code> (Windows) or <code>./install.sh</code> (macOS/Linux) from the repository root.
@@ -438,11 +438,11 @@
         <section class="tier-grid" aria-label="Distribution tiers">
             <article class="tier-card">
                 <h3>1. Browser-Only Web Studio</h3>
-                <p>Runs 100% client-side with zero network requests (R-015 compliant). Explore canonical FairFace results or drop a predictions CSV/JSON file immediately.</p>
+                <p>Runs 100% client-side with zero network requests (strict offline contract, R-015). Explore canonical FairFace results or drop a predictions CSV/JSON file immediately.</p>
             </article>
             <article class="tier-card">
                 <h3>2. Core Local Runtime</h3>
-                <p>Installs Fairlearn, AIF360, SciPy, Surrogate SHAP, and the local <code>bias-aperture</code> CLI/server for reproducible HTML and A4 Blink PDF dossiers.</p>
+                <p>Installs Fairlearn, AIF360, SciPy, Surrogate SHAP, and the local <code>bias-aperture</code> CLI/server for reproducible HTML and print-ready A4 PDF dossiers.</p>
             </article>
             <article class="tier-card">
                 <h3>3. Direct Model &amp; Multi-XAI</h3>
@@ -502,9 +502,9 @@
                 }
                 const shUrl = `${base}/install.sh`;
                 if (modeKey === "direct") {
-                    return `curl -LsSf ${shUrl} | BIAS_APERTURE_MODE=direct sh`;
+                    return `curl -LsSf ${shUrl} | BIAS_APERTURE_MODE=direct bash`;
                 }
-                return `curl -LsSf ${shUrl} | sh`;
+                return `curl -LsSf ${shUrl} | bash`;
             }
 
             const detectedOs = detectOs();
