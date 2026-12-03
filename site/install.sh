@@ -28,9 +28,9 @@ while [[ $# -gt 0 ]]; do
 BiasAperture Remote Installer (macOS / Linux)
 
 Usage:
-  curl -LsSf <portal-url>/install.sh | sh
-  curl -LsSf <portal-url>/install.sh | BIAS_APERTURE_MODE=direct sh
-  curl -LsSf <portal-url>/install.sh | sh -s -- --direct --ref main
+  curl -LsSf <portal-url>/install.sh | bash
+  curl -LsSf <portal-url>/install.sh | BIAS_APERTURE_MODE=direct bash
+  curl -LsSf <portal-url>/install.sh | bash -s -- --direct --ref main
 
 Options:
   --core        Lightweight Core + Fairness backends (CSV & Audit Studio)
@@ -58,10 +58,15 @@ if [[ "$REF" == refs/* ]]; then
 else
   HEAD_URL="${REPO_URL}/archive/refs/heads/${REF}.zip"
   TAG_URL="${REPO_URL}/archive/refs/tags/${REF}.zip"
-  if command -v curl >/dev/null 2>&1 && curl -fsSIL "${HEAD_URL}" >/dev/null 2>&1; then
-    ARCHIVE_URL="${HEAD_URL}"
-  elif command -v curl >/dev/null 2>&1 && curl -fsSIL "${TAG_URL}" >/dev/null 2>&1; then
-    ARCHIVE_URL="${TAG_URL}"
+  if command -v curl >/dev/null 2>&1; then
+    if curl -fsSIL "${HEAD_URL}" >/dev/null 2>&1; then
+      ARCHIVE_URL="${HEAD_URL}"
+    elif curl -fsSIL "${TAG_URL}" >/dev/null 2>&1; then
+      ARCHIVE_URL="${TAG_URL}"
+    else
+      echo "[ERROR] Ref '${REF}' was not found as a branch or tag in ${REPO_URL}." >&2
+      exit 1
+    fi
   else
     ARCHIVE_URL="${HEAD_URL}"
   fi
@@ -101,6 +106,7 @@ else
   install_with_extras "fairness"
 fi
 
+echo "[*] Updating shell PATH configuration via 'uv tool update-shell'..."
 uv tool update-shell >/dev/null 2>&1 || true
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 

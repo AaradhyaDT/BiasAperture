@@ -981,6 +981,10 @@ def test_phase1_studio_html_and_default_fairface_audit() -> None:
     assert (
         'payload.predictions_file = "docs/research/reference_audit_records.csv"' in html
     )
+    assert "All cohorts meet minimum size" in html
+    assert "All cohorts powered" not in html
+    assert "inform—but do not certify" in html
+    assert "bias-aperture audit -i reference_audit_records.csv" in html
 
     report_out = Path("report/audit_report_custom_race.html")
     existed_before = report_out.exists()

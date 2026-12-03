@@ -50,10 +50,13 @@ def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:
         'id="copy-install-cmd"',
         'href="./studio.html"',
         'href="./studio.html?demo=autoplay"',
-        "./install.ps1",
-        "./install.sh",
+        "/blob/main/site/install.ps1",
+        "/blob/main/site/install.sh",
+        "Python 3.11+",
+        "| bash",
     ):
         assert token in html
+    assert "| sh" not in html
 
     lower = html.lower()
     assert "fonts.googleapis.com" not in lower
@@ -88,6 +91,7 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     ps1_text = ps1_path.read_text(encoding="utf-8")
     assert "uv tool install" in ps1_text
     assert "bias-aperture --help" in ps1_text
+    assert "was not found as a branch or tag" in ps1_text
 
     pwsh_bin = shutil.which("powershell") or shutil.which("pwsh")
     if pwsh_bin:
@@ -114,6 +118,8 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     sh_text = sh_bytes.decode("utf-8")
     assert "uv tool install" in sh_text
     assert "bias-aperture --help" in sh_text
+    assert "| bash" in sh_text
+    assert "was not found as a branch or tag" in sh_text
 
     bash_bin = shutil.which("bash")
     git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
