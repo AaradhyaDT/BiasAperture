@@ -1,20 +1,35 @@
 {
   "version": 1,
-  "evidence_sha256": "f006d10fd6a3c06231a4b9647c28329429c64f2243e33e08b023cdac282fef12",
-  "numerical_manifest_sha256": "bc5564863fca7a8b847d445fb6894f7656400b38bcf76b27372a25eee72a02be",
-  "scope": "numerical reference audit; historical checkpoint lineage unverified",
+  "model_id": "resnet34",
+  "model_name": "FairFace ResNet-34 Multi-Task Classifier",
+  "provenance": {
+    "model_id": "resnet34",
+    "model_name": "FairFace ResNet-34 Multi-Task Classifier",
+    "parameters": "21.3 Million",
+    "architecture": "ResNet-34 (Residual Neural Network)",
+    "hf_repository": "dchen236/FairFace",
+    "checkpoint_commit": "historical baseline export",
+    "task_name": "binary perceived gender classification",
+    "positive_label": "Male",
+    "negative_label": "Female",
+    "protected_axis": "race",
+    "evaluation_cohort": "FairFace validation cohort (N=10,954)",
+    "bootstrap_resamples": 1000,
+    "bootstrap_seed": 42,
+    "significance_alpha": 0.05,
+    "execution_platform": "Windows-11-10.0.26300-SP0",
+    "input_records_sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25"
+  },
   "outputs": {
-    "report/audit_report_val_resnet_race.html": {
-      "sha256": "1447dcc8b366e066f283e339b6978c0034b6c9a67a06d0ed1823c8e364e431fc",
-      "bytes": 132028
+    "audit_report_val_resnet_race.html": {
+      "sha256": "f5cfa06baeecff0ca11e8368d9be504fd7090ffa3d9fb83e61abb390d16d4030",
+      "bytes": 134103
     },
-    "report/audit_report_val_resnet_race.pdf": {
-      "sha256": "5b59569e7e8905cc5e6537790ea5306e4c73ec5d77d1d8c7cddc8891cead0c84",
-      "bytes": 312029
-    },
-    "report/audit_report_val_resnet_race.pdf.provenance.json": {
-      "sha256": "342a1b65da81ef257c238ae4955aeb9313925ff96b0dcf6ca4e175f66f6ee5f6",
-      "bytes": 188
+    "audit_report_val_resnet_race.pdf": {
+      "sha256": "946e1676faa210d1f6a6b11bd558b182ae536ded3189b527f271c5290dcecd0d",
+      "bytes": 313298
     }
-  }
+  },
+  "records_sha256": "a74dac2f487ddc248caf75bd5617465b786cf6649b2fa20647e2673bc6582a25",
+  "runtime_seconds": 71.6
 }
