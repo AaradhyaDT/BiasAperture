@@ -40,13 +40,19 @@ Write-Host " BiasAperture Remote Installer (Windows) - Mode: $Mode (Ref: $Ref)" 
 Write-Host "==================================================================" -ForegroundColor Cyan
 
 function Add-UvUserPaths {
+    $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { $HOME }
+    if (-not $homeDir) {
+        return
+    }
+    $pathSep = [string][System.IO.Path]::PathSeparator
     $candidates = @(
-        (Join-Path $env:USERPROFILE ".local\bin"),
-        (Join-Path $env:USERPROFILE ".cargo\bin")
+        (Join-Path (Join-Path $homeDir ".local") "bin"),
+        (Join-Path (Join-Path $homeDir ".cargo") "bin")
     )
     foreach ($dir in $candidates) {
-        if ((Test-Path $dir) -and (-not ($env:PATH.Split(";") -contains $dir))) {
-            $env:PATH = "$dir;$env:PATH"
+        $currentEntries = if ($env:PATH) { $env:PATH.Split($pathSep) } else { @() }
+        if ((Test-Path $dir) -and (-not ($currentEntries -contains $dir))) {
+            $env:PATH = if ($env:PATH) { "$dir$pathSep$env:PATH" } else { $dir }
         }
     }
 }

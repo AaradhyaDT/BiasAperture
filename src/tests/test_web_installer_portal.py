@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -118,6 +119,9 @@ try {
 """,
         encoding="utf-8",
     )
+    env = os.environ.copy()
+    env.pop("USERPROFILE", None)
+    env["HOME"] = str(tmp_path)
     proc = subprocess.run(
         [
             pwsh,
@@ -130,6 +134,7 @@ try {
         ],
         capture_output=True,
         text=True,
+        env=env,
         timeout=30,
         check=False,
     )
