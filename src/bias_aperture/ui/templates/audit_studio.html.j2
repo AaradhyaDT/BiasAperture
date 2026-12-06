@@ -12,13 +12,15 @@
 
     <meta name="description" content="Diagnostic demographic bias audit studio for computer vision models.">
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z' fill='%230c234d'/%3E%3Cpath d='M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z' fill='%231e88d6'/%3E%3Cpath d='M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z' fill='%230c234d'/%3E%3Cpath d='M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z' fill='%230c234d'/%3E%3Cpath d='M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z' fill='%231e88d6'/%3E%3Cpath d='M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z' fill='%230c234d'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cstyle%3E.p{fill:%230c234d}.a{fill:%231e88d6}@media(prefers-color-scheme:dark){.p{fill:%23e2e8f0}.a{fill:%2338bdf8}}%3C/style%3E%3Cpath class='p' d='M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z'/%3E%3Cpath class='a' d='M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z'/%3E%3Cpath class='p' d='M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z'/%3E%3Cpath class='p' d='M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z'/%3E%3Cpath class='a' d='M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z'/%3E%3Cpath class='p' d='M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z'/%3E%3C/svg%3E">
 
     <style>
 
         /* ── Design System Tokens (Stitch Modern Slate & Obsidian) ── */
 
         :root[data-theme="paper"] {
+
+            color-scheme: light;
 
             --canvas: #f1f5f9;
 
@@ -46,6 +48,16 @@
 
             --primary-container: #e6eff8;
 
+            --accent-fill: #123156;
+
+            --accent-fill-hover: #0d2542;
+
+            --accent-on-fill: #ffffff;
+
+            --nav-link: #123156;
+
+            --nav-link-underline: rgba(18, 49, 86, 0.45);
+
             --pass-fg: #15803d;
 
             --pass-bg: #dcfce7;
@@ -70,11 +82,31 @@
 
             --guard-border: #bfdbfe;
 
+            --gauge-pass-fill: var(--pass-bg);
+
+            --gauge-pass-stroke: var(--pass-border);
+
+            --gauge-fail-fill: var(--fail-bg);
+
+            --gauge-fail-stroke: var(--fail-border);
+
+            --gauge-marker-fill: var(--brand-navy);
+
+            --gauge-marker-stroke: #ffffff;
+
+            --gauge-whisker: var(--text-primary);
+
+            --gauge-threshold: var(--text-primary);
+
             --shadow-sm: 0 1px 2px rgba(35, 25, 20, 0.06);
 
             --shadow-md: 0 2px 12px -2px rgba(35, 25, 20, 0.05);
 
             --code-bg: #e8eef5;
+
+            --brand-blade-primary: #0c234d;
+
+            --brand-blade-accent: #1e88d6;
 
         }
 
@@ -82,57 +114,93 @@
 
         :root[data-theme="obsidian"] {
 
-            --canvas: #0a0d12;
+            color-scheme: dark;
 
-            --surface: #0f141c;
+            --canvas: #0b0f17;
 
-            --surface-elevated: #161d28;
+            --surface: #121824;
 
-            --surface-subtle: #1c2432;
+            --surface-elevated: #222d40;
 
-            --text-primary: #f3f4f6;
+            --surface-subtle: #1a2333;
 
-            --text-secondary: #9ca3af;
+            --surface-hover: #263348;
 
-            --text-muted: #6b7280;
+            --text-primary: #f1f5f9;
 
-            --border: rgba(255, 255, 255, 0.10);
+            --text-secondary: #b6c2d2;
 
-            --border-prominent: rgba(255, 255, 255, 0.20);
+            --text-muted: #8b98ab;
 
-            --brand-navy: #38bdf8;
+            --border: rgba(148, 163, 184, 0.16);
+
+            --border-prominent: rgba(148, 163, 184, 0.30);
+
+            --brand-navy: #60a5fa;
 
             --brand-teal: #2dd4bf;
 
-            --pass-fg: #4ade80;
+            --primary-container: rgba(37, 99, 235, 0.18);
 
-            --pass-bg: rgba(74, 222, 128, 0.12);
+            --accent-fill: #2563eb;
 
-            --pass-border: rgba(74, 222, 128, 0.35);
+            --accent-fill-hover: #1d4ed8;
 
-            --warn-fg: #fbbf24;
+            --accent-on-fill: #ffffff;
 
-            --warn-bg: rgba(251, 191, 36, 0.12);
+            --nav-link: #93c5fd;
 
-            --warn-border: rgba(251, 191, 36, 0.35);
+            --nav-link-underline: rgba(147, 197, 253, 0.45);
 
-            --fail-fg: #f87171;
+            --brand-blade-primary: #e2e8f0;
 
-            --fail-bg: rgba(248, 113, 113, 0.12);
+            --brand-blade-accent: #38bdf8;
 
-            --fail-border: rgba(248, 113, 113, 0.35);
+            --pass-fg: #86efac;
 
-            --guard-fg: #a5b4fc;
+            --pass-bg: rgba(34, 197, 94, 0.18);
 
-            --guard-bg: rgba(165, 180, 252, 0.12);
+            --pass-border: rgba(74, 222, 128, 0.40);
 
-            --guard-border: rgba(165, 180, 252, 0.35);
+            --warn-fg: #fcd34d;
 
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --warn-bg: rgba(245, 158, 11, 0.18);
 
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            --warn-border: rgba(251, 191, 36, 0.40);
 
-            --code-bg: #1c2432;
+            --fail-fg: #fca5a5;
+
+            --fail-bg: rgba(239, 68, 68, 0.18);
+
+            --fail-border: rgba(248, 113, 113, 0.42);
+
+            --guard-fg: #c7d2fe;
+
+            --guard-bg: rgba(99, 102, 241, 0.18);
+
+            --guard-border: rgba(165, 180, 252, 0.40);
+
+            --gauge-pass-fill: rgba(34, 197, 94, 0.22);
+
+            --gauge-pass-stroke: rgba(74, 222, 128, 0.48);
+
+            --gauge-fail-fill: rgba(239, 68, 68, 0.20);
+
+            --gauge-fail-stroke: rgba(248, 113, 113, 0.42);
+
+            --gauge-marker-fill: #60a5fa;
+
+            --gauge-marker-stroke: var(--surface);
+
+            --gauge-whisker: #e2e8f0;
+
+            --gauge-threshold: #cbd5e1;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+
+            --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.60);
+
+            --code-bg: #161f2e;
 
         }
 
@@ -350,7 +418,7 @@
 
         .btn.btn-active {
 
-            background: var(--surface-subtle);
+            background: var(--primary-container);
 
             border-color: var(--brand-navy);
 
@@ -364,11 +432,11 @@
 
         .btn-primary {
 
-            background: var(--brand-navy);
+            background: var(--accent-fill);
 
-            color: #ffffff;
+            color: var(--accent-on-fill);
 
-            border-color: var(--brand-navy);
+            border-color: var(--accent-fill);
 
         }
 
@@ -376,7 +444,11 @@
 
         .btn-primary:hover {
 
-            opacity: 0.92;
+            background: var(--accent-fill-hover);
+
+            border-color: var(--accent-fill-hover);
+
+            opacity: 1;
 
         }
 
@@ -482,11 +554,11 @@
 
         .preset-pill.active {
 
-            background: var(--brand-navy);
+            background: var(--accent-fill);
 
-            color: #ffffff;
+            color: var(--accent-on-fill);
 
-            border-color: var(--brand-navy);
+            border-color: var(--accent-fill);
 
         }
 
@@ -606,6 +678,13 @@
 
         }
 
+        :root[data-theme="obsidian"] .form-control,
+        :root[data-theme="obsidian"] .form-select {
+
+            background: var(--canvas);
+
+        }
+
 
 
         .dropzone {
@@ -690,13 +769,22 @@
 
         .mode-tab-btn.active {
 
-            background: var(--surface);
+            background: var(--surface-elevated);
 
             color: var(--brand-navy);
 
             border-color: var(--border);
 
             box-shadow: var(--shadow-sm);
+
+        }
+
+        :root[data-theme="obsidian"] .mode-tab-btn.active,
+        :root[data-theme="obsidian"] .csv-view-toggle button.active {
+
+            color: var(--text-primary);
+
+            border-color: var(--border-prominent);
 
         }
 
@@ -816,7 +904,7 @@
             cursor: pointer;
         }
         .csv-view-toggle button.active {
-            background: var(--surface);
+            background: var(--surface-elevated);
             color: var(--brand-navy);
             box-shadow: var(--shadow-sm);
         }
@@ -1957,8 +2045,17 @@
 
         /* Reading navigation and comfortable text sizing */
         .section-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-        .section-nav a { color: var(--brand-navy); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+        .section-nav a { color: var(--nav-link); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--nav-link-underline); text-underline-offset: 3px; padding: 4px 8px; margin: -4px -8px; border-radius: 5px; transition: background-color 0.15s ease, color 0.15s ease; }
+        .section-nav a:hover { background: var(--surface-subtle); text-decoration-color: currentColor; }
         .section-nav a:focus-visible { outline: 3px solid var(--brand-navy); outline-offset: 3px; }
+        :root[data-theme="obsidian"] .verdict-banner,
+        :root[data-theme="obsidian"] .gauge-card,
+        :root[data-theme="obsidian"] .cohort-section,
+        :root[data-theme="obsidian"] .pareto-card,
+        :root[data-theme="obsidian"] .explain-studio,
+        :root[data-theme="obsidian"] .section-nav {
+            box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
         .content-canvas section[id] { scroll-margin-top: 100px; }
         .scope-notice, .section-heading span { font-size: 0.9rem; line-height: 1.6; }
         .cohort-table { font-size: 0.9rem; }
@@ -2001,7 +2098,7 @@
         .tour-spotlight-frame {
             position: fixed;
             display: none;
-            border: 2px solid var(--accent, #2563eb);
+            border: 2px solid var(--brand-navy, #2563eb);
             border-radius: 10px;
             box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22), 0 12px 32px rgba(15, 23, 42, 0.32);
             pointer-events: none;
@@ -2063,7 +2160,7 @@
         .tour-progress-bar {
             height: 100%;
             width: 0%;
-            background: var(--brand-navy, #1b365d);
+            background: var(--accent-fill, #1b365d);
         }
         .tour-actions {
             display: flex;
@@ -2139,12 +2236,12 @@
         <div class="header-brand">
 
             <svg class="brand-emblem-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BiasAperture Emblem">
-                <path d="M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z" fill="#0c234d"/>
-                <path d="M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z" fill="#1e88d6"/>
-                <path d="M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z" fill="#0c234d"/>
-                <path d="M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z" fill="#0c234d"/>
-                <path d="M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z" fill="#1e88d6"/>
-                <path d="M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z" fill="#0c234d"/>
+                <path d="M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z" fill="var(--brand-blade-primary)"/>
+                <path d="M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z" fill="var(--brand-blade-accent)"/>
+                <path d="M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z" fill="var(--brand-blade-primary)"/>
+                <path d="M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z" fill="var(--brand-blade-primary)"/>
+                <path d="M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z" fill="var(--brand-blade-accent)"/>
+                <path d="M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z" fill="var(--brand-blade-primary)"/>
             </svg>
 
             <div class="brand-text-group">
@@ -2345,7 +2442,7 @@
                                 <span id="direct-progress-pct">0%</span>
                             </div>
                             <div style="height: 6px; background: var(--border); border-radius: 999px; overflow: hidden;">
-                                <div id="direct-progress-fill" style="height: 100%; width: 0%; background: var(--brand-navy); transition: width 0.2s;"></div>
+                                <div id="direct-progress-fill" style="height: 100%; width: 0%; background: var(--accent-fill); transition: width 0.2s;"></div>
                             </div>
                             <div id="direct-progress-text" style="font-size: 0.7rem; color: var(--text-muted);"></div>
                         </div>
@@ -3417,7 +3514,7 @@
                     const safeW = isMin ? ((1 - thresh) * svgW) : (thresh * svgW);
 
                     const valueDot = hasVal
-                        ? `<circle cx="${Math.max(0, Math.min(svgW, card.value * svgW))}" cy="${svgH/2}" r="6" fill="var(--brand-navy)" stroke="#ffffff" stroke-width="2"/>`
+                        ? `<circle cx="${Math.max(0, Math.min(svgW, card.value * svgW))}" cy="${svgH/2}" r="6" fill="var(--gauge-marker-fill)" stroke="var(--gauge-marker-stroke)" stroke-width="2"/>`
                         : "";
 
 
@@ -3432,11 +3529,11 @@
 
                         ciWhiskers = `
 
-                            <line x1="${ciX1}" y1="${svgH/2}" x2="${ciX2}" y2="${svgH/2}" stroke="var(--text-primary)" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="${ciX1}" y1="${svgH/2}" x2="${ciX2}" y2="${svgH/2}" stroke="var(--gauge-whisker)" stroke-width="2" stroke-linecap="round"/>
 
-                            <line x1="${ciX1}" y1="${svgH/2 - 5}" x2="${ciX1}" y2="${svgH/2 + 5}" stroke="var(--text-primary)" stroke-width="2"/>
+                            <line x1="${ciX1}" y1="${svgH/2 - 5}" x2="${ciX1}" y2="${svgH/2 + 5}" stroke="var(--gauge-whisker)" stroke-width="2"/>
 
-                            <line x1="${ciX2}" y1="${svgH/2 - 5}" x2="${ciX2}" y2="${svgH/2 + 5}" stroke="var(--text-primary)" stroke-width="2"/>
+                            <line x1="${ciX2}" y1="${svgH/2 - 5}" x2="${ciX2}" y2="${svgH/2 + 5}" stroke="var(--gauge-whisker)" stroke-width="2"/>
 
                         `;
 
@@ -3446,7 +3543,7 @@
 
                     const thresholdLine = `
 
-                        <line x1="${thresh * svgW}" y1="4" x2="${thresh * svgW}" y2="${svgH - 4}" stroke="var(--text-primary)" stroke-width="2" stroke-dasharray="3,3"/>
+                        <line x1="${thresh * svgW}" y1="4" x2="${thresh * svgW}" y2="${svgH - 4}" stroke="var(--gauge-threshold)" stroke-width="2" stroke-dasharray="3,3"/>
 
                     `;
 
@@ -3474,11 +3571,11 @@
 
                                 <!-- Full track -->
 
-                                <rect x="0" y="8" width="${svgW}" height="${svgH - 16}" rx="4" fill="var(--fail-bg)" stroke="var(--fail-border)"/>
+                                <rect x="0" y="8" width="${svgW}" height="${svgH - 16}" rx="4" fill="var(--gauge-fail-fill)" stroke="var(--gauge-fail-stroke)"/>
 
                                 <!-- Safe region -->
 
-                                <rect x="${safeX}" y="8" width="${safeW}" height="${svgH - 16}" rx="4" fill="var(--pass-bg)" stroke="var(--pass-border)"/>
+                                <rect x="${safeX}" y="8" width="${safeW}" height="${svgH - 16}" rx="4" fill="var(--gauge-pass-fill)" stroke="var(--gauge-pass-stroke)"/>
 
                                 ${thresholdLine}
 
@@ -3844,7 +3941,7 @@
 
                         <g class="pareto-point-group" data-model="${safeModelId}" style="cursor: pointer;">
 
-                            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="#ffffff" stroke-width="2">
+                            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="var(--gauge-marker-stroke)" stroke-width="2">
 
                                 <title>${safeShortName}: DIR=${pt.dir.toFixed(3)}, EOD=${pt.eod.toFixed(3)} (Click to switch)</title>
 
@@ -3872,7 +3969,7 @@
 
                         <!-- Safe Quadrant -->
 
-                        <rect x="${safeX}" y="${safeY}" width="${safeW}" height="${safeH}" fill="var(--pass-bg)" stroke="var(--pass-border)" stroke-width="1.5" rx="4"/>
+                        <rect x="${safeX}" y="${safeY}" width="${safeW}" height="${safeH}" fill="var(--gauge-pass-fill)" stroke="var(--gauge-pass-stroke)" stroke-width="1.5" rx="4"/>
 
                         <text x="${safeX + 6}" y="${safeY + 14}" font-size="9" fill="var(--pass-fg)" font-weight="700">Target Quadrant</text>
 

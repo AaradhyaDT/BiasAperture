@@ -1446,3 +1446,26 @@ def test_studio_template_escaping_null_guards_and_server_validation(
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_obsidian_theme_contrast_and_svg_tokens() -> None:
+    """Verify Obsidian mode avoids white-on-sky-blue buttons and dark-on-dark SVGs."""
+    html = build_standalone_studio_html()
+
+    obsidian_match = re.search(
+        r':root\[data-theme="obsidian"\]\s*\{([^}]*)\}', html, flags=re.DOTALL
+    )
+    assert obsidian_match is not None
+    obsidian_block = obsidian_match.group(1)
+    assert "color-scheme: dark;" in obsidian_block
+    assert "--accent-fill:" in obsidian_block
+    assert "--accent-on-fill:" in obsidian_block
+    assert "--brand-navy: #38bdf8;" not in obsidian_block
+
+    assert "background: var(--accent-fill);" in html
+    assert "color: var(--accent-on-fill);" in html
+    assert 'fill="var(--brand-blade-primary)"' in html
+    assert 'fill="var(--brand-blade-accent)"' in html
+    assert 'stroke="var(--gauge-marker-stroke)"' in html
+    assert 'fill="var(--gauge-fail-fill)"' in html
+    assert 'stroke="#ffffff"' not in html
