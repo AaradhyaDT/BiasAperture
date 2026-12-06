@@ -6,7 +6,7 @@
     "model_id": "vitb16_gc2",
     "model_name": "ViT-B/16 gc-2 (Rizvandwiki Gender Classification 2)",
     "parameters": "85.8 Million",
-    "architecture": "Vision Transformer Base (ViT-B/16, Patch size 16×16)",
+    "architecture": "Vision Transformer Base (ViT-B/16, Patch size 16\u00d716)",
     "hf_repository": "rizvandwiki/gender-classification-2",
     "checkpoint_commit": "df8baee12e3e57f12e873cb7386d34e2b02e7dc9",
     "task_name": "binary perceived gender classification",
@@ -22,14 +22,14 @@
   },
   "outputs": {
     "audit_report_val_vit_race.html": {
-      "sha256": "7358b2bd0864023aa71309b28635e9696893cd4cab92514ed5890cb5a67c9060",
-      "bytes": 151815
+      "sha256": "02a1eb79d09079a1c0552a52dcdb56e1c29d307f874e9880fb2f67e5d33fd244",
+      "bytes": 153876
     },
     "audit_report_val_vit_race.pdf": {
-      "sha256": "710bb1c08dd7a28ed00a12cc643d61f7fa986339abb887729e54c644c3440781",
-      "bytes": 311867
+      "sha256": "09d99bd6b4d44e6f6af0cc0a71836e2851bc4d5fd07167ce5b05e6ccdfd361e0",
+      "bytes": 313145
     }
   },
   "records_sha256": "393b126feb9585e55ca02f5100b8054c30e325e7aeb687578bcc26384a206b61",
-  "runtime_seconds": 57.96
+  "runtime_seconds": 67.41
 }
