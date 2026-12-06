@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BiasAperture — Demographic Bias Auditing Portal &amp; Installers</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z' fill='%230c234d'/%3E%3Cpath d='M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z' fill='%231e88d6'/%3E%3Cpath d='M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z' fill='%230c234d'/%3E%3Cpath d='M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z' fill='%230c234d'/%3E%3Cpath d='M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z' fill='%231e88d6'/%3E%3Cpath d='M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z' fill='%230c234d'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cstyle%3E.p{fill:%230c234d}.a{fill:%231e88d6}@media(prefers-color-scheme:dark){.p{fill:%23e2e8f0}.a{fill:%2338bdf8}}%3C/style%3E%3Cpath class='p' d='M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z'/%3E%3Cpath class='a' d='M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z'/%3E%3Cpath class='p' d='M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z'/%3E%3Cpath class='p' d='M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z'/%3E%3Cpath class='a' d='M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z'/%3E%3Cpath class='p' d='M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z'/%3E%3C/svg%3E">
     <style>
         :root {
+            color-scheme: light;
             --bg-canvas: #f8f7f4;
             --bg-surface: #ffffff;
             --bg-subtle: #f1efe9;
@@ -27,9 +28,12 @@
             --radius: 12px;
             --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            --brand-blade-primary: #0c234d;
+            --brand-blade-accent: #1e88d6;
         }
 
         html[data-theme="obsidian"] {
+            color-scheme: dark;
             --bg-canvas: #0d1117;
             --bg-surface: #161b22;
             --bg-subtle: #1f2630;
@@ -47,6 +51,8 @@
             --ok-soft: rgba(74, 222, 128, 0.14);
             --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
             --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+            --brand-blade-primary: #e2e8f0;
+            --brand-blade-accent: #38bdf8;
         }
 
         *, *::before, *::after { box-sizing: border-box; }
@@ -385,12 +391,12 @@
         <header class="topbar">
             <a class="brand" href="./index.html" aria-label="BiasAperture Home">
                 <svg class="brand-emblem-svg" width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z" fill="#0c234d"/>
-                    <path d="M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z" fill="#1e88d6"/>
-                    <path d="M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z" fill="#0c234d"/>
-                    <path d="M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z" fill="#0c234d"/>
-                    <path d="M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z" fill="#1e88d6"/>
-                    <path d="M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z" fill="#0c234d"/>
+                    <path d="M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z" fill="var(--brand-blade-primary)"/>
+                    <path d="M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z" fill="var(--brand-blade-accent)"/>
+                    <path d="M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z" fill="var(--brand-blade-primary)"/>
+                    <path d="M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z" fill="var(--brand-blade-primary)"/>
+                    <path d="M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z" fill="var(--brand-blade-accent)"/>
+                    <path d="M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z" fill="var(--brand-blade-primary)"/>
                 </svg>
                 <span>BIASAPERTURE</span>
             </a>
