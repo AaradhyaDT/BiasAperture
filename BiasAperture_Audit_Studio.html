@@ -12,65 +12,69 @@
 
     <meta name="description" content="Diagnostic demographic bias audit studio for computer vision models.">
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231b365d' stroke='%230b192c' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23ffffff'/%3E%3Cpath d='M28 46 A24 24 0 0 1 72 46' stroke='%23e2e8f0' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M60 28 A24 24 0 0 1 72 46' stroke='%23d97706' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44' stroke='%231b365d' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M26 44 Q35 48 44 44 Z' fill='%23d97706'/%3E%3Cpath d='M56 44 Q65 48 74 44 Z' fill='%23d97706'/%3E%3Cpath d='M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z' fill='%231b365d'/%3E%3Cpath d='M46 61.5 L49 64.5 L54 59' stroke='%23f59e0b' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z' fill='%230c234d'/%3E%3Cpath d='M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z' fill='%231e88d6'/%3E%3Cpath d='M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z' fill='%230c234d'/%3E%3Cpath d='M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z' fill='%230c234d'/%3E%3Cpath d='M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z' fill='%231e88d6'/%3E%3Cpath d='M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z' fill='%230c234d'/%3E%3C/svg%3E">
 
     <style>
 
-        /* ── Design Taste Tokens (Dual Editorial: Paper & Obsidian) ── */
+        /* ── Design System Tokens (Stitch Modern Slate & Obsidian) ── */
 
         :root[data-theme="paper"] {
 
-            --canvas: #f6f4ef;
+            --canvas: #f1f5f9;
 
             --surface: #ffffff;
 
             --surface-elevated: #ffffff;
 
-            --surface-subtle: #eeebe3;
+            --surface-subtle: #e8eef5;
 
-            --text-primary: #141518;
+            --surface-hover: #dfe7f0;
 
-            --text-secondary: #4a4c52;
+            --text-primary: #0f172a;
 
-            --text-muted: #7b7e87;
+            --text-secondary: #475569;
 
-            --border: rgba(20, 21, 24, 0.12);
+            --text-muted: #64748b;
 
-            --border-prominent: rgba(20, 21, 24, 0.24);
+            --border: #cbd5e1;
 
-            --brand-navy: #1b365d;
+            --border-prominent: #94a3b8;
 
-            --brand-teal: #0f766e;
+            --brand-navy: #123156;
 
-            --pass-fg: #166534;
+            --brand-teal: #006a61;
 
-            --pass-bg: #ecfdf3;
+            --primary-container: #e6eff8;
 
-            --pass-border: #bbf7d0;
+            --pass-fg: #15803d;
 
-            --warn-fg: #b45309;
+            --pass-bg: #dcfce7;
 
-            --warn-bg: #fef9e7;
+            --pass-border: #86efac;
 
-            --warn-border: #fde68a;
+            --warn-fg: #975a06;
 
-            --fail-fg: #991b1b;
+            --warn-bg: #fef3c7;
 
-            --fail-bg: #fdf2f2;
+            --warn-border: #fcd34d;
 
-            --fail-border: #fecaca;
+            --fail-fg: #ba1a1a;
 
-            --guard-fg: #3730a3;
+            --fail-bg: #ffdad6;
 
-            --guard-bg: #eef2ff;
+            --fail-border: #fca5a5;
 
-            --guard-border: #c7d2fe;
+            --guard-fg: #003259;
 
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --guard-bg: #eaf1ff;
 
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+            --guard-border: #bfdbfe;
 
-            --code-bg: #eae6de;
+            --shadow-sm: 0 1px 2px rgba(35, 25, 20, 0.06);
+
+            --shadow-md: 0 2px 12px -2px rgba(35, 25, 20, 0.05);
+
+            --code-bg: #e8eef5;
 
         }
 
@@ -206,9 +210,9 @@
 
         .brand-emblem-svg {
 
-            width: 28px;
+            width: 32px;
 
-            height: 28px;
+            height: 32px;
 
             flex-shrink: 0;
 
@@ -228,21 +232,37 @@
             .brand-emblem-svg { transition: none; }
         }
 
-
+        .brand-text-group {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
 
         .brand-monogram {
 
-            font-family: Georgia, serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
             font-weight: 700;
 
-            font-size: 1.15rem;
+            font-size: 0.96rem;
 
-            letter-spacing: 0.08em;
+            letter-spacing: -0.01em;
 
-            color: var(--brand-navy);
+            color: var(--text-primary);
 
             text-transform: uppercase;
+
+        }
+
+        .brand-subtitle {
+
+            font-size: 0.70rem;
+
+            font-weight: 500;
+
+            color: var(--text-muted);
+
+            letter-spacing: 0.02em;
 
         }
 
@@ -478,9 +498,11 @@
 
             display: grid;
 
-            grid-template-columns: 256px 1fr;
+            grid-template-columns: 308px 1fr;
 
             min-height: calc(100vh - 96px);
+
+            width: 100%;
 
         }
 
@@ -2117,40 +2139,18 @@
         <div class="header-brand">
 
             <svg class="brand-emblem-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BiasAperture Emblem">
-
-                <circle cx="50" cy="50" r="46" fill="var(--brand-navy)" stroke="var(--border-prominent)" stroke-width="3"/>
-
-                <path d="M50 4 A46 46 0 0 1 89 25 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
-
-                <path d="M89 25 A46 46 0 0 1 96 50 L50 50 Z" fill="#3b5e94" opacity="0.85"/>
-
-                <path d="M96 50 A46 46 0 0 1 73 89 L50 50 Z" fill="#2d4a77" opacity="0.9"/>
-
-                <path d="M73 89 A46 46 0 0 1 27 89 L50 50 Z" fill="#1b365d" opacity="0.95"/>
-
-                <path d="M27 89 A46 46 0 0 1 4 50 L50 50 Z" fill="#2d4a77" opacity="0.85"/>
-
-                <path d="M4 50 A46 46 0 0 1 11 25 L50 50 Z" fill="#3b5e94" opacity="0.9"/>
-
-                <circle cx="50" cy="50" r="30" fill="var(--surface)"/>
-
-                <path d="M28 46 A24 24 0 0 1 72 46" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" fill="none"/>
-
-                <path d="M60 28 A24 24 0 0 1 72 46" stroke="#d97706" stroke-width="4" stroke-linecap="round" fill="none"/>
-
-                <path d="M50 24 L50 54 M35 34 L65 34 M35 34 L28 44 M35 34 L42 44 M65 34 L58 44 M65 34 L72 44" stroke="var(--brand-navy)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-
-                <path d="M26 44 Q35 48 44 44 Z" fill="#d97706"/>
-
-                <path d="M56 44 Q65 48 74 44 Z" fill="#d97706"/>
-
-                <path d="M50 52 L43 57 V66 Q50 71 50 71 Q50 71 57 66 V57 Z" fill="var(--brand-navy)"/>
-
-                <path d="M46 61.5 L49 64.5 L54 59" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-
+                <path d="M 33.9 5.8 A 47.0 47.0 0 0 1 77.6 12.0 L 71.0 49.3 A 21.0 21.0 0 0 0 61.1 32.2 Z" fill="#0c234d"/>
+                <path d="M 80.2 14.0 A 47.0 47.0 0 0 1 96.7 54.9 L 61.1 67.8 A 21.0 21.0 0 0 0 71.0 50.7 Z" fill="#1e88d6"/>
+                <path d="M 96.3 58.2 A 47.0 47.0 0 0 1 69.1 92.9 L 40.1 68.5 A 21.0 21.0 0 0 0 59.9 68.5 Z" fill="#0c234d"/>
+                <path d="M 66.1 94.2 A 47.0 47.0 0 0 1 22.4 88.0 L 29.0 50.7 A 21.0 21.0 0 0 0 38.9 67.8 Z" fill="#0c234d"/>
+                <path d="M 19.8 86.0 A 47.0 47.0 0 0 1 3.3 45.1 L 38.9 32.2 A 21.0 21.0 0 0 0 29.0 49.3 Z" fill="#1e88d6"/>
+                <path d="M 3.7 41.8 A 47.0 47.0 0 0 1 30.9 7.1 L 59.9 31.5 A 21.0 21.0 0 0 0 40.1 31.5 Z" fill="#0c234d"/>
             </svg>
 
-            <span class="brand-monogram">BiasAperture</span>
+            <div class="brand-text-group">
+                <span class="brand-monogram">BiasAperture</span>
+                <span class="brand-subtitle">FairFace Diagnostic Suite</span>
+            </div>
 
         </div>
 
