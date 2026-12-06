@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
 import tomllib
 
 from scripts.build_site import CANONICAL_SAMPLE_CSV_FILES, build_site
@@ -83,6 +84,63 @@ def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:
             check=False,
         )
         assert proc.returncode == 0, f"Portal inline JS failed:\n{proc.stderr}"
+
+
+@pytest.mark.parametrize(
+    ("mode", "exit_code"), [("core", 0), ("direct", 0), ("core", 7)]
+)
+def test_windows_install_status_ignores_uv_stdout(
+    tmp_path: Path, mode: str, exit_code: int
+) -> None:
+    pwsh = shutil.which("pwsh") or shutil.which("powershell")
+    if not pwsh:
+        pytest.skip("PowerShell is unavailable")
+
+    script = tmp_path / "mock_install.ps1"
+    script.write_text(
+        """
+param([string]$Installer, [string]$Mode, [int]$InstallExit)
+$ErrorActionPreference = 'Stop'
+function uv {
+    $global:LASTEXITCODE = 0
+    if ($args[0] -eq 'tool' -and $args[1] -eq 'install') {
+        Write-Output 'mock uv stdout'
+        $global:LASTEXITCODE = $InstallExit
+    }
+}
+function bias-aperture { $global:LASTEXITCODE = 0 }
+try {
+    & $Installer -Mode $Mode -Ref refs/heads/main
+} catch {
+    [Console]::Error.WriteLine($_.Exception.Message)
+    exit 1
+}
+""",
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [
+            pwsh,
+            "-NoProfile",
+            "-File",
+            str(script),
+            str(SITE_DIR / "install.ps1"),
+            mode,
+            str(exit_code),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert "mock uv stdout" in proc.stdout
+    if exit_code:
+        assert proc.returncode != 0
+        assert "failed with exit code 7." in proc.stderr
+        assert "installed cleanly" not in proc.stdout
+    else:
+        assert proc.returncode == 0, proc.stderr
+        assert "installed cleanly" in proc.stdout
 
 
 def test_remote_bootstrappers_syntax_and_line_endings() -> None:

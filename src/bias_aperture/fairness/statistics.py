@@ -69,7 +69,8 @@ def compute_contingency_chi2(
     Returns
     -------
     tuple[float, float, int]
-        (chi2_statistic, p_value, degrees_of_freedom).
+        (test_statistic, p_value, degrees_of_freedom). The statistic is the
+        odds ratio when Fisher's exact test is used.
     """
     y_pred = np.asarray(y_pred, dtype=int)
     sensitive = np.asarray(sensitive)
@@ -102,7 +103,8 @@ def compute_contingency_chi2(
                     res = stats.fisher_exact(table_arr)
                     statistic = float(res.statistic)
                     p_value = float(res.pvalue)
-                    if not np.isfinite(statistic):
+                    # A zero cell can yield infinite odds with a valid p-value.
+                    if not np.isfinite(p_value):
                         return None, None, 1
                     return statistic, p_value, 1
 

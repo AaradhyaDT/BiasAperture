@@ -44,6 +44,15 @@ def test_contingency_chi2() -> None:
     assert dof == 1
 
 
+def test_fisher_exact_p_value_survives_cohort_order() -> None:
+    y_true = np.array([0] * 30 + [1] * 30)
+    y_pred = np.array([1] * 6 + [0] * 54)
+    for sensitive in (y_true, 1 - y_true):
+        result = compute_metric_specific_test("dpd", y_true, y_pred, sensitive)
+        assert result.raw_p == pytest.approx(0.023720703916957263)
+        assert result.dof == 1
+
+
 def test_bootstrap_ci_coverage() -> None:
     # Synthetic group rates
     y_true = np.array([1] * 40 + [0] * 40)

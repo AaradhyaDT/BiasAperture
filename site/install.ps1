@@ -68,7 +68,7 @@ function Invoke-BiasApertureToolInstall {
     param([string]$Extras)
     $spec = "bias_aperture[$Extras] @ $ArchiveUrl"
     Write-Host "[*] Installing $spec ..." -ForegroundColor Cyan
-    & uv tool install --force --python ">=3.11" $spec
+    & uv tool install --force --python ">=3.11" $spec | Out-Host
     return $LASTEXITCODE
 }
 

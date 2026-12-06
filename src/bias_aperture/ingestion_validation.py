@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from typing import Any
+from typing import Any, TypeGuard
 
 import pandas as pd
 
@@ -39,6 +39,8 @@ class IngestionValidator:
         self,
         first_row: dict[str, Any],
         total_count: int,
+        issues: list[ValidationIssue],
+        issue_counter: Counter[str],
     ) -> IngestionResult | None:
         """Validate that all required columns are present in the input data.
 
@@ -66,7 +68,8 @@ class IngestionValidator:
             total_records_processed=total_count,
             valid_records_passed=0,
             rejected_records_count=total_count,
-            issues=[
+            issues=issues
+            + [
                 ValidationIssue(
                     row_index=None,
                     image_id=None,
@@ -77,7 +80,7 @@ class IngestionValidator:
                 )
                 for col in missing_cols
             ],
-            issue_counts_by_type={"missing_column": len(missing_cols)},
+            issue_counts_by_type={**issue_counter, "missing_column": len(missing_cols)},
         )
         ds_name = (
             self.dataset_adapter.name
@@ -96,6 +99,50 @@ class IngestionValidator:
             dataset_name=ds_name,
             label_limitations=limitations,
         )
+
+    def _validate_row_shape(
+        self,
+        idx: int,
+        row: object,
+        image_col: str,
+        issues: list[ValidationIssue],
+        issue_counter: Counter[str],
+    ) -> TypeGuard[dict[str, Any]]:
+        """Reject non-record rows and non-scalar values before adapter normalization."""
+        if not isinstance(row, dict):
+            issue = ValidationIssue(
+                row_index=idx,
+                image_id=None,
+                field_name="record",
+                value=row,
+                issue_type="invalid_record",
+                message=f"Prediction record at row {idx} must be an object",
+            )
+            self._handle_issue(issue, issues, issue_counter)
+            return False
+
+        required_fields = (
+            image_col,
+            self.config.race_col,
+            self.config.gender_col,
+            self.config.age_col,
+            self.config.true_label_col,
+            self.config.predicted_label_col,
+        )
+        for field_name in dict.fromkeys(required_fields):
+            value = row.get(field_name)
+            if not pd.api.types.is_scalar(value):
+                issue = ValidationIssue(
+                    row_index=idx,
+                    image_id=None,
+                    field_name=field_name,
+                    value=value,
+                    issue_type="invalid_field_type",
+                    message=f"Field {field_name!r} at row {idx} must be a scalar value",
+                )
+                self._handle_issue(issue, issues, issue_counter)
+                return False
+        return True
 
     def _validate_and_convert_row(
         self,

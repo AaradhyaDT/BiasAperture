@@ -79,6 +79,53 @@ def test_json_ingestion_happy_path(valid_json):
     assert result.records[0].race == "White"
 
 
+@pytest.mark.parametrize("payload", [{"records": None}, {"data": {}}, 42])
+@pytest.mark.parametrize("mode", list(ValidationMode))
+def test_malformed_prediction_json_collection_raises_schema_error(
+    tmp_path, payload, mode
+):
+    path = tmp_path / "predictions.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    pipeline = DataIngestionPipeline(
+        IngestionConfig("true_gender", "pred_gender", validation_mode=mode)
+    )
+
+    with pytest.raises(SchemaValidationError, match="array"):
+        pipeline.ingest_file(path)
+
+
+@pytest.mark.parametrize("dataset", ["fairface", "utkface"])
+@pytest.mark.parametrize("mode", list(ValidationMode))
+def test_malformed_prediction_json_rows(tmp_path, valid_dataframe, dataset, mode):
+    valid_row = valid_dataframe.iloc[0].to_dict()
+    bad_image = dict(valid_row, face_name_align=["first.jpg", "second.jpg"])
+    bad_label = dict(valid_row, race={"label": "White"})
+    path = tmp_path / "predictions.json"
+    payload = {"records": [None, bad_image, valid_row, bad_label]}
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    pipeline = DataIngestionPipeline(
+        IngestionConfig(
+            "true_gender", "pred_gender", validation_mode=mode, dataset=dataset
+        )
+    )
+
+    if mode == ValidationMode.STRICT:
+        with pytest.raises(SchemaValidationError, match="object"):
+            pipeline.ingest_file(path)
+        return
+
+    result = pipeline.ingest_file(path)
+    assert len(result.records) == 1
+    assert result.validation_summary.total_records_processed == 4
+    assert result.validation_summary.rejected_records_count == 3
+    assert [issue.row_index for issue in result.validation_summary.issues] == [0, 1, 3]
+    assert [issue.field_name for issue in result.validation_summary.issues] == [
+        "record",
+        "face_name_align",
+        "race",
+    ]
+
+
 def test_missing_column_strict_mode_raises(tmp_path):
     csv_path = tmp_path / "missing_cols.csv"
     csv_path.write_text("face_name_align,race,gender\nimg1.jpg,White,Female\n")

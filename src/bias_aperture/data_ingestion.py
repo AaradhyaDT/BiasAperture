@@ -125,6 +125,11 @@ class DataIngestionPipeline(IngestionValidator):
                 data = json.load(f)
             if isinstance(data, dict):
                 data = data.get("records", data.get("data", [data]))
+            if not isinstance(data, list):
+                raise SchemaValidationError(
+                    "Prediction JSON must contain an array of records "
+                    "or a single record object."
+                )
             return self.ingest_records(data, task_positive_label=task_positive_label)
         else:
             raise ValueError(
@@ -144,75 +149,53 @@ class DataIngestionPipeline(IngestionValidator):
 
     def ingest_records(
         self,
-        rows: Iterable[dict[str, Any]],
+        rows: Iterable[object],
         *,
         task_positive_label: str | None = None,
     ) -> IngestionResult:
-        """Ingest and validate an iterable of dictionary rows."""
-        resolved_rows = list(rows)
-        if getattr(self, "dataset_adapter", None) is not None and resolved_rows:
-            sample = resolved_rows[0]
-            image_col = self.config.image_id_col
-            if image_col not in sample:
-                for alias in IMAGE_COL_ALIASES:
-                    if alias in sample:
-                        image_col = alias
-                        break
-            resolved_rows = [
-                self.dataset_adapter.normalize_record(
-                    r,
+        """Validate prediction objects and ingest the valid records."""
+        raw_rows = list(rows)
+        total_count = len(raw_rows)
+        valid_records: list[SubjectRecord] = []
+        issues: list[ValidationIssue] = []
+        seen_images: dict[str, tuple[Any, Any, Any, Any, Any]] = {}
+        issue_counter: Counter[str] = Counter()
+        image_col = self.config.image_id_col
+        actual_image_col = None
+
+        for idx, raw_row in enumerate(raw_rows):
+            if actual_image_col is None and isinstance(raw_row, dict):
+                image_col = next(
+                    (
+                        col
+                        for col in (self.config.image_id_col, *IMAGE_COL_ALIASES)
+                        if col in raw_row
+                    ),
+                    self.config.image_id_col,
+                )
+            if not self._validate_row_shape(
+                idx, raw_row, image_col, issues, issue_counter
+            ):
+                continue
+
+            row = raw_row
+            if self.dataset_adapter is not None:
+                row = self.dataset_adapter.normalize_record(
+                    raw_row,
                     image_col=image_col,
                     race_col=self.config.race_col,
                     gender_col=self.config.gender_col,
                     age_col=self.config.age_col,
                 )
-                for r in resolved_rows
-            ]
-        total_count = len(resolved_rows)
 
-        if total_count == 0:
-            summary = ValidationSummary(
-                total_records_processed=0,
-                valid_records_passed=0,
-                rejected_records_count=0,
-                issues=[],
-                issue_counts_by_type={},
-            )
-            profile = self.compute_cohort_profile(
-                [], task_positive_label=task_positive_label
-            )
-            ds_name = (
-                self.dataset_adapter.name
-                if getattr(self, "dataset_adapter", None)
-                else "fairface"
-            )
-            limitations = (
-                self.dataset_adapter.label_limitations
-                if getattr(self, "dataset_adapter", None)
-                else ()
-            )
-            return IngestionResult(
-                records=[],
-                validation_summary=summary,
-                cohort_profile=profile,
-                dataset_name=ds_name,
-                label_limitations=limitations,
-            )
+            if actual_image_col is None:
+                actual_image_col = self._resolve_image_col(row)
+                col_result = self._validate_columns(
+                    row, total_count, issues, issue_counter
+                )
+                if col_result is not None:
+                    return col_result
 
-        # Stage 1: Column presence validation
-        first_row = resolved_rows[0]
-        actual_image_col = self._resolve_image_col(first_row)
-        col_result = self._validate_columns(first_row, total_count)
-        if col_result is not None:
-            return col_result
-
-        # Stage 2: Per-row validation, taxonomy normalisation, dedup
-        valid_records: list[SubjectRecord] = []
-        issues: list[ValidationIssue] = []
-        seen_images: dict[str, tuple[Any, Any, Any, Any, Any]] = {}
-        issue_counter: Counter[str] = Counter()
-
-        for idx, row in enumerate(resolved_rows):
             # 2a: Image ID extraction
             row_image_id = row.get(actual_image_col)
             if pd.isna(row_image_id) or str(row_image_id).strip() == "":
