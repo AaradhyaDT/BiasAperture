@@ -22,12 +22,12 @@
   },
   "outputs": {
     "audit_report_val_mobilenet_race.html": {
-      "sha256": "77e2f1c2470e6f62a1ad5f3f79951185822e7a6f993fcec995f3eec26607d688",
-      "bytes": 139293
+      "sha256": "e48b5c3ab87daf85f61ed4ec31de392eaca784e90ebf8eca335991cb3d6bebd5",
+      "bytes": 138624
     },
     "audit_report_val_mobilenet_race.pdf": {
-      "sha256": "72f25b0e1d566302b3b0d2e2186c0b0afd9d824e1a6cd3a7077c5b9a682ab65a",
-      "bytes": 312475
+      "sha256": "46631dccd4526683fda1ac50372c67fc01722cc4dea059a795e1510b24114db9",
+      "bytes": 312358
     }
   },
   "records_sha256": "6c86d48c63ded6c00c2edf87bb29caf13f87456703cc026d24fdd29ef917bd4d",
