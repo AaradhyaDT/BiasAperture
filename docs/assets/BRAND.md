@@ -29,3 +29,6 @@ blades: it is the only accent in the mark.
 ## Clear space and size
 - Keep clear space of at least half the mark's width on every side.
 - Below 32 px always use the favicon cut. Do not scale the full mark down.
+
+## Brand board
+[`brand_board.html`](brand_board.html) is the full board the mark was designed on: hero lockup, the lens / drift / reference story, lockups, size test, colour, type and in-use mocks. It is a standalone page. Fonts load from Google Fonts when online and fall back to system fonts offline.
