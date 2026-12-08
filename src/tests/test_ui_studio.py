@@ -1469,3 +1469,21 @@ def test_obsidian_theme_contrast_and_svg_tokens() -> None:
     assert 'stroke="var(--gauge-marker-stroke)"' in html
     assert 'fill="var(--gauge-fail-fill)"' in html
     assert 'stroke="#ffffff"' not in html
+
+
+def test_unified_squircle_mark_and_zero_theme_keymap() -> None:
+    """Verify uniform squircle lens tile across themes and '0' color-mode keymap."""
+    studio_html = build_standalone_studio_html()
+    portal_html = (
+        Path(__file__).resolve().parents[2] / "site" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    for html in (studio_html, portal_html):
+        assert "--brand-lens-ground: #0f172a;" in html
+        assert "--brand-lens-ground: transparent;" not in html
+        assert "--brand-lens-border:" in html
+        assert ".brand-iris-stage" in html
+        assert 'data-theme="obsidian"] .brand-iris-stage' not in html
+        assert 'aria-keyshortcuts="0"' in html
+        assert 'evt.key === "0"' in html
+        assert "toggleTheme();" in html
