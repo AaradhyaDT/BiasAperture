@@ -651,22 +651,23 @@ class AIF360Backend(FairnessBackend):
                     privileged_groups=privileged,
                 )
 
-                sel_rate = float(cm.selection_rate(privileged=False))
-                try:
-                    raw_tpr = cm.true_positive_rate(privileged=False)
-                    tpr_val: float | None = float(raw_tpr)
-                    if np.isnan(tpr_val):
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    sel_rate = float(cm.selection_rate(privileged=False))
+                    try:
+                        raw_tpr = cm.true_positive_rate(privileged=False)
+                        tpr_val: float | None = float(raw_tpr)
+                        if np.isnan(tpr_val):
+                            tpr_val = None
+                    except Exception:
                         tpr_val = None
-                except Exception:
-                    tpr_val = None
 
-                try:
-                    raw_fpr = cm.false_positive_rate(privileged=False)
-                    fpr_val: float | None = float(raw_fpr)
-                    if np.isnan(fpr_val):
+                    try:
+                        raw_fpr = cm.false_positive_rate(privileged=False)
+                        fpr_val: float | None = float(raw_fpr)
+                        if np.isnan(fpr_val):
+                            fpr_val = None
+                    except Exception:
                         fpr_val = None
-                except Exception:
-                    fpr_val = None
 
                 group_rates[str(g_name)] = {
                     "selection_rate": sel_rate,

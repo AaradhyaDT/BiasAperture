@@ -874,6 +874,42 @@
             border-bottom: 1px solid var(--border);
             background: var(--surface-subtle);
         }
+        .keymap-modal {
+            width: min(500px, 100%);
+        }
+        .keymap-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 16px;
+            list-style: none;
+            overflow-y: auto;
+        }
+        .keymap-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: var(--surface-subtle);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        kbd.keymap-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            border: 1px solid var(--border-prominent);
+            background: var(--surface);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
         .csv-modal-title-wrap {
             display: flex;
             align-items: center;
@@ -2291,7 +2327,9 @@
 
         <div class="header-controls">
 
-            <button class="btn btn-subtle" id="demo-tour-btn" type="button" title="Start or redo guided demo tour (Shift+T)">
+            <button class="btn btn-subtle" id="shortcuts-open-btn" type="button" title="Keyboard shortcuts (?)" aria-keyshortcuts="?">?</button>
+
+            <button class="btn btn-subtle" id="demo-tour-btn" type="button" title="Start or redo guided demo tour (Shift+T)" aria-keyshortcuts="Shift+T">
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
 
@@ -2299,7 +2337,7 @@
 
             </button>
 
-            <button class="btn btn-subtle" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (p-values, bootstrap CIs)">
+            <button class="btn btn-subtle" id="telemetry-toggle-btn" title="Toggle detailed statistical telemetry (s)" aria-keyshortcuts="s">
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
 
@@ -2315,7 +2353,7 @@
 
             </button>
 
-            <button class="btn" id="export-html-btn" title="Download standalone compliance HTML">
+            <button class="btn" id="export-html-btn" title="Download standalone compliance HTML (e)" aria-keyshortcuts="e">
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
 
@@ -2323,7 +2361,7 @@
 
             </button>
 
-            <button class="btn btn-primary" id="export-pdf-btn" title="Export A4 Companion PDF">
+            <button class="btn btn-primary" id="export-pdf-btn" title="Export A4 Companion PDF (p)" aria-keyshortcuts="p">
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
 
@@ -2343,17 +2381,17 @@
 
         <span class="preset-label">Model:</span>
 
-        <button class="preset-pill active" data-preset="resnet34">ResNet-34</button>
+        <button class="preset-pill active" data-preset="resnet34" title="ResNet-34 (1)" aria-keyshortcuts="1">ResNet-34</button>
 
-        <button class="preset-pill" data-preset="resnet50">ResNet-50</button>
+        <button class="preset-pill" data-preset="resnet50" title="ResNet-50 (2)" aria-keyshortcuts="2">ResNet-50</button>
 
-        <button class="preset-pill" data-preset="vitb16_gc1">ViT-B/16 gc-1</button>
+        <button class="preset-pill" data-preset="vitb16_gc1" title="ViT-B/16 gc-1 (3)" aria-keyshortcuts="3">ViT-B/16 gc-1</button>
 
-        <button class="preset-pill" data-preset="vitb16_gc2">ViT-B/16 gc-2</button>
+        <button class="preset-pill" data-preset="vitb16_gc2" title="ViT-B/16 gc-2 (4)" aria-keyshortcuts="4">ViT-B/16 gc-2</button>
 
-        <button class="preset-pill" data-preset="siglip">SigLIP</button>
+        <button class="preset-pill" data-preset="siglip" title="SigLIP (5)" aria-keyshortcuts="5">SigLIP</button>
 
-        <button class="preset-pill" data-preset="custom" id="custom-pill" style="display:none;">Active Custom Run</button>
+        <button class="preset-pill" data-preset="custom" id="custom-pill" style="display:none;" title="Active Custom Run (6)" aria-keyshortcuts="6">Active Custom Run</button>
 
     </nav>
 
@@ -2374,8 +2412,8 @@
                 <span class="sidebar-heading">Upload Predictions</span>
 
                 <div class="input-mode-tabs" id="input-mode-tabs" role="tablist" aria-label="Audit input mode">
-                    <button type="button" class="mode-tab-btn active" id="mode-tab-csv" data-input-mode="csv" role="tab" aria-selected="true">Predictions CSV</button>
-                    <button type="button" class="mode-tab-btn" id="mode-tab-model" data-input-mode="model" role="tab" aria-selected="false">Direct Model</button>
+                    <button type="button" class="mode-tab-btn active" id="mode-tab-csv" data-input-mode="csv" role="tab" aria-selected="true" title="Toggle input mode (i)" aria-keyshortcuts="i">Predictions CSV</button>
+                    <button type="button" class="mode-tab-btn" id="mode-tab-model" data-input-mode="model" role="tab" aria-selected="false" title="Toggle input mode (i)" aria-keyshortcuts="i">Direct Model</button>
                 </div>
 
                 <div id="panel-predictions-csv">
@@ -3078,6 +3116,28 @@
             </div>
             <div class="csv-modal-status" id="csv-modal-status">Loading sample predictions CSV...</div>
             <div class="csv-modal-body" id="csv-modal-body"></div>
+        </div>
+    </div>
+
+    <div class="csv-modal-backdrop" id="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" hidden>
+        <div class="csv-modal keymap-modal">
+            <div class="csv-modal-header">
+                <div class="csv-modal-title-wrap">
+                    <h3 id="shortcuts-modal-title">Studio Keyboard Shortcuts</h3>
+                </div>
+                <button type="button" class="btn btn-subtle" id="shortcuts-close-btn" aria-label="Close shortcuts">Esc</button>
+            </div>
+            <ul class="keymap-list">
+                <li class="keymap-row"><span>Toggle Paper / Obsidian theme</span><kbd class="keymap-key">0</kbd></li>
+                <li class="keymap-row"><span>Switch model preset (1–5, 6 custom)</span><span><kbd class="keymap-key">1</kbd>–<kbd class="keymap-key">6</kbd></span></li>
+                <li class="keymap-row"><span>Previous / next diagnostic tab</span><span><kbd class="keymap-key">[</kbd> <kbd class="keymap-key">]</kbd></span></li>
+                <li class="keymap-row"><span>Toggle Statistical Telemetry</span><kbd class="keymap-key">s</kbd></li>
+                <li class="keymap-row"><span>Toggle Input Mode (CSV / Direct)</span><kbd class="keymap-key">i</kbd></li>
+                <li class="keymap-row"><span>Export standalone compliance HTML</span><kbd class="keymap-key">e</kbd></li>
+                <li class="keymap-row"><span>Print / Save A4 PDF</span><kbd class="keymap-key">p</kbd></li>
+                <li class="keymap-row"><span>Start / redo Guided Demo Tour</span><kbd class="keymap-key">Shift+T</kbd></li>
+                <li class="keymap-row"><span>Toggle this shortcuts dialog</span><kbd class="keymap-key">?</kbd></li>
+            </ul>
         </div>
     </div>
 
@@ -6009,7 +6069,64 @@
                 });
             }
 
+            const shortcutsModal = document.getElementById("shortcuts-modal");
+            const shortcutsOpenBtn = document.getElementById("shortcuts-open-btn");
+            const shortcutsCloseBtn = document.getElementById("shortcuts-close-btn");
+
+            function openShortcutsModal() {
+                if (!shortcutsModal) return;
+                shortcutsModal.hidden = false;
+            }
+
+            function closeShortcutsModal() {
+                if (!shortcutsModal) return;
+                shortcutsModal.hidden = true;
+            }
+
+            function toggleShortcutsModal() {
+                if (!shortcutsModal) return;
+                if (shortcutsModal.hidden) openShortcutsModal();
+                else closeShortcutsModal();
+            }
+
+            if (shortcutsOpenBtn) {
+                shortcutsOpenBtn.addEventListener("click", toggleShortcutsModal);
+            }
+            if (shortcutsCloseBtn) {
+                shortcutsCloseBtn.addEventListener("click", closeShortcutsModal);
+            }
+            if (shortcutsModal) {
+                shortcutsModal.addEventListener("click", (evt) => {
+                    if (evt.target === shortcutsModal) closeShortcutsModal();
+                });
+            }
+
+            function cycleDiagnosticTab(delta) {
+                const visibleTabs = Array.from(document.querySelectorAll(".tab-btn")).filter(
+                    (btn) => btn.offsetParent !== null && btn.style.display !== "none"
+                );
+                if (!visibleTabs.length) return;
+                const activeIdx = visibleTabs.findIndex((btn) => btn.classList.contains("active"));
+                const baseIdx = activeIdx >= 0 ? activeIdx : 0;
+                const nextIdx = (baseIdx + delta + visibleTabs.length) % visibleTabs.length;
+                visibleTabs[nextIdx].click();
+            }
+
+            const PRESET_BY_KEY = {
+                "1": "resnet34",
+                "2": "resnet50",
+                "3": "vitb16_gc1",
+                "4": "vitb16_gc2",
+                "5": "siglip",
+                "6": "custom",
+            };
+
             document.addEventListener("keydown", (evt) => {
+                if (evt.key === "Escape" && shortcutsModal && !shortcutsModal.hidden) {
+                    evt.preventDefault();
+                    closeShortcutsModal();
+                    return;
+                }
                 if (evt.key === "Escape" && sampleCsvModal && !sampleCsvModal.hidden) {
                     evt.preventDefault();
                     closeSampleCsvModal();
@@ -6017,10 +6134,60 @@
                 }
                 const tag = (evt.target && evt.target.tagName) ? evt.target.tagName.toLowerCase() : "";
                 const isTyping = tag === "input" || tag === "textarea" || tag === "select" || Boolean(evt.target && evt.target.isContentEditable);
-                if (!isTyping && !evt.ctrlKey && !evt.metaKey && !evt.altKey && evt.key === "0") {
+                if (!isTyping && !evt.ctrlKey && !evt.metaKey && !evt.altKey && evt.key === "?") {
                     evt.preventDefault();
-                    toggleTheme();
+                    toggleShortcutsModal();
                     return;
+                }
+                if ((shortcutsModal && !shortcutsModal.hidden) || (sampleCsvModal && !sampleCsvModal.hidden)) {
+                    return;
+                }
+                if (!isTyping && !evt.ctrlKey && !evt.metaKey && !evt.altKey) {
+                    if (evt.key === "0") {
+                        evt.preventDefault();
+                        toggleTheme();
+                        return;
+                    }
+                    if (!evt.shiftKey && PRESET_BY_KEY[evt.key]) {
+                        const presetKey = PRESET_BY_KEY[evt.key];
+                        if (presetKey !== "custom" || (customPill && customPill.style.display !== "none")) {
+                            evt.preventDefault();
+                            selectModelPreset(presetKey);
+                            return;
+                        }
+                    }
+                    if (!evt.shiftKey && evt.key === "[") {
+                        evt.preventDefault();
+                        cycleDiagnosticTab(-1);
+                        return;
+                    }
+                    if (!evt.shiftKey && evt.key === "]") {
+                        evt.preventDefault();
+                        cycleDiagnosticTab(1);
+                        return;
+                    }
+                    const lower = evt.key.toLowerCase();
+                    if (!evt.shiftKey && lower === "s" && telemetryToggleBtn) {
+                        evt.preventDefault();
+                        telemetryToggleBtn.click();
+                        return;
+                    }
+                    if (!evt.shiftKey && lower === "i" && modeTabCsv && modeTabModel) {
+                        evt.preventDefault();
+                        if (modeTabCsv.classList.contains("active")) modeTabModel.click();
+                        else modeTabCsv.click();
+                        return;
+                    }
+                    if (!evt.shiftKey && lower === "e" && exportHtmlBtn) {
+                        evt.preventDefault();
+                        exportHtmlBtn.click();
+                        return;
+                    }
+                    if (!evt.shiftKey && lower === "p" && exportPdfBtn) {
+                        evt.preventDefault();
+                        exportPdfBtn.click();
+                        return;
+                    }
                 }
                 if (!isTyping && evt.shiftKey && (evt.key === "T" || evt.key === "t")) {
                     evt.preventDefault();
