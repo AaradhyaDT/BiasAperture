@@ -98,16 +98,23 @@
             flex-shrink: 0;
             display: inline-block;
             vertical-align: middle;
-            transition: transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1);
         }
 
-        .brand:hover .brand-emblem-svg,
-        .brand:focus-visible .brand-emblem-svg {
-            transform: rotate(30deg);
-        }
+        @media (prefers-reduced-motion: no-preference) {
+            .brand-iris-blade {
+                transform-box: view-box;
+                transition: transform 360ms cubic-bezier(0.2, 0.75, 0.25, 1);
+            }
 
-        @media (prefers-reduced-motion: reduce) {
-            .brand-emblem-svg { transition: none; }
+            @media (hover: hover) {
+                .brand:hover .brand-iris-blade {
+                    transform: rotate(14deg);
+                }
+            }
+
+            .brand:focus-visible .brand-iris-blade {
+                transform: rotate(14deg);
+            }
         }
 
         .topbar-actions {
@@ -391,7 +398,17 @@
         <header class="topbar">
             <a class="brand" href="./index.html" aria-label="BiasAperture Home">
                 <svg class="brand-emblem-svg" width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M60.80 25.00L95.75 45.18A46 46 0 0 0 79.14 14.41ZM75.85 36.92L75.85 88.05A46 46 0 0 0 95.98 48.54ZM73.05 55.92L21.20 85.87A46 46 0 0 0 73.05 89.81ZM55.20 63.00L6.55 34.91A46 46 0 0 0 18.94 83.93ZM40.15 51.08L40.15 5.07A46 46 0 0 0 7.56 32.26ZM42.95 32.08L76.73 12.57A46 46 0 0 0 42.95 4.54Z" fill="var(--brand-blade-primary)"/>
+                    <clipPath id="brand-iris-clip">
+                        <circle cx="50" cy="50" r="46"/>
+                    </clipPath>
+                    <g class="brand-iris" fill="var(--brand-blade-primary)" clip-path="url(#brand-iris-clip)">
+                        <path class="brand-iris-blade" style="transform-origin: 95.75px 45.18px" d="M60.80 25.00L95.75 45.18A46 46 0 0 0 79.14 14.41Z"/>
+                        <path class="brand-iris-blade" style="transform-origin: 75.85px 88.05px" d="M75.85 36.92L75.85 88.05A46 46 0 0 0 95.98 48.54Z"/>
+                        <path class="brand-iris-blade" style="transform-origin: 21.20px 85.87px" d="M73.05 55.92L21.20 85.87A46 46 0 0 0 73.05 89.81Z"/>
+                        <path class="brand-iris-blade" style="transform-origin: 6.55px 34.91px" d="M55.20 63.00L6.55 34.91A46 46 0 0 0 18.94 83.93Z"/>
+                        <path class="brand-iris-blade" style="transform-origin: 40.15px 5.07px" d="M40.15 51.08L40.15 5.07A46 46 0 0 0 7.56 32.26Z"/>
+                        <path class="brand-iris-blade" style="transform-origin: 76.73px 12.57px" d="M42.95 32.08L76.73 12.57A46 46 0 0 0 42.95 4.54Z"/>
+                    </g>
                     <circle cx="50" cy="50" r="4.5" fill="var(--brand-blade-accent)"/>
                 </svg>
                 <span>BIASAPERTURE</span>
