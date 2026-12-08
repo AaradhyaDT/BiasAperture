@@ -12,15 +12,20 @@ measures that gap. Tagline: **Measure the gap.**
 | `logo_favicon.svg` / `logo_favicon_dark.svg` | 32 px and below: wider blade gaps, larger dot |
 
 The SVGs use real cut-out gaps between blades, so they stay correct on
-transparent or photographic backgrounds. Do not recolour the dot to match the
-blades: it is the only accent in the mark.
+transparent or photographic backgrounds. On light/Paper grounds, the mark
+carries a `#0f172a` (Night) circular lens housing (`r="50"`) behind `#e2e8f0`
+(Mist) blades and `#38bdf8` (Sky) center dot; on dark/Night grounds, the
+housing is transparent. Do not recolour the dot to match the blades: it is the
+only accent in the mark.
 
 ## Colour
 | Role | Light | Dark |
 | --- | --- | --- |
-| Blades | `#0c234d` (Ink) | `#e2e8f0` (Mist) |
-| Dot | `#1e88d6` (Signal) | `#38bdf8` (Sky) |
+| Housing | `#0f172a` (Night disc) | Transparent |
+| Blades | `#e2e8f0` (Mist) | `#e2e8f0` (Mist) |
+| Dot | `#38bdf8` (Sky) | `#38bdf8` (Sky) |
 | Ground | `#f8fafc` (Paper) | `#0f172a` (Night) |
+| Wordmark / text | `#0c234d` (Ink) | `#e2e8f0` (Mist) |
 
 ## Type
 - Wordmark and headings: Space Grotesk. "Bias" in regular weight, "Aperture" in semibold, written as one word.

@@ -22,12 +22,12 @@
   },
   "outputs": {
     "audit_report_val_siglip_race.html": {
-      "sha256": "176c91a50b7e0624340a0ba4540e1f4d0cf358a75d09c3d4ac27cae4ebc3961d",
-      "bytes": 153526
+      "sha256": "eca50f7b4ccf8293736f4d752b84e6a9a1c9e715acafce13926b30db82060fcb",
+      "bytes": 153647
     },
     "audit_report_val_siglip_race.pdf": {
-      "sha256": "fd4f36c4c3c0b759bbb3c27888c9e8aece979374ea572d3ec522589cde7c52d5",
-      "bytes": 313287
+      "sha256": "6e0fcc1a30f6026b6f04c99904533b7ce6029d8cc421e59a3f2fea213cd2af5a",
+      "bytes": 313882
     }
   },
   "records_sha256": "4bb87c08a39825baeefd676da21453f501f6a980b80bbc6fb05fd0392c5ffc11",
