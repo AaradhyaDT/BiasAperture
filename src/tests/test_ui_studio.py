@@ -1487,3 +1487,27 @@ def test_unified_squircle_mark_and_zero_theme_keymap() -> None:
         assert 'aria-keyshortcuts="0"' in html
         assert 'evt.key === "0"' in html
         assert "toggleTheme();" in html
+
+
+def test_portal_and_studio_keymap_shortcuts() -> None:
+    """Verify full keymap shortcuts and '?' cheat-sheet modal in Portal and Studio."""
+    studio_html = build_standalone_studio_html()
+    portal_html = (
+        Path(__file__).resolve().parents[2] / "site" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    for html in (studio_html, portal_html):
+        assert 'id="shortcuts-modal"' in html
+        assert 'id="shortcuts-open-btn"' in html
+        assert 'aria-keyshortcuts="?"' in html
+        assert 'evt.key === "?"' in html
+        assert "toggleShortcutsModal()" in html
+
+    for shortcut in ("1", "2", "3", "m", "c", "w", "Shift+T"):
+        assert f'aria-keyshortcuts="{shortcut}"' in portal_html
+    assert "OS_BY_KEY" in portal_html
+
+    for shortcut in ("1", "2", "3", "4", "5", "6", "s", "i", "e", "p", "Shift+T"):
+        assert f'aria-keyshortcuts="{shortcut}"' in studio_html
+    assert "PRESET_BY_KEY" in studio_html
+    assert "cycleDiagnosticTab" in studio_html

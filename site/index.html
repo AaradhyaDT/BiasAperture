@@ -413,6 +413,81 @@
             gap: 12px;
             flex-wrap: wrap;
         }
+
+        .keymap-modal-backdrop[hidden] {
+            display: none;
+        }
+
+        .keymap-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1200;
+        }
+
+        .keymap-modal {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            padding: 20px 22px;
+        }
+
+        .keymap-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .keymap-modal-head h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .keymap-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .keymap-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: var(--bg-inset);
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+        }
+
+        kbd.keymap-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -441,6 +516,7 @@
                 <span>BIASAPERTURE</span>
             </a>
             <div class="topbar-actions">
+                <button type="button" class="btn btn-subtle" id="shortcuts-open-btn" title="Keyboard shortcuts (?)" aria-keyshortcuts="?">?</button>
                 <button type="button" class="btn btn-subtle" id="theme-toggle-btn" title="Toggle Paper / Obsidian theme (0)" aria-keyshortcuts="0">Obsidian Mode</button>
                 <a class="btn btn-subtle" href="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
             </div>
@@ -453,8 +529,8 @@
                 Inspect all five FairFace benchmark models (ResNet-34, ResNet-50, ViT-B/16 gc-1/gc-2, SigLIP) directly in the zero-dependency Web Studio, or install the local CLI and server on Windows, macOS, or Linux without cloning the repository first.
             </p>
             <div class="hero-ctas">
-                <a class="btn btn-primary" id="open-web-studio" href="./studio.html">Open Web Studio (No Install)</a>
-                <a class="btn" id="open-guided-tour" href="./studio.html?demo=autoplay">Launch Guided Auto-Play Tour</a>
+                <a class="btn btn-primary" id="open-web-studio" href="./studio.html" title="Open Web Studio (w)" aria-keyshortcuts="w">Open Web Studio (No Install)</a>
+                <a class="btn" id="open-guided-tour" href="./studio.html?demo=autoplay" title="Launch Guided Auto-Play Tour (Shift+T)" aria-keyshortcuts="Shift+T">Launch Guided Auto-Play Tour</a>
             </div>
         </section>
 
@@ -469,20 +545,20 @@
 
             <div class="controls-row">
                 <div class="tab-group" role="tablist" aria-label="Operating system">
-                    <button type="button" class="os-tab active" role="tab" id="os-tab-windows" data-os="windows" aria-selected="true">Windows</button>
-                    <button type="button" class="os-tab" role="tab" id="os-tab-macos" data-os="macos" aria-selected="false">macOS</button>
-                    <button type="button" class="os-tab" role="tab" id="os-tab-linux" data-os="linux" aria-selected="false">Linux</button>
+                    <button type="button" class="os-tab active" role="tab" id="os-tab-windows" data-os="windows" aria-selected="true" title="Select Windows installer (1)" aria-keyshortcuts="1">Windows</button>
+                    <button type="button" class="os-tab" role="tab" id="os-tab-macos" data-os="macos" aria-selected="false" title="Select macOS installer (2)" aria-keyshortcuts="2">macOS</button>
+                    <button type="button" class="os-tab" role="tab" id="os-tab-linux" data-os="linux" aria-selected="false" title="Select Linux installer (3)" aria-keyshortcuts="3">Linux</button>
                 </div>
 
                 <div class="tab-group" role="group" aria-label="Installation tier">
-                    <button type="button" class="mode-tab active" id="mode-core" data-mode="core" aria-pressed="true">Core (CSV &amp; Studio)</button>
-                    <button type="button" class="mode-tab" id="mode-direct" data-mode="direct" aria-pressed="false">Direct Model (PyTorch + XAI)</button>
+                    <button type="button" class="mode-tab active" id="mode-core" data-mode="core" aria-pressed="true" title="Toggle Core / Direct Model tier (m)" aria-keyshortcuts="m">Core (CSV &amp; Studio)</button>
+                    <button type="button" class="mode-tab" id="mode-direct" data-mode="direct" aria-pressed="false" title="Toggle Core / Direct Model tier (m)" aria-keyshortcuts="m">Direct Model (PyTorch + XAI)</button>
                 </div>
             </div>
 
             <div class="cmd-box">
                 <code id="install-command">irm https://aaradhyadt.github.io/BiasAperture/install.ps1 | iex</code>
-                <button type="button" class="copy-btn" id="copy-install-cmd">Copy</button>
+                <button type="button" class="copy-btn" id="copy-install-cmd" title="Copy install command (c)" aria-keyshortcuts="c">Copy</button>
             </div>
 
             <div class="meta-row">
@@ -523,6 +599,24 @@
             <span>BiasAperture · Fusemachines AI Fellowship Capstone · MIT License</span>
             <span>Strictly diagnostic: no model retraining, weight modification, or synthetic image generation.</span>
         </footer>
+    </div>
+
+    <div class="keymap-modal-backdrop" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+        <div class="keymap-modal">
+            <div class="keymap-modal-head">
+                <h2 id="shortcuts-modal-title">Portal Keyboard Shortcuts</h2>
+                <button type="button" class="btn btn-subtle" id="shortcuts-close-btn" aria-label="Close shortcuts">Esc</button>
+            </div>
+            <ul class="keymap-list">
+                <li class="keymap-row"><span>Toggle Paper / Obsidian theme</span><kbd class="keymap-key">0</kbd></li>
+                <li class="keymap-row"><span>Select Windows / macOS / Linux</span><span><kbd class="keymap-key">1</kbd> <kbd class="keymap-key">2</kbd> <kbd class="keymap-key">3</kbd></span></li>
+                <li class="keymap-row"><span>Toggle Core / Direct Model tier</span><kbd class="keymap-key">m</kbd></li>
+                <li class="keymap-row"><span>Copy install command</span><kbd class="keymap-key">c</kbd></li>
+                <li class="keymap-row"><span>Open Web Studio</span><kbd class="keymap-key">w</kbd></li>
+                <li class="keymap-row"><span>Launch Guided Auto-Play Tour</span><kbd class="keymap-key">Shift+T</kbd></li>
+                <li class="keymap-row"><span>Toggle this shortcuts dialog</span><kbd class="keymap-key">?</kbd></li>
+            </ul>
+        </div>
     </div>
 
     <script>
@@ -587,6 +681,11 @@
             const modeSummaryEl = document.getElementById("mode-summary");
             const copyBtn = document.getElementById("copy-install-cmd");
             const themeBtn = document.getElementById("theme-toggle-btn");
+            const shortcutsOpenBtn = document.getElementById("shortcuts-open-btn");
+            const shortcutsCloseBtn = document.getElementById("shortcuts-close-btn");
+            const shortcutsModal = document.getElementById("shortcuts-modal");
+            const webStudioLink = document.getElementById("open-web-studio");
+            const guidedTourLink = document.getElementById("open-guided-tour");
 
             function renderPortal() {
                 if (detectedBadge) {
@@ -668,16 +767,81 @@
                 themeBtn.addEventListener("click", toggleTheme);
             }
 
+            function openShortcutsModal() {
+                if (!shortcutsModal) return;
+                shortcutsModal.hidden = false;
+            }
+
+            function closeShortcutsModal() {
+                if (!shortcutsModal) return;
+                shortcutsModal.hidden = true;
+            }
+
+            function toggleShortcutsModal() {
+                if (!shortcutsModal) return;
+                if (shortcutsModal.hidden) openShortcutsModal();
+                else closeShortcutsModal();
+            }
+
+            if (shortcutsOpenBtn) {
+                shortcutsOpenBtn.addEventListener("click", toggleShortcutsModal);
+            }
+            if (shortcutsCloseBtn) {
+                shortcutsCloseBtn.addEventListener("click", closeShortcutsModal);
+            }
+            if (shortcutsModal) {
+                shortcutsModal.addEventListener("click", (evt) => {
+                    if (evt.target === shortcutsModal) closeShortcutsModal();
+                });
+            }
+
+            const OS_BY_KEY = { "1": "windows", "2": "macos", "3": "linux" };
+
             document.addEventListener("keydown", (evt) => {
                 if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
+                if (evt.key === "Escape" && shortcutsModal && !shortcutsModal.hidden) {
+                    evt.preventDefault();
+                    closeShortcutsModal();
+                    return;
+                }
                 const target = evt.target;
                 const tag = (target && target.tagName) ? target.tagName.toLowerCase() : "";
                 if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) {
                     return;
                 }
+                if (evt.key === "?") {
+                    evt.preventDefault();
+                    toggleShortcutsModal();
+                    return;
+                }
+                if (shortcutsModal && !shortcutsModal.hidden) {
+                    return;
+                }
                 if (evt.key === "0") {
                     evt.preventDefault();
                     toggleTheme();
+                    return;
+                }
+                if (OS_BY_KEY[evt.key]) {
+                    evt.preventDefault();
+                    activeOs = OS_BY_KEY[evt.key];
+                    renderPortal();
+                    return;
+                }
+                const lower = evt.key.toLowerCase();
+                if (!evt.shiftKey && lower === "m") {
+                    evt.preventDefault();
+                    activeMode = activeMode === "core" ? "direct" : "core";
+                    renderPortal();
+                } else if (!evt.shiftKey && lower === "c" && copyBtn) {
+                    evt.preventDefault();
+                    copyBtn.click();
+                } else if (!evt.shiftKey && lower === "w" && webStudioLink) {
+                    evt.preventDefault();
+                    webStudioLink.click();
+                } else if (evt.shiftKey && lower === "t" && guidedTourLink) {
+                    evt.preventDefault();
+                    guidedTourLink.click();
                 }
             });
 
