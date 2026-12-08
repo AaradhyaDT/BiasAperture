@@ -103,19 +103,33 @@
         }
 
         @media (prefers-reduced-motion: no-preference) {
-            .brand-iris-blade {
+            .brand-iris-blade,
+            .brand-eye-iris,
+            .brand-eye-pupil {
                 transform-box: view-box;
                 transition: transform 360ms cubic-bezier(0.2, 0.75, 0.25, 1);
             }
 
+            .brand-iris-blade { transform: rotate(var(--brand-blade-angle, 0deg)); }
+
+            .brand-eye-iris,
+            .brand-eye-pupil { transform-origin: 50px 50px; }
+
+            .brand-eye-iris { transform: scale(var(--brand-iris-scale, 1)); }
+            .brand-eye-pupil { transform: scale(var(--brand-pupil-scale, 1)); }
+
             @media (hover: hover) {
-                .brand:hover .brand-iris-blade {
-                    transform: rotate(14deg);
+                .brand:hover .brand-emblem-svg {
+                    --brand-blade-angle: 14deg;
+                    --brand-iris-scale: 2;
+                    --brand-pupil-scale: 3;
                 }
             }
 
-            .brand:focus-visible .brand-iris-blade {
-                transform: rotate(14deg);
+            .brand:focus-visible .brand-emblem-svg {
+                --brand-blade-angle: 14deg;
+                --brand-iris-scale: 2;
+                --brand-pupil-scale: 3;
             }
         }
 
@@ -412,7 +426,9 @@
                         <path class="brand-iris-blade" style="transform-origin: 40.15px 5.07px" d="M40.15 51.08L40.15 5.07A46 46 0 0 0 7.56 32.26Z"/>
                         <path class="brand-iris-blade" style="transform-origin: 76.73px 12.57px" d="M42.95 32.08L76.73 12.57A46 46 0 0 0 42.95 4.54Z"/>
                     </g>
-                    <circle cx="50" cy="50" r="4.5" fill="var(--brand-blade-accent)"/>
+                    <circle class="brand-eye-iris" cx="50" cy="50" r="8" fill="var(--brand-blade-accent)"/>
+                    <circle class="brand-eye-pupil" cx="50" cy="50" r="4.75" fill="#0b1120"/>
+                    <circle cx="48" cy="48" r="0.95" fill="var(--brand-blade-primary)"/>
                 </svg>
                 <span>BIASAPERTURE</span>
             </a>
