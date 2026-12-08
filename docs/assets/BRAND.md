@@ -12,16 +12,16 @@ measures that gap. Tagline: **Measure the gap.**
 | `logo_favicon.svg` / `logo_favicon_dark.svg` | 32 px and below: wider blade gaps, larger dot |
 
 The SVGs use real cut-out gaps between blades, so they stay correct on
-transparent or photographic backgrounds. On light/Paper grounds, the mark
-carries a `#0f172a` (Night) circular lens housing (`r="50"`) behind `#e2e8f0`
-(Mist) blades and `#38bdf8` (Sky) center dot; on dark/Night grounds, the
-housing is transparent. Do not recolour the dot to match the blades: it is the
-only accent in the mark.
+transparent or photographic backgrounds. On light/Paper grounds, the mark sits
+inside a padded `#0f172a` (Night) rounded-square lens tile (`rx="22"`, blades
+at `0.76x`) with `#e2e8f0` (Mist) blades and `#38bdf8` (Sky) center dot; on
+dark/Night grounds, the tile is transparent and the blades are full-bleed. Do not
+recolour the dot to match the blades: it is the only accent in the mark.
 
 ## Colour
 | Role | Light | Dark |
 | --- | --- | --- |
-| Housing | `#0f172a` (Night disc) | Transparent |
+| Housing | `#0f172a` (Night squircle, `rx="22"`) | Transparent |
 | Blades | `#e2e8f0` (Mist) | `#e2e8f0` (Mist) |
 | Dot | `#38bdf8` (Sky) | `#38bdf8` (Sky) |
 | Ground | `#f8fafc` (Paper) | `#0f172a` (Night) |
