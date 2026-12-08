@@ -1511,3 +1511,177 @@ def test_portal_and_studio_keymap_shortcuts() -> None:
         assert f'aria-keyshortcuts="{shortcut}"' in studio_html
     assert "PRESET_BY_KEY" in studio_html
     assert "cycleDiagnosticTab" in studio_html
+
+    for html in (studio_html, portal_html):
+        assert "lastShortcutsTrigger" in html
+        assert "shortcutsCloseBtn.focus()" in html
+
+
+def test_portal_keymap_runtime_dispatch_and_modal_focus(tmp_path: Path) -> None:
+    """Execute Portal JS in Node to verify keymap dispatch and modal focus."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("node not available for runtime keymap test")
+
+    portal_html = (
+        Path(__file__).resolve().parents[2] / "site" / "index.html"
+    ).read_text(encoding="utf-8")
+    script_match = re.search(
+        r"<script>([\s\S]*?)</script>\s*</body>", portal_html, re.IGNORECASE
+    )
+    assert script_match is not None
+    portal_script = script_match.group(1)
+
+    harness = r"""
+const assert = require("assert");
+const fs = require("fs");
+const vm = require("vm");
+
+function makeClassList(initial = []) {
+    const set = new Set(initial);
+    return {
+        add: (c) => set.add(c),
+        remove: (c) => set.delete(c),
+        contains: (c) => set.has(c),
+        toggle: (c, force) => {
+            if (force === undefined) {
+                if (set.has(c)) { set.delete(c); return false; }
+                set.add(c); return true;
+            }
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        },
+    };
+}
+
+function makeEl(id, opts = {}) {
+    const el = {
+        id,
+        tagName: opts.tagName || "BUTTON",
+        dataset: Object.assign({}, opts.dataset || {}),
+        attrs: Object.assign({}, opts.attrs || {}),
+        classList: makeClassList(opts.classes || []),
+        hidden: Boolean(opts.hidden),
+        textContent: opts.textContent || "",
+        listeners: {},
+        style: {},
+        setAttribute(k, v) { this.attrs[k] = String(v); },
+        getAttribute(k) { return this.attrs[k] ?? null; },
+        addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+        click() {
+            const evt = { target: this, preventDefault() {} };
+            (this.listeners.click || []).forEach((fn) => fn(evt));
+        },
+        focus() { document.activeElement = this; },
+    };
+    return el;
+}
+
+const osTabs = [
+    makeEl("os-tab-windows", {
+        dataset: { os: "windows" },
+        classes: ["os-tab", "active"],
+    }),
+    makeEl("os-tab-macos", { dataset: { os: "macos" }, classes: ["os-tab"] }),
+    makeEl("os-tab-linux", { dataset: { os: "linux" }, classes: ["os-tab"] }),
+];
+const modeTabs = [
+    makeEl("mode-core", { dataset: { mode: "core" }, classes: ["mode-tab", "active"] }),
+    makeEl("mode-direct", { dataset: { mode: "direct" }, classes: ["mode-tab"] }),
+];
+const els = {
+    "os-detected-badge": makeEl("os-detected-badge", { tagName: "SPAN" }),
+    "install-command": makeEl("install-command", { tagName: "CODE" }),
+    "mode-summary": makeEl("mode-summary", { tagName: "SPAN" }),
+    "copy-install-cmd": makeEl("copy-install-cmd"),
+    "theme-toggle-btn": makeEl("theme-toggle-btn"),
+    "shortcuts-open-btn": makeEl("shortcuts-open-btn"),
+    "shortcuts-close-btn": makeEl("shortcuts-close-btn"),
+    "shortcuts-modal": makeEl("shortcuts-modal", { tagName: "DIV", hidden: true }),
+    "open-web-studio": makeEl("open-web-studio", { tagName: "A" }),
+    "open-guided-tour": makeEl("open-guided-tour", { tagName: "A" }),
+};
+[...osTabs, ...modeTabs].forEach((e) => { els[e.id] = e; });
+
+const docListeners = {};
+const document = {
+    documentElement: makeEl("html", {
+        tagName: "HTML",
+        attrs: { "data-theme": "paper" },
+    }),
+    activeElement: els["shortcuts-open-btn"],
+    getElementById: (id) => els[id] || null,
+    querySelectorAll: (sel) => {
+        if (sel === ".os-tab") return osTabs;
+        if (sel === ".mode-tab") return modeTabs;
+        return [];
+    },
+    addEventListener: (type, fn) => { (docListeners[type] ||= []).push(fn); },
+    createElement: () => makeEl("tmp"),
+    body: { appendChild() {}, removeChild() {} },
+    execCommand: () => true,
+};
+const window = {
+    location: {
+        protocol: "https:",
+        origin: "https://example.test",
+        pathname: "/BiasAperture/",
+    },
+};
+const navigator = {
+    platform: "Win32",
+    userAgent: "Windows",
+    clipboard: { writeText: async () => {} },
+};
+
+const code = fs.readFileSync(process.argv[2], "utf8");
+vm.runInNewContext(code, { document, window, navigator, console });
+
+function keydown(key, extra = {}) {
+    let prevented = false;
+    const evt = Object.assign({
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        target: els["shortcuts-open-btn"],
+        preventDefault() { prevented = true; },
+    }, extra);
+    (docListeners.keydown || []).forEach((fn) => fn(evt));
+    return prevented;
+}
+
+assert.strictEqual(keydown("0"), true);
+assert.strictEqual(document.documentElement.getAttribute("data-theme"), "obsidian");
+assert.strictEqual(keydown("0"), true);
+assert.strictEqual(document.documentElement.getAttribute("data-theme"), "paper");
+
+assert.strictEqual(keydown("0", { target: { tagName: "INPUT" } }), false);
+assert.strictEqual(document.documentElement.getAttribute("data-theme"), "paper");
+
+assert.strictEqual(keydown("2"), true);
+assert.strictEqual(els["os-tab-macos"].getAttribute("aria-selected"), "true");
+
+assert.strictEqual(keydown("m"), true);
+assert.strictEqual(els["mode-direct"].getAttribute("aria-pressed"), "true");
+
+assert.strictEqual(keydown("?"), true);
+assert.strictEqual(els["shortcuts-modal"].hidden, false);
+assert.strictEqual(document.activeElement, els["shortcuts-close-btn"]);
+
+assert.strictEqual(keydown("Escape"), true);
+assert.strictEqual(els["shortcuts-modal"].hidden, true);
+assert.strictEqual(document.activeElement, els["shortcuts-open-btn"]);
+"""
+    script_file = tmp_path / "portal.js"
+    harness_file = tmp_path / "harness.js"
+    script_file.write_text(portal_script, encoding="utf-8")
+    harness_file.write_text(harness, encoding="utf-8")
+    proc = subprocess.run(
+        [node_bin, str(harness_file), str(script_file)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Portal keymap runtime test failed:\n{proc.stderr}"

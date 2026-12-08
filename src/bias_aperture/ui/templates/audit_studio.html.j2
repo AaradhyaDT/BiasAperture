@@ -6073,14 +6073,24 @@
             const shortcutsOpenBtn = document.getElementById("shortcuts-open-btn");
             const shortcutsCloseBtn = document.getElementById("shortcuts-close-btn");
 
+            let lastShortcutsTrigger = null;
+
             function openShortcutsModal() {
                 if (!shortcutsModal) return;
+                lastShortcutsTrigger = document.activeElement && typeof document.activeElement.focus === "function" ? document.activeElement : null;
                 shortcutsModal.hidden = false;
+                if (shortcutsCloseBtn && typeof shortcutsCloseBtn.focus === "function") {
+                    shortcutsCloseBtn.focus();
+                }
             }
 
             function closeShortcutsModal() {
                 if (!shortcutsModal) return;
                 shortcutsModal.hidden = true;
+                if (lastShortcutsTrigger && typeof lastShortcutsTrigger.focus === "function") {
+                    lastShortcutsTrigger.focus();
+                }
+                lastShortcutsTrigger = null;
             }
 
             function toggleShortcutsModal() {
