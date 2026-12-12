@@ -19,7 +19,9 @@ import shutil
 import subprocess
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -49,8 +51,50 @@ from bias_aperture.ui.server import (
     STUDIO_TEMPLATE_NAME,
     TEMPLATES_DIR,
     StudioHTTPRequestHandler,
+    _sanitize_export_filename_stem,
     load_sample_csv_catalog,
 )
+
+
+class _InlineScriptExtractor(HTMLParser):
+    """Extract non-JSON inline <script> blocks using stdlib HTML parsing."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[str] = []
+        self._in_executable_script = False
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "script":
+            return
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if "src" in attr_map:
+            return
+        if "application/json" in attr_map.get("type", "").lower():
+            return
+        self._in_executable_script = True
+        self._chunks = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_executable_script:
+            self._chunks.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script" and self._in_executable_script:
+            body = "".join(self._chunks)
+            if body.strip():
+                self.scripts.append(body)
+            self._in_executable_script = False
+            self._chunks = []
+
+
+def _extract_inline_executable_scripts(html: str) -> list[str]:
+    """Return executable inline script bodies from HTML without regex tag matching."""
+    extractor = _InlineScriptExtractor()
+    extractor.feed(html)
+    extractor.close()
+    return extractor.scripts
 
 
 def test_cli_ui_parser_flags() -> None:
@@ -259,17 +303,15 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
     html_content = build_standalone_studio_html()
 
     # R-015 Zero External Network Contract
-    assert (
-        "http://" not in html_content
-        or "http://127.0.0.1" in html_content
-        or "http://www.w3.org" in html_content
-    )
-    assert (
-        "https://" not in html_content
-        or "https://www.w3.org" in html_content
-        or "https://github.com" in html_content
-        or "https://schema.org" in html_content
-    )
+    allowed_http_hosts = {"127.0.0.1", "www.w3.org"}
+    allowed_https_hosts = {"www.w3.org", "github.com", "schema.org"}
+    for raw_url in re.findall(r"""https?://[^\s"'<>`\\)]+""", html_content):
+        parsed = urllib.parse.urlparse(raw_url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme == "http":
+            assert host in allowed_http_hosts, f"Unexpected HTTP URL: {raw_url}"
+        else:
+            assert host in allowed_https_hosts, f"Unexpected HTTPS URL: {raw_url}"
     assert not re.findall(
         r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
     )
@@ -632,6 +674,39 @@ def test_server_export_endpoint() -> None:
         data = json.loads(exc_info.value.read().decode("utf-8"))
         assert "Unknown preset model ID" in data["error"]
 
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_export_filename_sanitization_and_crlf_rejection() -> None:
+    """Verify export filename stems strip CR/LF and reject CRLF payloads."""
+    sanitized = _sanitize_export_filename_stem('resnet34\r\nX-Injected: "evil"')
+    assert "\r" not in sanitized
+    assert "\n" not in sanitized
+    assert '"' not in sanitized
+    assert sanitized == "resnet34X-Injected_evil"
+    assert _sanitize_export_filename_stem("\r\n\r\n") == "audit"
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{port}"
+
+    try:
+        req = urllib.request.Request(
+            f"{base_url}/api/export",
+            data=json.dumps(
+                {"model_id": "resnet34\r\nX-Test: 1", "format": "html"}
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req, timeout=10)
+        assert exc_info.value.code == 400
+        assert exc_info.value.headers.get("X-Test") is None
     finally:
         server.shutdown()
         server.server_close()
@@ -1304,13 +1379,7 @@ def test_studio_inline_javascript_parses_cleanly(tmp_path: Path) -> None:
     html = build_standalone_studio_html()
     assert html.count("const gradcamDirGroup") <= 1
 
-    scripts = [
-        body
-        for attrs, body in re.findall(
-            r"<script([^>]*)>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE
-        )
-        if "application/json" not in attrs.lower() and body.strip()
-    ]
+    scripts = _extract_inline_executable_scripts(html)
     assert scripts, "Expected at least one executable inline <script> block"
 
     node_bin = shutil.which("node")
