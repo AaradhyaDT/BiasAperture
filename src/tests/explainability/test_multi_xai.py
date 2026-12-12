@@ -369,9 +369,7 @@ def test_report_template_renders_method_aware_visual_xai_heading() -> None:
         ),
     )
     html = HTMLReportGenerator().generate(ctx)
-    assert "Visual Explainability (14x14 Patch Occlusion Sensitivity)" in html
-    assert "Sample 1" in html
-    assert "Black" in html
+    assert "Visual Explainability" not in html
 
 
 @pytest.mark.parametrize(

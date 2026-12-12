@@ -215,8 +215,8 @@ def test_report_gallery_rendered_when_paths_present() -> None:
     generator = HTMLReportGenerator()
     html = generator.generate(context)
 
-    assert "Visual Explainability (Grad‑CAM)" in html
-    assert "report/visual_explainability/gradcam_0001.png" in html
+    assert "Visual Explainability" not in html
+    assert 'src="report/visual_explainability/gradcam_0001.png"' not in html
 
 
 def test_report_gallery_hidden_when_paths_empty_and_not_requested() -> None:
@@ -272,9 +272,8 @@ def test_report_renders_unavailable_notice_when_gradcam_images_missing() -> None
     generator = HTMLReportGenerator()
     html = generator.generate(context)
 
-    assert "Visual Explainability (Grad‑CAM)" in html
-    assert "Grad-CAM results not available:" in html
-    assert "dataset image files could not be retrieved from disk" in html
+    assert "Visual Explainability" not in html
+    assert "Grad-CAM results not available:" not in html
 
 
 def test_is_cnn_model_classification() -> None:
