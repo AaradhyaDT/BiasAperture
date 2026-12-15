@@ -190,7 +190,7 @@ The test suite in `src/tests/` verifies correctness, safety invariants, and math
 
 ```mermaid
 flowchart TD
-    Suite["pytest Test Suite (297 Tests)"]
+    Suite["pytest Test Suite (360 Tests)"]
     C1["Schema & M1 Invariants<br/>(schema.py immutability)"]
     C2["Known-Answer Verification<br/>(Hard-coded confusion matrices)"]
     C3["NFR-003 Hard Guard Tests<br/>(n < 30 suppression)"]

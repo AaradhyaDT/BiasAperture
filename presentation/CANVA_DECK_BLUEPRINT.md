@@ -211,7 +211,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Speaker:** Aaradhya (0:45)
 - **Canva Layout:** 3 verification cards.
 - **Visual Elements:**
-  - Card 1: **297 Passing PyTest Cases** (100% clean test suite, 108/108 deterministic `scripts/verify.py` AST, Ruff lint/format, SHA, and report integrity checks).
+  - Card 1: **360 Passing PyTest Cases** (100% clean test suite, 133/133 deterministic `scripts/verify.py` AST, Ruff lint/format, SHA, and report integrity checks).
   - Card 2: **Deterministic KAT** (8-record known-answer test validating exact mathematical cross-backend parity).
   - Card 3: **Formal Claim Ledger** (23 active tracked claims, 10 documented invalidations/refinements tracked with empirical evidence).
 - **Key Takeaway:** Software-engineering-first verification guarantees reproducibility and scientific integrity.

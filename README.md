@@ -197,10 +197,10 @@ bias-aperture direct-audit \
 
 Using standard `make` (Windows: `make.bat`):
 ```bash
-make test        # Run pytest test suite (297 tests)
+make test        # Run pytest test suite (360 tests)
 make lint        # Check Ruff linting
 make format      # Format codebase
-make verify      # Deterministic verification suite (108/108 passing checks)
+make verify      # Deterministic verification suite (133/133 passing checks)
 make ci          # Full local CI gate (format check, lint, verify, pytest)
 make ui          # Launch interactive Audit Studio GUI
 make ui-static   # Rebuild standalone BiasAperture_Audit_Studio.html
