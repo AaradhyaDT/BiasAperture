@@ -815,6 +815,8 @@
 
         }
 
+        .mode-helper-note a { color: inherit; }
+
         .mode-helper-note {
 
             font-size: 0.72rem;
@@ -2424,7 +2426,11 @@
                         <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
 
                     </div>
-                    <p class="mode-helper-note">Works without local FairFace images (browser or local server).</p>
+                    {% if mode == "connected_server" %}
+                    <p class="mode-helper-note">Works without local FairFace images.</p>
+                    {% else %}
+                    <p class="mode-helper-note">This page only previews a file's columns and row count. To audit it, <a href="https://aaradhyadt.github.io/BiasAperture/" target="_blank" rel="noopener noreferrer">install the local app</a> and run <code>bias-aperture ui</code>.</p>
+                    {% endif %}
                     <div class="sample-csv-actions">
                         <button type="button" class="btn btn-subtle" id="open-sample-csv-btn">Preview Sample CSV</button>
                         <a class="btn btn-subtle" id="quick-download-csv-link" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
@@ -2532,9 +2538,9 @@
 
                     <div id="direct-model-fallback" style="display: none; flex-direction: column; gap: 8px;">
                         <p class="mode-helper-note" id="direct-fallback-note">
-                            Direct model inference requires the local FairFace validation images and labels (see <code>scripts/FAIRFACE_IMAGES_SETUP.md</code>). Use precomputed predictions when images are unavailable.
+                            <a href="https://aaradhyadt.github.io/BiasAperture/" target="_blank" rel="noopener noreferrer">Install the local app</a> with the Direct Model option, then run <code>bias-aperture ui</code>. It fetches FairFace sample images automatically if you don't have them.
                         </p>
-                        <button type="button" class="btn btn-primary" id="switch-to-csv-btn" style="justify-content: center;">Use Upload Predictions CSV Instead</button>
+                        <button type="button" class="btn btn-primary" id="switch-to-csv-btn" style="justify-content: center;">View Precomputed Results</button>
                     </div>
                 </div>
 
@@ -3003,8 +3009,6 @@
 
                             <button class="tab-btn" data-tab="tab-surrogate">Additive Demographic Attribution</button>
 
-                            <button class="tab-btn" data-tab="tab-ita">Skin-tone evidence</button>
-
                             <button class="tab-btn" data-tab="tab-gradcam" id="tab-btn-gradcam" style="display:none;">Visual Heatmaps</button>
 
                         </div>
@@ -3026,12 +3030,6 @@
                                 <!-- Populated by JS -->
 
                             </div>
-
-                        </div>
-
-                        <div class="tab-content" id="tab-ita">
-
-                            <div class="worked-box" id="skin-tone-evidence" aria-live="polite"></div>
 
                         </div>
 
@@ -3564,7 +3562,6 @@
 
                 renderSurrogate();
 
-                renderSkinToneEvidence();
 
                 renderGradCamGallery();
 
@@ -4290,36 +4287,6 @@
 
 
 
-            function renderSkinToneEvidence() {
-                const panel = document.getElementById("skin-tone-evidence");
-                panel.replaceChildren();
-                const evidence = currentModelData.skin_tone_evidence || [];
-                function paragraph(text, parent = panel) {
-                    const p = document.createElement("p");
-                    p.textContent = text;
-                    parent.appendChild(p);
-                }
-                if (!evidence.length) {
-                    paragraph("Skin-tone measurements are unavailable for this audit.");
-                    paragraph("This report contains prediction-based demographic findings and attribution, without recorded image-derived skin-tone measurements.");
-                    return;
-                }
-                paragraph("Recorded ITA estimates from this report. These describe color measurements; they are not fairness verdicts or Fitzpatrick phototypes.");
-                evidence.forEach(item => {
-                    const article = document.createElement("article");
-                    article.style.cssText = "padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere;";
-                    const title = document.createElement("h3");
-                    title.textContent = `ITA estimate: ${item.ita_value}°`;
-                    article.appendChild(title);
-                    paragraph(`Group: ${item.subgroup || "Unspecified"} · Metric: ${item.metric || "Unspecified"}`, article);
-                    if (item.category) paragraph(`Recorded category: ${item.category.replace(/\s*\(Type [IVX]+\)/g, "")}`, article);
-                    paragraph(`Source: ${item.source || "Not recorded"}. Measurement method: ${item.measurement_method || "Not recorded"}.`, article);
-                    paragraph("The report does not establish that a validated skin region was measured.", article);
-                    if (item.details) paragraph(item.details, article);
-                    panel.appendChild(article);
-                });
-            }
-
             function renderGradCamGallery() {
                 if (!tabBtnGradcam || !gradcamGallery) return;
                 gradcamGallery.replaceChildren();
@@ -4985,7 +4952,7 @@
 
                         runAuditBtn.disabled = false;
 
-                        alert("In Standalone Zero-Python Mode, connect to 'bias-aperture ui' or 'make ui' to run full bootstrap resampling and SHAP surrogates on custom files.");
+                        alert("This page can't run audits. Install the local app from https://aaradhyadt.github.io/BiasAperture/ and run 'bias-aperture ui'.");
 
                     }, 500);
 
@@ -5261,7 +5228,7 @@
                         fairfaceStatusBadge.textContent = "STANDALONE";
                     }
                     if (fairfaceStatusText) {
-                        fairfaceStatusText.textContent = "Standalone Browser Mode cannot scan disk or run PyTorch models. Launch 'bias-aperture ui' locally with FairFace images (scripts/FAIRFACE_IMAGES_SETUP.md) or upload predictions CSV.";
+                        fairfaceStatusText.textContent = "This page can't run models. Direct Model needs the local app.";
                     }
                     if (rescanFairfaceBtn) rescanFairfaceBtn.style.display = "none";
                     if (directModelControls) directModelControls.style.display = "none";
@@ -5335,7 +5302,9 @@
             if (switchToCsvBtn) {
                 switchToCsvBtn.addEventListener("click", () => {
                     switchInputMode("csv");
-                    if (fileDropzone) fileDropzone.focus?.();
+                    const activePreset = document.querySelector(".preset-pill.active");
+                    activePreset?.focus({ preventScroll: true });
+                    document.getElementById("overview")?.scrollIntoView();
                 });
             }
             if (copyDirectCmdBtn && directModelCliCmd) {
@@ -5436,9 +5405,9 @@
                 },
                 {
                     id: "visual-xai",
-                    sel: "#tab-ita",
-                    title: "Skin-Tone Evidence & Multi-Model Visual XAI",
-                    body: "Inspect ITA skin-tone findings or architecture-aware visual heatmaps (CNN Grad-CAM, ViT Patch Occlusion, Multimodal Contrastive, Edge Eigen-CAM) when run locally.",
+                    sel: "#tab-surrogate",
+                    title: "Multi-Model Visual XAI",
+                    body: "Inspect architecture-aware visual heatmaps (CNN Grad-CAM, ViT Patch Occlusion, Multimodal Contrastive, Edge Eigen-CAM) when run locally in Connected Server mode.",
                     durationMs: 5500,
                     action: () => {
                         const gcBtn = document.getElementById("tab-btn-gradcam");
@@ -5446,8 +5415,8 @@
                             activateEvidenceTab("tab-gradcam");
                             return "#tab-gradcam";
                         }
-                        activateEvidenceTab("tab-ita");
-                        return "#tab-ita";
+                        activateEvidenceTab("tab-surrogate");
+                        return "#tab-surrogate";
                     },
                 },
                 {

@@ -376,6 +376,31 @@
             color: var(--text-primary);
         }
 
+        .guide-steps {
+            margin: 0;
+            padding-left: 1.4rem;
+            display: grid;
+            gap: 18px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .guide-steps > li::marker {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .guide-steps h3 {
+            margin: 0 0 4px;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+
+        .guide-steps p, .guide-steps ul { margin: 0 0 6px; }
+        .guide-steps ul { padding-left: 1.1rem; }
+        .guide-steps code { overflow-wrap: anywhere; }
+        .guide-steps a, #guide .card-header a { color: var(--accent); }
+
         .tier-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -531,6 +556,7 @@
             <div class="hero-ctas">
                 <a class="btn btn-primary" id="open-web-studio" href="./studio.html" title="Open Web Studio (w)" aria-keyshortcuts="w">Open Web Studio (No Install)</a>
                 <a class="btn" id="open-guided-tour" href="./studio.html?demo=autoplay" title="Launch Guided Auto-Play Tour (Shift+T)" aria-keyshortcuts="Shift+T">Launch Guided Auto-Play Tour</a>
+                <a class="btn" href="#guide">How to Use It</a>
             </div>
         </section>
 
@@ -580,10 +606,56 @@
             </details>
         </section>
 
+        <section class="card" id="guide" aria-labelledby="guide-heading">
+            <div class="card-header">
+                <div>
+                    <h2 id="guide-heading">Step-by-Step Guide: From Install to Report</h2>
+                    <p>Just want to look around? The <a href="./studio.html">Web Studio</a> shows precomputed results with no install. Auditing your own predictions or models needs the local app, set up below.</p>
+                </div>
+            </div>
+
+            <ol class="guide-steps">
+                <li>
+                    <h3>Install the app</h3>
+                    <p>In the installer above, pick your operating system. Choose <strong>Core</strong> to audit a predictions file, or <strong>Direct Model</strong> to also run Hugging Face models.</p>
+                    <p>Copy the command, paste it into PowerShell (Windows) or Terminal (macOS/Linux), and press Enter. Wait for <code>[OK] BiasAperture installed cleanly.</code></p>
+                </li>
+                <li>
+                    <h3>Open the Audit Studio</h3>
+                    <p>Open a new PowerShell or Terminal window and run <code>bias-aperture ui</code>. Your browser opens the Studio at <code>http://127.0.0.1:8501</code>. If that port is busy, use the address printed in the terminal.</p>
+                    <p>Keep the terminal window open while you work.</p>
+                </li>
+                <li>
+                    <h3>Add your data</h3>
+                    <ul>
+                        <li><strong>Predictions CSV:</strong> drop in a file with the columns <code>true_label</code>, <code>predicted_label</code>, <code>race</code>, <code>gender</code> and <code>age</code>. To practise first, <a href="./samples/reference_audit_records.csv" download>download the sample CSV</a>.</li>
+                        <li><strong>Direct Model:</strong> pick a Hugging Face gender classifier. The app downloads the model and FairFace test images for you. This needs the Direct Model install from step 1.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>Run the audit</h3>
+                    <p>For a CSV, choose a <strong>Demographic Group</strong> and select <strong>Run Audit</strong>. For a model, select <strong>Run 1-Click Direct Audit</strong>.</p>
+                    <p>The sample CSV can take a minute or two. The button reads <strong>Auditing...</strong> until it finishes.</p>
+                </li>
+                <li>
+                    <h3>Read the results</h3>
+                    <ul>
+                        <li><strong>Fairness metrics:</strong> green zones mark the passing range for each metric.</li>
+                        <li><strong>Demographic groups:</strong> select a row to see the counts behind that group. Groups with fewer than 30 samples are flagged instead of scored.</li>
+                        <li><strong>Compare models:</strong> see how the models differ on the same measures.</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>Save the report and stop</h3>
+                    <p>Select <strong>Export HTML</strong> or <strong>Print / Save PDF</strong> at the top of the Studio. When you finish, press <kbd class="keymap-key">Ctrl</kbd> + <kbd class="keymap-key">C</kbd> in the terminal to stop the app.</p>
+                </li>
+            </ol>
+        </section>
+
         <section class="tier-grid" aria-label="Distribution tiers">
             <article class="tier-card">
                 <h3>1. Browser-Only Web Studio</h3>
-                <p>Runs 100% client-side with zero network requests (strict offline contract, R-015). Explore canonical FairFace results or drop a predictions CSV/JSON file immediately.</p>
+                <p>Runs 100% client-side with zero network requests (strict offline contract, R-015). Explore precomputed FairFace results immediately. Auditing your own predictions or models needs a local runtime.</p>
             </article>
             <article class="tier-card">
                 <h3>2. Core Local Runtime</h3>

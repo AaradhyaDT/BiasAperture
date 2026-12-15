@@ -304,7 +304,12 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
 
     # R-015 Zero External Network Contract
     allowed_http_hosts = {"127.0.0.1", "www.w3.org"}
-    allowed_https_hosts = {"www.w3.org", "github.com", "schema.org"}
+    allowed_https_hosts = {
+        "www.w3.org",
+        "github.com",
+        "schema.org",
+        "aaradhyadt.github.io",
+    }
     for raw_url in re.findall(r"""https?://[^\s"'<>`\\)]+""", html_content):
         parsed = urllib.parse.urlparse(raw_url)
         host = (parsed.hostname or "").lower()
@@ -828,7 +833,9 @@ def test_skin_tone_report_evidence(values) -> None:
     assert json.loads(embedded.group(1))["example"]["skin_tone_evidence"] == evidence
     assert "ita-l-slider" not in html
     assert "ita-b-slider" not in html
-    assert "Skin-tone measurements are unavailable for this audit." in html
+    assert "tab-ita" not in html
+    assert "Skin-tone evidence" not in html
+    assert "Skin-tone measurements are unavailable for this audit." not in html
 
 
 def test_cli_studio_subcommand_dispatch() -> None:
@@ -1332,6 +1339,21 @@ def test_dual_input_mode_ui_contract() -> None:
     ):
         assert token in html
     assert "Users\\" not in html and "Users/" not in html
+
+
+def test_standalone_guidance_points_to_local_app() -> None:
+    """The hosted build must not promise audits that need the Python server."""
+    html = build_standalone_studio_html()
+    assert html.count('href="https://aaradhyadt.github.io/BiasAperture/"') == 2
+    assert "View Precomputed Results" in html
+    for misleading in (
+        "Use Upload Predictions CSV Instead",
+        "requires the local FairFace validation images",
+        "Works without local FairFace images",
+    ):
+        assert misleading not in html
+    portal = Path("site/index.html").read_text(encoding="utf-8")
+    assert "drop a predictions CSV/JSON file immediately" not in portal
 
 
 def test_guided_demo_tour_contract_and_print_isolation() -> None:
