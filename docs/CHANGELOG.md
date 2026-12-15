@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2026-11-05
 
+### Added (since the 5 November candidate)
+
+- One-click Direct Audit in the CLI (`bias-aperture direct-audit`) and Audit Studio: fetches FairFace validation images, runs a Hugging Face gender classifier and audits the result (#138).
+- Visual explanations for model predictions: Grad-CAM, patch occlusion, GMAR, contrastive and Eigen-CAM, chosen by model type, with a method guide and colour legend (#104, #105, #136, #147, #150).
+- Web installer portal with one-command installers for Windows, macOS and Linux (#140), and a step-by-step guide from install to report (#207).
+- Audit Studio: column mapping (#125), local FairFace detection (#134), cohort benchmark ticks and sample CSV preview (#129), guided demo tour (#138), and keyboard shortcuts (#195).
+
+### Changed (since the 5 November candidate)
+
+- Audit Studio redesign (#169) and new offset-iris logo (#181, #186, #191, #193).
+- HTML and PDF reports no longer include a visual explainability section; the heatmaps stay in Audit Studio (#199).
+- Removed the Audit Studio skin-tone evidence tab, which never had data to show (#204).
+
+### Fixed (since the 5 November candidate)
+
+- Fairness statistics: jackknife on group-sorted data, summary confidence intervals, EOD/EOP with missing conditional support, degenerate Fisher tables and single-group AIF360 audits (#159), and p-values for sparse tables with infinite odds ratios (#171).
+- Data pipeline: `70+` age label, UTKFace column mapping, configuration validation and the inference cache (#160).
+- Explainability: device placement, heatmap sizing and model-type detection (#161).
+- Audit Studio subgroup statistics and default-run crash (#123).
+- Thesis and slides: corrected cohort counts, base rates and attribution wording (#155).
+- Hosted Studio now says that Direct Model and custom audits need the local app (#203).
+
+### Security (since the 5 November candidate)
+
+- Escaping in reports and Audit Studio, and safer server and job handling (#162).
+- Export filenames no longer come from raw request input (#201).
+
 ### Fixed
 
 - ViT gc-2 dossier provenance contradiction: the header reported `86.6 Million` while the retained checkpoint, provenance block and description all measured 85.8M. The gc-1 display name no longer leaks its internal "Historical MobileNetV2 Label" audit note (#115).
@@ -15,28 +42,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Single runtime version source (`bias_aperture.__version__`) interpolated into every dossier footer, with a drift guard failing the build when `pyproject.toml` and the package disagree (#103).
-- Two-panel empirical Pareto comparison visualization (
-eport/src/images/benchmark_pareto_comparison.png)
+- Two-panel empirical Pareto comparison visualization (report/src/images/benchmark_pareto_comparison.png)
   and generation script (scripts/generate_benchmark_pareto_plot.py) mapping Selection Parity (DIR)
   against Error Parity (EOD) with mathematical bounding-box zero-overlap layout.
 - Cross-dossier discrepancy falsification scanner (scripts/falsify_cross_dossier_discrepancies.py)
   cross-referencing documentation, slides, and LaTeX tables against canonical JSON truth.
 - Google Colab deep statistical stress-test runner (scripts/colab_statistical_stress_test.py)
-  executing =10{,}000$ bootstrap iterations with unconditional 
-untime.unassign().
+  executing $B=10{,}000$ bootstrap iterations with unconditional runtime.unassign().
 - Canonical 5-model empirical results table and Kleinberg-Chouldechova trade-off section in repository README.md.
 
 ### Changed
 
-- Transitioned academic thesis (
-eport/) to completed Capstone Project Final Report state:
+- Transitioned academic thesis (report/) to completed Capstone Project Final Report state:
   updated abstract, author contributions breakdown, Statement of AI Assistance, and Chapter 5.
 - Synchronized Beamer defense presentation (presentation/slides/) from proposal defense to final
   capstone defense state across slides 01, 03, 04, 11, 12, 14, 15, and 16.
-- Aligned schema appendices in 
-eport/src/backmatter/back.tex with locked SubjectRecord and
-  MetricResult dataclasses; removed stale =200$ claim; affirmed stratified  \ge 1{,}000$ BCa bootstrap.
-- Closed Milestone M5 Closeout Issue #78 and technical synchronization Issue #98 via merged PR #96 (ffec2f).
+- Aligned schema appendices in report/src/backmatter/back.tex with locked SubjectRecord and
+  MetricResult dataclasses; removed stale $B=200$ claim; affirmed stratified $B \ge 1{,}000$ BCa bootstrap.
+- Closed Milestone M5 Closeout Issue #78 and technical synchronization Issue #98 via merged PR #96 (fffec2f).
 
 ### Added (test & integration hardening)
 
