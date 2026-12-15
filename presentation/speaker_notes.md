@@ -157,7 +157,7 @@ The telemetry provides real-time logging of sample validation, backend parity ch
 
 ### Slide 16: Verification, Contract Testing & Claim Ledger
 **Speaker: Aaradhya**
-> *"Our engineering is backed by a rigorous test suite of 297 passing pytest cases and 108 deterministic verification checks covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, Visual XAI, Audit Studio, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
+> *"Our engineering is backed by a rigorous test suite of 360 passing pytest cases and 133 deterministic verification checks covering schema boundaries, metric harmonization parity, BCa bootstrap reproducibility, Visual XAI, Audit Studio, and report formatting. A deterministic 8-record ground-truth known-answer test validates exact scalar parity across backends.  
 Furthermore, we maintain an auditable Claim Ledger tracking 23 active claims and 10 documented invalidations — such as proving early that normal approximation intervals fail on bounded ratio metrics, and formally excluding UTKFace (cut per Cut-List #2) before its label noise could introduce downstream bias."*
 
 ---
@@ -179,7 +179,7 @@ Our non-negotiable core — ingestion, fairness metrics, statistical testing, an
 
 ### Slide 19: Conclusion & Q&A Transition
 **Speaker: Joint (Aaradhya & Tisha)**
-> **Aaradhya:** *"BiasAperture transforms theoretical fairness formulas into an automated, production-grade diagnostic pipeline. All code, 297 passing tests, 108 verification checks, canonical HTML dossiers, companion A4 PDFs, and the interactive Audit Studio are accessible in our repository."*  
+> **Aaradhya:** *"BiasAperture transforms theoretical fairness formulas into an automated, production-grade diagnostic pipeline. All code, 360 passing tests, 133 verification checks, canonical HTML dossiers, companion A4 PDFs, and the interactive Audit Studio are accessible in our repository."*  
 > **Tisha:** *"Thank you for your time and attention. We now welcome questions and discussion from the evaluation committee."*
 
 ---

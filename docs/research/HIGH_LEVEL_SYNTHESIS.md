@@ -191,7 +191,7 @@ In academic evaluation and technical auditing, we maintain an explicit distincti
 
 - **Research & Design Specification**: **Complete (100%)** — All mathematical harmonizations, backend strategies, and schema contracts are locked.
 - **Empirical Verification & Implementation**: **Complete (100%)** — Formally tracked in [`CLAIM_LEDGER.md`](CLAIM_LEDGER.md) across 23 tracked claims (11 codified in passing automated tests, 9 verified via primary sources/scripts, 3 scoped limits) plus 10 formally documented invalidations.
-- **Implementation**: **Operational (297/297 pytest tests passing, 108/108 `scripts/verify.py` checks)** — Core schema, model interfaces, data ingestion pipeline, dual fairness backends (`FairlearnBackend`, `AIF360Backend`), statistical confidence resampler (BCa bootstrap), standalone Jinja2 HTML compliance report compiler + Blink A4 PDF exporter, CLI orchestrator (`audit`, `direct-audit`, `ui`), Multi-Model Visual XAI suite, Interactive Audit Studio, and Web Installer Portal are fully implemented and verified.
+- **Implementation**: **Operational (360/360 pytest tests passing, 133/133 `scripts/verify.py` checks)** — Core schema, model interfaces, data ingestion pipeline, dual fairness backends (`FairlearnBackend`, `AIF360Backend`), statistical confidence resampler (BCa bootstrap), standalone Jinja2 HTML compliance report compiler + Blink A4 PDF exporter, CLI orchestrator (`audit`, `direct-audit`, `ui`), Multi-Model Visual XAI suite, Interactive Audit Studio, and Web Installer Portal are fully implemented and verified.
 - **End-to-End Validation**: **Complete (M5 Canonical Benchmark)** — Full FairFace validation cohort ($N = 10,954$) audited across five vision architectures (`ResNet-34`, `ResNet-50`, `ViT-B/16 gc-1`, `ViT-B/16 gc-2`, `SigLIP`) with harmonized HTML/PDF compliance dossiers under `report/`.
 
 > **Methodology Chapter Formulation:**  
@@ -209,7 +209,7 @@ Overall Progress: [████████████████████]
 └── Phase 2 Extensions: Audit Studio UI & Web Installer Portal (100% - DELIVERED)
 ```
 
-With the full pipeline implemented and verified across 297 unit and integration tests, the delivered modules cover:
+With the full pipeline implemented and verified across 360 unit and integration tests, the delivered modules cover:
 
 1.  `bias_aperture/data_ingestion.py`, `dataset_fetcher.py`, and `inference.py` for validated intake and cached HF inference.
 2.  `bias_aperture/report/generator.py`, `pdf.py`, and `reconciler.py` for zero-network offline HTML dossiers and companion A4 PDFs.

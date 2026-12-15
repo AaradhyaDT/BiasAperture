@@ -17,7 +17,7 @@ For complete governance, verification rules, report harmonization standards, and
 
 ### Environment & Verification
 
-We use `uv` and root `Makefile` / `make.bat` for deterministic dependency and verification workflows (`297` pytest tests, `108/108` `scripts/verify.py` checks).
+We use `uv` and root `Makefile` / `make.bat` for deterministic dependency and verification workflows (`360` pytest tests, `133/133` `scripts/verify.py` checks).
 
 ```bash
 # Universal Makefile targets (Windows: make.bat)

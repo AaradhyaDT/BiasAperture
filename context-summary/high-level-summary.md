@@ -83,7 +83,7 @@ BiasAperture translates technical findings into formal audit dossiers. Each run 
 The repository is organized into:
 
 - core framework under `src/bias_aperture/` (`fairness/`, `explainability/`, `report/`, `ui/`, `direct_runner.py`, `dataset_fetcher.py`, `inference.py`, `cli.py`)
-- pytest verification suite under `src/tests/` (297 tests)
+- pytest verification suite under `src/tests/` (360 tests)
 - datasets and 5-model canonical prediction exports under `data/processed/`
 - research claims, canonical benchmark JSON/CSV, and governance material under `docs/` and `research/`
 - LaTeX capstone thesis under `report/` and 20-slide Beamer defense deck under `presentation/`
@@ -92,7 +92,7 @@ The repository is organized into:
 
 ## Project status
 
-BiasAperture `v1.0.0+` is fully integrated and verified across its Phase 1 diagnostic core and delivered Phase 2 extensions (`297` pytest tests and `108/108` `scripts/verify.py` deterministic checks):
+BiasAperture `v1.0.0+` is fully integrated and verified across its Phase 1 diagnostic core and delivered Phase 2 extensions (`360` pytest tests and `133/133` `scripts/verify.py` deterministic checks):
 
 - schema lock (M1) and FairFace data ingestion / automated validation-split provisioning (`dataset_fetcher.py`)
 - dual-backend fairness engine (`Fairlearn` + `AIF360`) and statistical safeguards ($\chi^2$/Fisher, Holm–Bonferroni FWER, $B \ge 1,000$ stratified BCa CIs, $n < 30$ suppression)

@@ -628,7 +628,7 @@ src/bias_aperture/
     ├── serializer.py            # Studio payload & HTML context extractor
     └── templates/audit_studio.html.j2 # Interactive Paper/Obsidian Audit Studio
 
-src/tests/                       # 297 pytest tests across cli, explainability, fairness,
+src/tests/                       # 360 pytest tests across cli, explainability, fairness,
                                  # ingestion, integration, report, schema, UI & portal
 ```
 
@@ -724,4 +724,4 @@ Step 8: Report
 
 **Document Version**: 2.0  
 **Last Updated**: 2026-12-01  
-**Status**: Synchronized with `v1.0.0+` (`297` pytest tests, `108/108` `scripts/verify.py` checks)
+**Status**: Synchronized with `v1.0.0+` (`360` pytest tests, `133/133` `scripts/verify.py` checks)

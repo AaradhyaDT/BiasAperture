@@ -28,7 +28,7 @@ This file provides specialized context and execution instructions for **Google D
 | **Stream Report (WP3)** | `feat/stream-report` | **Tisha (`@tiixsha`)** | Absorbed into `main` — Jinja2 offline HTML report + Blink A4 PDF engine, Model Cards & Datasheets, EU AI Act & NIST mapping |
 | **WP4 Detection Engine** | `feat/wp4-engine` | **Aaradhya (`@AaradhyaDT`)** | Absorbed into `main` — Pure-math metrics, Fairlearn + AIF360 backends, metric-specific $\chi^2$ + Holm–Bonferroni, BCa bootstrap CIs |
 | **WP5 Integration & CLI** | `feat/wp5-integration` | **Aaradhya (`@AaradhyaDT`)** / Joint | Absorbed into `main` — Surrogate SHAP attribution, `bias-aperture` CLI, 5-model canonical benchmark |
-| **Phase 2 Extensions** | `main` (PRs #120–#152) | **Aaradhya (`@AaradhyaDT`)** / Joint | Delivered — Interactive Audit Studio (`ui/` & standalone HTML), `direct-audit`, Multi-Model Visual XAI suite (`explainability/`), Web Installer Portal (`site/`). Verification suite: **297 pytest tests**, **108/108 `scripts/verify.py` checks**. |
+| **Phase 2 Extensions** | `main` (PRs #120–#152) | **Aaradhya (`@AaradhyaDT`)** / Joint | Delivered — Interactive Audit Studio (`ui/` & standalone HTML), `direct-audit`, Multi-Model Visual XAI suite (`explainability/`), Web Installer Portal (`site/`). Verification suite: **360 pytest tests**, **133/133 `scripts/verify.py` checks**. |
 
 ---
 

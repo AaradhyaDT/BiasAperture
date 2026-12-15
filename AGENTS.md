@@ -48,7 +48,7 @@ BiasAperture/
 │   │   ├── fairness/              # WP4 — backend adapters, orchestration, metrics, statistics
 │   │   ├── report/                # Report context, analysis, narrative, rendering, PDF, reconciliation
 │   │   └── ui/                    # Audit Studio server, job manager, dataset scanner, serializer & templates
-│   └── tests/                     # Pytest suite organized by subsystem (297 tests)
+│   └── tests/                     # Pytest suite organized by subsystem (360 tests)
 ├── docs/                          # Meta-documentation, research benchmarks, and team briefings
 │   ├── research/                  # Canonical benchmarks, reference traces, and claim ledgers
 │   └── team_briefings/            # Plain-language 0-100% guide & defense playbook
@@ -59,7 +59,7 @@ BiasAperture/
 │   ├── sync.ps1                   # Full PowerShell synchronization engine
 │   ├── sync.bat                   # Windows execution wrapper
 │   ├── sync.sh                    # POSIX shell execution wrapper
-│   └── verify.py                  # Deterministic verification suite (108 checks)
+│   └── verify.py                  # Deterministic verification suite (133 checks)
 ├── BiasAperture_Audit_Studio.html # Standalone zero-Python Audit Studio bundle
 ├── install.bat / install.sh       # One-click local installers (--direct for PyTorch & Visual XAI)
 ├── launch_studio.bat / .sh        # One-click Audit Studio launchers
