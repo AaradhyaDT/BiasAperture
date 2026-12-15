@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -15,6 +15,47 @@ from scripts.build_site import CANONICAL_SAMPLE_CSV_FILES, build_site
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SITE_DIR = REPO_ROOT / "site"
+
+
+class _InlineScriptExtractor(HTMLParser):
+    """Extract non-JSON inline <script> blocks using stdlib HTML parsing."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[str] = []
+        self._in_executable_script = False
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "script":
+            return
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if "src" in attr_map:
+            return
+        if "application/json" in attr_map.get("type", "").lower():
+            return
+        self._in_executable_script = True
+        self._chunks = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_executable_script:
+            self._chunks.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script" and self._in_executable_script:
+            body = "".join(self._chunks)
+            if body.strip():
+                self.scripts.append(body)
+            self._in_executable_script = False
+            self._chunks = []
+
+
+def _extract_inline_executable_scripts(html: str) -> list[str]:
+    """Return executable inline script bodies from HTML without regex tag matching."""
+    extractor = _InlineScriptExtractor()
+    extractor.feed(html)
+    extractor.close()
+    return extractor.scripts
 
 
 def test_pyproject_declares_template_package_data() -> None:
@@ -65,13 +106,7 @@ def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:
     assert "<script src=" not in lower
     assert '<link rel="stylesheet" href="http' not in lower
 
-    scripts = [
-        body
-        for attrs, body in re.findall(
-            r"<script([^>]*)>(.*?)</script>", html, flags=re.DOTALL | re.IGNORECASE
-        )
-        if "application/json" not in attrs.lower() and body.strip()
-    ]
+    scripts = _extract_inline_executable_scripts(html)
     assert len(scripts) == 1
 
     node_bin = shutil.which("node")

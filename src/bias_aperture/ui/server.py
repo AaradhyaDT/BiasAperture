@@ -83,6 +83,13 @@ _SAMPLE_CSV_BY_FILENAME: dict[str, str] = {
 }
 
 
+def _sanitize_export_filename_stem(raw_id: str) -> str:
+    """Return an ASCII header-safe filename stem free of CR/LF or quotes."""
+    no_crlf = raw_id.replace("\r", "").replace("\n", "")
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", no_crlf).strip("_")
+    return cleaned or "audit"
+
+
 def _resolve_research_dir() -> Path:
     """Locate docs/research directory from cwd or package repository root."""
     cwd_candidate = (Path.cwd() / "docs" / "research").resolve()
@@ -785,25 +792,44 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         export_format = payload.get("format", "html").lower()
 
         try:
+            if not isinstance(model_id, str):
+                self._send_error_json("Invalid preset model ID.", status=400)
+
+                return
+
             canonical_data = load_canonical_presets()
 
-            model_data = canonical_data.get("presets", {}).get(model_id)
+            presets = canonical_data.get("presets", {})
+
+            model_data = presets.get(model_id)
 
             with _CUSTOM_REPORTS_LOCK:
                 custom_context = getattr(self.server, "custom_audit_contexts", {}).get(
                     payload.get("audit_id")
                 )
 
-            if not model_data and not (model_id == "custom" and custom_context):
-                self._send_error_json(f"Unknown preset model ID: {model_id}")
+            if model_id == "custom" and custom_context:
+                safe_model_id = "custom"
+            else:
+                canonical_key = next(
+                    (
+                        key
+                        for key in presets
+                        if isinstance(key, str) and key == model_id
+                    ),
+                    None,
+                )
+                if not model_data or canonical_key is None:
+                    self._send_error_json(f"Unknown preset model ID: {model_id}")
 
-                return
+                    return
+                safe_model_id = _sanitize_export_filename_stem(canonical_key)
 
             from bias_aperture.report.reconciliation_extraction import (
                 extract_metrics_and_context_from_html,
             )
 
-            report_filename = f"audit_report_val_{model_id}_race.html"
+            report_filename = f"audit_report_val_{safe_model_id}_race.html"
 
             report_dir = Path(__file__).resolve().parents[3] / "report"
             report_path = report_dir / report_filename
@@ -820,12 +846,12 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 }
 
                 report_path = report_dir / mapping.get(
-                    model_id, "audit_report_val_resnet_race.html"
+                    safe_model_id, "audit_report_val_resnet_race.html"
                 )
 
             context = (
                 custom_context
-                if model_id == "custom"
+                if safe_model_id == "custom"
                 else extract_metrics_and_context_from_html(report_path)
             )
 
@@ -855,10 +881,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
                     self.send_header("Content-Type", "application/pdf")
 
-                    self.send_header(
-                        "Content-Disposition",
-                        f'attachment; filename="BiasAperture_{model_id}_audit.pdf"',
+                    pdf_disposition = (
+                        f'attachment; filename="BiasAperture_{safe_model_id}_audit.pdf"'
                     )
+                    self.send_header("Content-Disposition", pdf_disposition)
 
                     self.send_header("Content-Length", str(len(pdf_bytes)))
 
@@ -885,10 +911,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
                 self.send_header("Content-Type", "text/html; charset=utf-8")
 
-                self.send_header(
-                    "Content-Disposition",
-                    f'attachment; filename="BiasAperture_{model_id}_audit.html"',
+                html_disposition = (
+                    f'attachment; filename="BiasAperture_{safe_model_id}_audit.html"'
                 )
+                self.send_header("Content-Disposition", html_disposition)
 
                 self.send_header("Content-Length", str(len(body)))
 
