@@ -136,9 +136,11 @@ BiasAperture focuses on four foundational disparity metrics, evaluating both mar
 
 ## Installation & Quick Start
 
+New here? Follow the [step-by-step guide](https://aaradhyadt.github.io/BiasAperture/#guide), from install to exported report.
+
 Choose the setup tier that matches what you need:
 
-1. **Zero-Install Browser Studio (Standalone)**: Open [`BiasAperture_Audit_Studio.html`](BiasAperture_Audit_Studio.html) directly in any browser to inspect all 5 canonical models and audit prediction CSV/JSON files offline (0 Python, 0 dependencies).
+1. **Zero-Install Browser Studio (Standalone)**: Open [`BiasAperture_Audit_Studio.html`](BiasAperture_Audit_Studio.html) directly in any browser to inspect all 5 canonical models offline (0 Python, 0 dependencies). Auditing your own CSV/JSON files or models needs the local app below.
 2. **One-Click Local Installer (Windows / Linux / macOS)**:
    - **Windows**:
      ```bat
@@ -176,7 +178,7 @@ Once deployed via GitHub Pages (`.github/workflows/pages.yml` on the public mirr
   ```
 - **macOS / Linux (Bash)**:
   ```bash
-  curl -LsSf https://aaradhyadt.github.io/BiasAperture/install.sh | sh
+  curl -LsSf https://aaradhyadt.github.io/BiasAperture/install.sh | bash
   ```
 
 ### One-Click Direct Dataset → Inference → Audit (CLI)
