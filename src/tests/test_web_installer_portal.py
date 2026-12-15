@@ -87,6 +87,30 @@ def test_portal_html_contract_zero_cdn_and_valid_js(tmp_path: Path) -> None:
         assert proc.returncode == 0, f"Portal inline JS failed:\n{proc.stderr}"
 
 
+def test_portal_guide_names_match_studio_controls() -> None:
+    """The step-by-step guide must use names the Audit Studio really shows."""
+    html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
+    template = REPO_ROOT / "src/bias_aperture/ui/templates/audit_studio.html.j2"
+    studio = template.read_text(encoding="utf-8")
+    guide = html.split('id="guide"', 1)[1].split("</section>", 1)[0]
+    assert 'href="#guide"' in html
+    assert "bias-aperture ui" in guide
+    for name in (
+        "Predictions CSV",
+        "Direct Model",
+        "Demographic Group",
+        "Run Audit",
+        "Run 1-Click Direct Audit",
+        "Fairness metrics",
+        "Demographic groups",
+        "Compare models",
+        "Export HTML",
+        "Print / Save PDF",
+    ):
+        assert name in guide, f"Guide no longer mentions {name!r}"
+        assert name in studio, f"Studio no longer shows {name!r}"
+
+
 @pytest.mark.parametrize(
     ("mode", "exit_code"), [("core", 0), ("direct", 0), ("core", 7)]
 )
