@@ -76,10 +76,10 @@ not alone establish discriminatory classification errors.
 
 | Metric | Point estimate | 95% stratified BCa interval | Raw p-value | Holm-adjusted p-value |
 | --- | ---: | --- | ---: | ---: |
-| DPD | 0.192464 | [0.155607, 0.222179] | 2.806654e-26 | 3.929316e-25 |
-| DIR | 0.712729 | [0.676473, 0.760359] | 2.806654e-26 | 3.929316e-25 |
-| EOP | 0.053343 | [0.034048, 0.068594] | 3.173851e-10 | 5.078162e-09 |
-| EOD | 0.053343 | [0.034731, 0.068322] | 6.347703e-10 | 9.521554e-09 |
+| DPD | 0.192464 | [0.155307, 0.222116] | 2.806654e-26 | 3.929316e-25 |
+| DIR | 0.712729 | [0.676628, 0.761137] | 2.806654e-26 | 3.929316e-25 |
+| EOP | 0.053343 | [0.034684, 0.068944] | 3.173851e-10 | 5.078162e-09 |
+| EOD | 0.053343 | [0.035487, 0.068562] | 6.347703e-10 | 9.521554e-09 |
 
 The selection-rate Pearson chi-square is **133.137154**, df=6. DPD/DIR test
 prediction-rate equality; EOP conditions on annotated Male records; EOD combines

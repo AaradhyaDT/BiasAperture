@@ -156,7 +156,7 @@ The pipeline computes four distinct legal and statistical metrics, answering two
   * Evaluates whether the 19.2% gap is genuine or just lucky sampling variation. On 10,954 rows, $p < 0.0001$, confirming the disparity is statistically significant at $\alpha = 0.05$.
 * **95% BCa Bootstrap Confidence Intervals ($B = 1,000$ resamples):**
   * Why not standard $\pm 1.96 \text{SE}$? Demographic subgroups have skewed distributions. Standard bell-curve intervals can produce impossible bounds or drift outside $[0, 1]$.
-  * BiasAperture resamples the test cohort 1,000 times using **Bias-Corrected and Accelerated (BCa)** adjustments, producing the whisker interval **$[0.156, 0.222]$**. Because the entire interval sits above $0.10$, we are 95% certain that the model breaches parity in deployment.
+  * BiasAperture resamples the test cohort 1,000 times using **Bias-Corrected and Accelerated (BCa)** adjustments, producing the whisker interval **$[0.155, 0.222]$**. Because the entire interval sits above $0.10$, we are 95% certain that the model breaches parity in deployment.
 
 #### E. Explainability: Surrogate Attribution vs. Native Pixel SHAP (Deferred)
 * **The Problem:** Explaining why a model fails on certain demographics usually requires pixel-space Kernel SHAP (deferred). But running native SHAP on 10,954 images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.

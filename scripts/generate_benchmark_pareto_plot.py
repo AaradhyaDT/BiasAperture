@@ -28,24 +28,24 @@ def main():
 
     # Data from docs/research/canonical_model_comparison_results.json
     dir_vals = [0.713, 0.725, 0.851, 0.527, 0.557]
-    dir_ci_low = [0.676, 0.694, 0.818, 0.493, 0.512]
-    dir_ci_high = [0.760, 0.778, 0.889, 0.580, 0.597]
+    dir_ci_low = [0.677, 0.694, 0.819, 0.493, 0.512]
+    dir_ci_high = [0.761, 0.778, 0.889, 0.582, 0.597]
     dir_err = [
         [d - low for d, low in zip(dir_vals, dir_ci_low, strict=True)],
         [high - d for d, high in zip(dir_vals, dir_ci_high, strict=True)],
     ]
 
     eod_vals = [0.053, 0.112, 0.232, 0.276, 0.246]
-    eod_ci_low = [0.035, 0.085, 0.184, 0.232, 0.209]
-    eod_ci_high = [0.068, 0.133, 0.269, 0.306, 0.275]
+    eod_ci_low = [0.035, 0.085, 0.183, 0.233, 0.208]
+    eod_ci_high = [0.069, 0.133, 0.269, 0.307, 0.275]
     eod_err = [
         [e - low for e, low in zip(eod_vals, eod_ci_low, strict=True)],
         [high - e for e, high in zip(eod_vals, eod_ci_high, strict=True)],
     ]
 
     dpd_vals = [0.192, 0.184, 0.112, 0.277, 0.283]
-    dpd_ci_low = [0.156, 0.143, 0.082, 0.240, 0.248]
-    dpd_ci_high = [0.222, 0.209, 0.138, 0.308, 0.321]
+    dpd_ci_low = [0.155, 0.143, 0.082, 0.236, 0.248]
+    dpd_ci_high = [0.222, 0.209, 0.137, 0.308, 0.321]
     dpd_err = [
         [dp - low for dp, low in zip(dpd_vals, dpd_ci_low, strict=True)],
         [high - dp for dp, high in zip(dpd_vals, dpd_ci_high, strict=True)],

@@ -20,11 +20,11 @@
       \begin{card}{Five Cooperating Architectural Modules}
         \scriptsize
         \begin{enumerate}\scriptsize
-          \item \textbf{Data Ingestion \& Alignment:} Reads FairFace; validates formats; maps labels into unified schema.
-          \item \textbf{Model Interface:} Framework-agnostic prediction ingestion (CSV/JSON or PyTorch model).
-          \item \textbf{Fairness Engine:} Strategy pattern over Fairlearn \& AIF360; computes Core Four metrics + stats.
-          \item \textbf{Explainability Layer:} Demographic surrogate attribution plus architecture-aware Visual XAI (\texttt{Grad-CAM}, Occlusion, \texttt{GMAR}, Contrastive, \texttt{Eigen-CAM}).
-          \item \textbf{Report \& Studio:} Offline HTML dossier + A4 Blink PDF, interactive Audit Studio, and \texttt{direct-audit} runner.
+          \item \textbf{Ingestion:} Align FairFace records and labels.
+          \item \textbf{Model interface:} Load CSV, JSON or PyTorch predictions.
+          \item \textbf{Fairness engine:} Compute four metrics and their confidence intervals.
+          \item \textbf{Explainability:} Show demographic and visual attributions.
+          \item \textbf{Reporting:} Explore audits in Studio or export HTML and PDF.
         \end{enumerate}
       \end{card}
 
@@ -32,9 +32,9 @@
       \begin{statcard}{SOLID Design Rigor}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item \textbf{Single Responsibility:} Each module owns one stage.
-          \item \textbf{Open/Closed (Strategy):} Adding backends/metrics requires no engine modifications.
-          \item \textbf{Dependency Inversion:} Pipeline depends on abstract interfaces, never concrete vendor libraries.
+          \item \textbf{Single responsibility:} One stage per module.
+          \item \textbf{Open/closed:} Add metrics through strategies.
+          \item \textbf{Dependency inversion:} Use shared interfaces.
         \end{itemize}
       \end{statcard}
     \end{column}
