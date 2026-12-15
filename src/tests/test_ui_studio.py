@@ -754,7 +754,9 @@ def test_skin_tone_report_evidence(values) -> None:
     assert json.loads(embedded.group(1))["example"]["skin_tone_evidence"] == evidence
     assert "ita-l-slider" not in html
     assert "ita-b-slider" not in html
-    assert "Skin-tone measurements are unavailable for this audit." in html
+    assert "tab-ita" not in html
+    assert "Skin-tone evidence" not in html
+    assert "Skin-tone measurements are unavailable for this audit." not in html
 
 
 def test_cli_studio_subcommand_dispatch() -> None:
