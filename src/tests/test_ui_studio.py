@@ -269,6 +269,7 @@ def test_standalone_html_r015_offline_and_anti_slop_contract() -> None:
         or "https://www.w3.org" in html_content
         or "https://github.com" in html_content
         or "https://schema.org" in html_content
+        or "https://aaradhyadt.github.io/BiasAperture/" in html_content
     )
     assert not re.findall(
         r'<script[^>]+src=["\'](http[s]?://[^"\']+)["\']', html_content, re.I
@@ -1257,6 +1258,21 @@ def test_dual_input_mode_ui_contract() -> None:
     ):
         assert token in html
     assert "Users\\" not in html and "Users/" not in html
+
+
+def test_standalone_guidance_points_to_local_app() -> None:
+    """The hosted build must not promise audits that need the Python server."""
+    html = build_standalone_studio_html()
+    assert html.count('href="https://aaradhyadt.github.io/BiasAperture/"') == 2
+    assert "View Precomputed Results" in html
+    for misleading in (
+        "Use Upload Predictions CSV Instead",
+        "requires the local FairFace validation images",
+        "Works without local FairFace images",
+    ):
+        assert misleading not in html
+    portal = Path("site/index.html").read_text(encoding="utf-8")
+    assert "drop a predictions CSV/JSON file immediately" not in portal
 
 
 def test_guided_demo_tour_contract_and_print_isolation() -> None:

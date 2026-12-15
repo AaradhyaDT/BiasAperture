@@ -815,6 +815,8 @@
 
         }
 
+        .mode-helper-note a { color: inherit; }
+
         .mode-helper-note {
 
             font-size: 0.72rem;
@@ -2424,7 +2426,9 @@
                         <input type="file" id="file-input" accept=".csv,.json" style="display: none;">
 
                     </div>
-                    <p class="mode-helper-note">Works without local FairFace images (browser or local server).</p>
+
+                    <p class="mode-helper-note">This page only previews a file's columns and row count. To audit it, <a href="https://aaradhyadt.github.io/BiasAperture/" target="_blank" rel="noopener noreferrer">install the local app</a> and run <code>bias-aperture ui</code>.</p>
+
                     <div class="sample-csv-actions">
                         <button type="button" class="btn btn-subtle" id="open-sample-csv-btn">Preview Sample CSV</button>
                         <a class="btn btn-subtle" id="quick-download-csv-link" href="./samples/reference_audit_records.csv" download="reference_audit_records.csv">Download .csv</a>
@@ -2532,9 +2536,9 @@
 
                     <div id="direct-model-fallback" style="display: none; flex-direction: column; gap: 8px;">
                         <p class="mode-helper-note" id="direct-fallback-note">
-                            Direct model inference requires the local FairFace validation images and labels (see <code>scripts/FAIRFACE_IMAGES_SETUP.md</code>). Use precomputed predictions when images are unavailable.
+                            <a href="https://aaradhyadt.github.io/BiasAperture/" target="_blank" rel="noopener noreferrer">Install the local app</a> with the Direct Model option, then run <code>bias-aperture ui</code>. It fetches FairFace sample images automatically if you don't have them.
                         </p>
-                        <button type="button" class="btn btn-primary" id="switch-to-csv-btn" style="justify-content: center;">Use Upload Predictions CSV Instead</button>
+                        <button type="button" class="btn btn-primary" id="switch-to-csv-btn" style="justify-content: center;">View Precomputed Results</button>
                     </div>
                 </div>
 
@@ -4981,7 +4985,7 @@
 
                         runAuditBtn.disabled = false;
 
-                        alert("In Standalone Zero-Python Mode, connect to 'bias-aperture ui' or 'make ui' to run full bootstrap resampling and SHAP surrogates on custom files.");
+                        alert("This page can't run audits. Install the local app from https://aaradhyadt.github.io/BiasAperture/ and run 'bias-aperture ui'.");
 
                     }, 500);
 
@@ -5257,7 +5261,7 @@
                         fairfaceStatusBadge.textContent = "STANDALONE";
                     }
                     if (fairfaceStatusText) {
-                        fairfaceStatusText.textContent = "Standalone Browser Mode cannot scan disk or run PyTorch models. Launch 'bias-aperture ui' locally with FairFace images (scripts/FAIRFACE_IMAGES_SETUP.md) or upload predictions CSV.";
+                        fairfaceStatusText.textContent = "This page can't run models. Direct Model needs the local app.";
                     }
                     if (rescanFairfaceBtn) rescanFairfaceBtn.style.display = "none";
                     if (directModelControls) directModelControls.style.display = "none";
@@ -5331,7 +5335,9 @@
             if (switchToCsvBtn) {
                 switchToCsvBtn.addEventListener("click", () => {
                     switchInputMode("csv");
-                    if (fileDropzone) fileDropzone.focus?.();
+                    const activePreset = document.querySelector(".preset-pill.active");
+                    activePreset?.focus({ preventScroll: true });
+                    document.getElementById("overview")?.scrollIntoView();
                 });
             }
             if (copyDirectCmdBtn && directModelCliCmd) {
