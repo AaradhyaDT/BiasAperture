@@ -16,7 +16,7 @@
           \textbf{ResNet-34}   & 21.3M & 96.2\% & 0.192 & 0.713 & \textbf{0.053} & \hlteal{\textbf{PASS (Error)}} \\
           \textbf{ResNet-50}   & 25.6M & 91.0\% & 0.184 & 0.725 & 0.112 & \hlamber{\textbf{WARN}} \\
           \textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} & \textbf{0.851} & 0.232 & \hlteal{\textbf{PASS (Select)}} \\
-          \textbf{ViT-B/16 gc-2} & 85.8M & 82.8\% & 0.277 & 0.527 & 0.276 & \hlcoral{\textbf{FAIL}} \\
+          \textbf{ViT-B/16 gc-2} & 85.8M & 82.7\% & 0.277 & 0.527 & 0.276 & \hlcoral{\textbf{FAIL}} \\
           \textbf{SigLIP}      & 92.9M & 85.3\% & 0.283 & 0.557 & 0.246 & \hlcoral{\textbf{FAIL}} \\
           \bottomrule
         \end{tabular}
@@ -25,12 +25,12 @@
       \end{card}
 
       \vspace{0.05cm}
-      \begin{statcard}{The Kleinberg / Chouldechova Pareto Frontier}
+      \begin{statcard}{Selection Parity vs.\ Error Parity}
         \fontsize{5.5pt}{7pt}\selectfont
         \begin{itemize}\tiny
           \item \textbf{Error Parity (ResNet-34):} Low error disparity ($\text{EOD}=0.053 \le 0.10$), but inherits base rate skew ($\text{DIR}=0.713$).
           \item \textbf{Selection Parity (ViT gc-1):} Satisfies EEOC 4/5ths rule ($\text{DIR}=0.851 \ge 0.80$), but inflates error disparity ($\text{EOD}=0.232$).
-          \item \textbf{Mathematical Impossibility:} When demographic base rates differ, error parity and selection parity cannot be simultaneously satisfied.
+          \item \textbf{Observed Trade-Off:} None of these five models met both cutoffs. With unequal base rates, \emph{exact} parity on both requires $\text{TPR}=\text{FPR}$.
         \end{itemize}
       \end{statcard}
     \end{column}

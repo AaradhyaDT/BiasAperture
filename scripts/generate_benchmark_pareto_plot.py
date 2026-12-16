@@ -1,6 +1,6 @@
 """
 generate_benchmark_pareto_plot.py — Generate high-resolution empirical fairness
-benchmark and Kleinberg-Chouldechova Pareto trade-off visualization for thesis.
+benchmark and selection-vs-error parity trade-off visualization for thesis.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def main():
     ax1.legend(loc="upper right", framealpha=0.92, fontsize=7.5)
 
     # -------------------------------------------------------------
-    # Panel B: Kleinberg-Chouldechova Pareto Frontier
+    # Panel B: Selection parity vs. error parity
     # -------------------------------------------------------------
     colors = ["#166534", "#B45309", "#0F766E", "#991B1B", "#7C3AED"]
     markers = ["o", "s", "^", "D", "v"]
@@ -157,7 +157,7 @@ def main():
     ax2.text(
         0.88,
         0.05,
-        "Dual Compliance Zone\n(Empty: Impossibility)",
+        "Dual Compliance Zone\n(None of the 5 models)",
         ha="center",
         va="center",
         fontsize=6.8,
@@ -222,7 +222,7 @@ def main():
 
     ax2.set_xlabel(r"Selection Parity: Disparate Impact Ratio (DIR $\geq$ 0.80)")
     ax2.set_ylabel(r"Error Parity: Equalized Odds Difference (EOD $\leq$ 0.10)")
-    ax2.set_title("(b) The Kleinberg--Chouldechova Pareto Trade-Off")
+    ax2.set_title("(b) Selection Parity vs. Error Parity")
     ax2.set_xlim(0.44, 0.96)
     ax2.set_ylim(0.0, 0.40)
     ax2.grid(True, linestyle="--", alpha=0.4)

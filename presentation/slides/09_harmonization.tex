@@ -5,16 +5,16 @@
 
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{alertcard}{Vendor Mathematical Conflicts}
+      \begin{alertcard}{Metric Definition Pitfalls}
         \scriptsize
-        Reusing toolkits like Fairlearn and AIF360 out-of-the-box introduces hidden numerical divergence:
+        Reusing toolkits like Fairlearn and AIF360 without matching definitions gives numbers that look comparable but are not:
         \vspace{0.05cm}
         \begin{enumerate}\scriptsize
-          \item \textbf{EOD Divergence:}
+          \item \textbf{Similar Names, Different Metrics:}
           \begin{itemize}\tiny
-            \item Fairlearn computes \hlcoral{worst-case max gap}:
+            \item \texttt{equalized\_odds\_difference} is the \hlteal{max gap} in both libraries:
             $$\max(\Delta\text{TPR}, \Delta\text{FPR})$$
-            \item AIF360's \texttt{average\_odds\_difference} computes \hlcoral{arithmetic mean}:
+            \item AIF360's \texttt{average\_odds\_difference} is a separate metric, a \hlcoral{signed mean}:
             $$\frac{1}{2}(\Delta\text{TPR} + \Delta\text{FPR})$$
           \end{itemize}
           \item \textbf{EOP Sign Mismatch:}
@@ -32,7 +32,7 @@
         Adapter abstraction guaranteeing cross-backend mathematical consistency:
         \vspace{0.05cm}
         \begin{itemize}\scriptsize
-          \item \textbf{EOD Harmonization:} Standardized to the \hlteal{worst-case max gap} (Hardt et al., 2016) in both backends.
+          \item \textbf{EOD Contract:} Always the \hlteal{worst-case max gap}, never average odds, in both backends.
           \item \textbf{EOP Harmonization:} Normalized via absolute difference adapter ($|\text{EOP}| \ge 0$).
           \item \textbf{Symmetric Bounded DIR:} Enforces symmetric bounded ratio:
           $$\text{DIR} = \min_a \text{rate}_a \,/\, \max_a \text{rate}_a \in [0, 1]$$

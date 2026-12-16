@@ -22,9 +22,9 @@
 
     \begin{column}{0.48\textwidth}
       \begin{statcard}{The Mathematical Gap}
-        \scriptsize Toolkits natively disagree:
+        \scriptsize Toolkits need a shared contract:
         \begin{itemize}\tiny
-          \item Native Fairlearn \& AIF360 calculate \hlcoral{divergent Equalized Odds} on identical data.
+          \item Native EOD agrees, but AIF360's \hlcoral{average odds} is a different metric that is easily confused with it.
           \item Sign conventions for EOP conflict.
           \item Neither library provides $n < 30$ support guards, FWER-controlled $\chi^2$ testing, or offline regulatory crosswalks.
         \end{itemize}

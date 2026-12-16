@@ -100,9 +100,9 @@ For multi-class targets, such as FairFace’s 9 age categories, we implement Mac
 
 ### Slide 9: Heterogeneous Backend Harmonization
 **Speaker: Aaradhya**
-> *"A key engineering contribution of our work is identifying and resolving mathematical divergences between established libraries.  
-When computing Equalized Odds Difference on identical data, Fairlearn calculates the worst-case max gap across TPR and FPR disparities, whereas native AIF360 calculates their arithmetic mean. Furthermore, AIF360 produces a signed difference relative to an arbitrary privileged group, whereas Fairlearn uses an unsigned magnitude. Additionally, selecting an arbitrary 'privileged' group across 7 non-ordinal racial categories is conceptually ungrounded.  
-BiasAperture reconciles these divergences in our adapter layer: we standardize EOD to the worst-case max gap, normalize EOP to absolute magnitude, and enforce a symmetric, bounded Disparate Impact Ratio ($\min/\max \in [0, 1]$). On identical inputs, both backends now yield identical, auditable numbers."*
+> *"A key engineering contribution of our work is putting two established libraries on one explicit set of metric definitions.  
+For Equalized Odds Difference, both libraries return the worst-case max gap across TPR and FPR disparities, and they agree: 0.30 each on our test fixture. The trap is that AIF360 also offers average odds difference, a signed mean of the two gaps, which is a different metric with a similar name. For Equal Opportunity, AIF360 returns a signed difference relative to an arbitrary privileged group, whereas Fairlearn uses an unsigned magnitude. Additionally, selecting an arbitrary 'privileged' group across 7 non-ordinal racial categories is conceptually ungrounded.  
+BiasAperture fixes these choices in our adapter layer: EOD is always the worst-case max gap, EOP is an absolute magnitude, and we enforce a symmetric, bounded Disparate Impact Ratio ($\min/\max \in [0, 1]$). On identical inputs, both backends now yield identical, auditable numbers."*
 
 ---
 
@@ -110,8 +110,8 @@ BiasAperture reconciles these divergences in our adapter layer: we standardize E
 **Speaker: Aaradhya**
 > *"As Watkins et al. (2022) demonstrated, disparity metrics are effect sizes, not standalone proof of bias. BiasAperture deploys a three-tier inferential defense to separate genuine systematic bias from random sampling variance.  
 Tier 1 enforces minimum sample size ($n \ge 30$) and metric-specific positive cell support ($n_+ \ge 5$).  
-Tier 2 performs Pearson’s $\chi^2$ contingency tests (with Fisher’s Exact fallback for small cell expectations), controlled by Holm-Bonferroni step-down correction to govern the Family-Wise Error Rate across multi-group hypothesis families.  
-Tier 3 computes 95% Bias-Corrected and Accelerated (BCa) bootstrap confidence intervals from 1,000 resamples, stratified within subgroups to hold observed sample sizes fixed, backed by automated percentile fallback policies for degenerate acceleration or boundary violations."*
+Tier 2 performs Pearson’s $\chi^2$ contingency tests (with Fisher’s Exact fallback for two-by-two tables with small expected counts). Holm-Bonferroni step-down correction controls the Family-Wise Error Rate within each metric family of a result batch.  
+Tier 3 computes 95% Bias-Corrected and Accelerated (BCa) bootstrap confidence intervals from 1,000 resamples, stratified within subgroups to hold observed sample sizes fixed, and it reports the interval as unavailable when the BCa correction is degenerate, rather than substituting an uncalibrated one."*
 
 ---
 
@@ -134,7 +134,7 @@ During preliminary data audits, we formally descoped UTKFace under Cut-List item
 ### Slide 13: Empirical Benchmark Findings on 10,954 Images
 **Speaker: Aaradhya**
 > *"We executed a full audit across all 10,954 FairFace validation images evaluating five distinct computer vision architectures: ResNet-34, ResNet-50, two fine-tunes of ViT-B/16, and SigLIP.  
-As detailed in our empirical results, a clear Pareto trade-off emerges governed by the Kleinberg--Chouldechova impossibility theorem. The convolutional ResNet-34 baseline achieves minimal error disparity with an Equalized Odds Difference of 0.053, passing regulatory tolerances, but inherits base rate skew resulting in a Disparate Impact Ratio of 0.713. Conversely, the Vision Transformer ViT-B/16 gc-1 satisfies the EEOC 80% four-fifths rule with a DIR of 0.851, but distorts error rates with an EOD of 0.232.  
+As detailed in our empirical results, none of these five models met both our selection and error cutoffs. That is an observed trade-off, not proof that no model could. What the mathematics rules out, when base rates differ, is exact parity on both, unless true- and false-positive rates are equal. The convolutional ResNet-34 baseline achieves minimal error disparity with an Equalized Odds Difference of 0.053, passing regulatory tolerances, but inherits base rate skew resulting in a Disparate Impact Ratio of 0.713. Conversely, the Vision Transformer ViT-B/16 gc-1 satisfies the EEOC 80% four-fifths rule with a DIR of 0.851, but distorts error rates with an EOD of 0.232.  
 Crucially, comparing the two ViT-B/16 checkpoints proves that fine-tuning lineage dominates base architecture: gc-1 passes selection parity, while gc-2 collapses to a DIR of 0.527 on identical backbone weights. Furthermore, the 92.9M SigLIP model fails both parity criteria with an EOD of 0.246 and DIR of 0.557, demonstrating that pretraining scale does not confer fairness."*
 
 ---
@@ -172,7 +172,7 @@ Our non-negotiable core — ingestion, fairness metrics, statistical testing, an
 
 ### Slide 18: Summary of Core Engineering Contributions
 **Speaker: Joint (Aaradhya & Tisha)**
-> **Aaradhya:** *"In summary, BiasAperture makes four core contributions: first, a vision-native auditing architecture tailored to computer vision pipelines; second, mathematical harmonization resolving vendor discrepancies between Fairlearn and AIF360."*  
+> **Aaradhya:** *"In summary, BiasAperture makes four core contributions: first, a vision-native auditing architecture tailored to computer vision pipelines; second, a harmonization layer that holds Fairlearn and AIF360 to the same metric definitions."*  
 > **Tisha:** *"Third, a three-tier inferential defense providing statistical credibility to fairness effect sizes; and fourth, a regulator-legible offline compliance dossier directly aligned with the EU AI Act and NIST AI RMF."*
 
 ---
@@ -189,7 +189,7 @@ Our non-negotiable core — ingestion, fairness metrics, statistical testing, an
 ### Scrutiny Question 1: "Aren't you just writing a wrapper around Fairlearn and AIF360?"
 **Answer (Aaradhya):**
 > *"No. The relationship between BiasAperture and Fairlearn or AIF360 is analogous to Docker and Linux cgroups. Docker did not invent cgroups or kernel namespaces, but it eliminated workflow friction and standardized containerization.  
-Existing fairness toolkits are tabular-first. Applying them to computer vision requires multi-class One-vs-Rest binarization, face alignment, intersectional slicing, and proxy feature attribution. More importantly, Fairlearn and AIF360 compute mathematically divergent definitions of Equalized Odds on identical data and use conflicting sign conventions. BiasAperture reconciles these mathematical divergences into an auditable contract, enforces $n \ge 30$ support guards that neither library provides, and outputs an offline compliance dossier crosswalked to the EU AI Act. That is an engineering contribution of systems integration and harmonization."*
+Existing fairness toolkits are tabular-first. Applying them to computer vision requires multi-class One-vs-Rest binarization, face alignment, intersectional slicing, and proxy feature attribution. More importantly, the libraries offer similarly named metrics that measure different things, such as AIF360's average odds versus equalized odds, and use different sign conventions for Equal Opportunity. BiasAperture pins these choices in an auditable contract, enforces $n \ge 30$ support guards that neither library provides, and outputs an offline compliance dossier crosswalked to the EU AI Act. That is an engineering contribution of systems integration and harmonization."*
 
 ---
 
