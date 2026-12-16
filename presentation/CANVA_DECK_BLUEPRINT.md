@@ -144,7 +144,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Visual Elements:**
   - **Tier 1 (Sample Guard):** $n \ge 30$ per slice, positive cell support $n_+ \ge 5$.
   - **Tier 2 (Hypothesis Testing):** Pearson’s $\chi^2$ contingency tests + Holm-Bonferroni FWER family-wise step-down correction ($\alpha = 0.05$).
-  - **Tier 3 (Uncertainty Bounds):** 95% BCa Bootstrap Confidence Intervals ($B \ge 1,000$ draws), stratified resampling, boundary-respecting percentile fallbacks.
+  - **Tier 3 (Uncertainty Bounds):** 95% BCa Bootstrap Confidence Intervals ($B \ge 1,000$ draws), stratified resampling, interval withheld when BCa is degenerate.
 - **Key Takeaway:** Separates genuine systematic algorithmic bias from random sampling variance.
 
 ---

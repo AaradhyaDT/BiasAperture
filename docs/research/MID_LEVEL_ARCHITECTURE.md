@@ -112,7 +112,7 @@ Every metric computation is validated by statistical confidence and hypothesis t
 1. **Bootstrap Uncertainty Engine**:
    - Resamples each demographic subgroup independently with replacement ($B \ge 1,000$).
    - Vectorized index generation via `numpy.random.Generator` seeded with distinct `SeedSequence` keys per `(metric_name, subgroup)`.
-   - Uses **BCa (Bias-Corrected and Accelerated)** percentiles with automatic fallback to standard percentile bootstrap when acceleration terms degenerate near boundaries ($n \approx 30$).
+   - Uses **BCa (Bias-Corrected and Accelerated)** percentiles and reports the interval as unavailable when the BCa correction is degenerate, with no percentile fallback.
 2. **Chi-Squared Independence Testing**:
    - Constructs $2 \times K$ contingency tables from observed prediction outcomes.
    - Evaluates independence using `scipy.stats.chi2_contingency` with Yates' continuity correction.

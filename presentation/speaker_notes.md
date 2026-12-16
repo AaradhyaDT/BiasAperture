@@ -111,7 +111,7 @@ BiasAperture fixes these choices in our adapter layer: EOD is always the worst-c
 > *"As Watkins et al. (2022) demonstrated, disparity metrics are effect sizes, not standalone proof of bias. BiasAperture deploys a three-tier inferential defense to separate genuine systematic bias from random sampling variance.  
 Tier 1 enforces minimum sample size ($n \ge 30$) and metric-specific positive cell support ($n_+ \ge 5$).  
 Tier 2 performs Pearson’s $\chi^2$ contingency tests (with Fisher’s Exact fallback for two-by-two tables with small expected counts). Holm-Bonferroni step-down correction controls the Family-Wise Error Rate within each metric family of a result batch.  
-Tier 3 computes 95% Bias-Corrected and Accelerated (BCa) bootstrap confidence intervals from 1,000 resamples, stratified within subgroups to hold observed sample sizes fixed, backed by automated percentile fallback policies for degenerate acceleration or boundary violations."*
+Tier 3 computes 95% Bias-Corrected and Accelerated (BCa) bootstrap confidence intervals from 1,000 resamples, stratified within subgroups to hold observed sample sizes fixed, and it reports the interval as unavailable when the BCa correction is degenerate, rather than substituting an uncalibrated one."*
 
 ---
 

@@ -6,7 +6,7 @@ Implements statistical hypothesis testing and uncertainty quantification:
    - Fixed observed subgroup strata resampling
    - Jackknife acceleration parameter calculation
    - Bias correction parameter estimation
-   - Empirical percentile fallback when |a| > 0.5 or boundaries degenerate
+   - Interval reported as unavailable when |a| > 0.5 or BCa degenerates
 2. Chi-Squared Independence Testing (NFR-001)
    - Contingency table construction across demographic strata
    - Scipy chi2_contingency with continuity correction
@@ -356,7 +356,7 @@ def compute_stratified_bootstrap_ci(
 
     Resampling is strictly conducted *within* each observed sensitive stratum
     to preserve group sample sizes. Computes jackknife acceleration parameter
-    and bias correction, falling back to percentile interval if degenerate or
+    and bias correction, returning ``(None, None)`` if degenerate or
     |a| > 0.5.
 
     Parameters
