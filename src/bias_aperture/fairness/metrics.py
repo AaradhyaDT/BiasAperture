@@ -54,8 +54,8 @@ def equalized_odds_difference(
 ) -> float:
     """Compute EOD = max(|ΔTPR|, |ΔFPR|) (Hardt et al. / Fairlearn).
 
-    This is the *worst-case max-gap* definition per R-005, not the
-    AIF360 native mean-gap.
+    This is the *worst-case max-gap* definition per R-005, not
+    AIF360's separate ``average_odds_difference``.
 
     Parameters
     ----------
