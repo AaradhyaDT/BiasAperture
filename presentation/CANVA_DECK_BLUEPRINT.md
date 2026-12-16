@@ -131,7 +131,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Speaker:** Aaradhya (1:00)
 - **Canva Layout:** 3-row comparison cards ("The Raw Divergence" $\to$ "BiasAperture Harmonization Adapter" $\to$ "Deterministic Parity").
 - **Visual Elements:**
-  - Row 1: Divergence callout (Fairlearn uses worst-case max gap unsigned; native AIF360 uses arithmetic mean signed; conflicting privileged groups).
+  - Row 1: Divergence callout (native EOD is the max gap in both libraries; AIF360's average odds is a separate signed mean; EOP sign conventions differ).
   - Row 2: Adapter logic blueprint showing mathematical mapping to canonical unsigned bounds.
   - Row 3: Parity badge: 100% agreement on identical validation data ($p$-value $< 10^{-6}$ agreement, zero tolerance drift).
 - **Key Takeaway:** Resolves subtle library divergences into a mathematically rigorous, standardized consensus.
@@ -144,7 +144,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Visual Elements:**
   - **Tier 1 (Sample Guard):** $n \ge 30$ per slice, positive cell support $n_+ \ge 5$.
   - **Tier 2 (Hypothesis Testing):** Pearson’s $\chi^2$ contingency tests + Holm-Bonferroni FWER family-wise step-down correction ($\alpha = 0.05$).
-  - **Tier 3 (Uncertainty Bounds):** 95% BCa Bootstrap Confidence Intervals ($B \ge 1,000$ draws), stratified resampling, boundary-respecting percentile fallbacks.
+  - **Tier 3 (Uncertainty Bounds):** 95% BCa Bootstrap Confidence Intervals ($B \ge 1,000$ draws), stratified resampling, interval withheld when BCa is degenerate.
 - **Key Takeaway:** Separates genuine systematic algorithmic bias from random sampling variance.
 
 ---
@@ -179,9 +179,9 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
     - **ResNet-34 (21.3M)**: Acc 96.2%, DPD 0.192, EOD 0.053 (PASS Error), DIR 0.713 (FAIL 4/5ths).
     - **ResNet-50 (25.6M)**: Acc 91.0%, DPD 0.184, EOD 0.112 (WARN), DIR 0.725 (FAIL 4/5ths).
     - **ViT-B/16 (gc-1, 85.8M)**: Acc 80.2%, DPD 0.112, EOD 0.232 (FAIL), DIR 0.851 (PASS 4/5ths).
-    - **ViT-B/16 (gc-2, 85.8M)**: Acc 82.8%, DPD 0.277, EOD 0.276 (FAIL), DIR 0.527 (FAIL 4/5ths).
+    - **ViT-B/16 (gc-2, 85.8M)**: Acc 82.7%, DPD 0.277, EOD 0.276 (FAIL), DIR 0.527 (FAIL 4/5ths).
     - **SigLIP (92.9M)**: Acc 85.3%, DPD 0.283, EOD 0.246 (FAIL), DIR 0.557 (FAIL 4/5ths).
-  - Key Insights: Kleinberg impossibility Pareto frontier; checkpoint lineage dominates architecture; scale does not guarantee fairness.
+  - Key Insights: none of the five models met both the DIR and EOD cutoffs; checkpoint lineage dominates architecture; scale does not guarantee fairness.
 - **Key Takeaway:** Hard empirical proof of accuracy vs fairness trade-offs and lineage sensitivity across contemporary CV models.
 
 ---

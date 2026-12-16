@@ -27,8 +27,8 @@
         \textbf{Contingency Testing \& FWER:}
         \begin{itemize}\scriptsize
           \item $\chi^2$ test of independence against demographic distributions.
-          \item \textbf{Fisher's Exact Test} fallback whenever expected cell frequency $E_{ij} < 5$.
-          \item \textbf{Holm-Bonferroni Correction:} Controls Family-Wise Error Rate (FWER) across multi-group and intersectional hypothesis slices:
+          \item \textbf{Fisher's Exact Test} fallback for $2 \times 2$ tables with any expected count $E_{ij} < 5$.
+          \item \textbf{Holm-Bonferroni Correction:} Controls Family-Wise Error Rate (FWER) within each metric family of a result batch:
           $$p_{(k)} \le \frac{\alpha}{m - k + 1}$$
         \end{itemize}
       \end{card}
@@ -53,8 +53,8 @@
     \end{column}
   \end{columns}
 
-  \vspace{0.2cm}
+  \vspace{-0.05cm}
   \begin{alertcard}{The Watkins et al. (2022) Principle}
-    \footnotesize \textit{"Disparity ratios and differences are effect sizes, not standalone proof of bias. They must always be contextualized by sample size, hypothesis testing, and rigorous confidence intervals."}
+    \scriptsize \textit{"Disparity ratios and differences are effect sizes, not standalone proof of bias. They must always be contextualized by sample size, hypothesis testing, and rigorous confidence intervals."}
   \end{alertcard}
 \end{frame}

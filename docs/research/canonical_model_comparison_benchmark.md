@@ -35,7 +35,7 @@ All metrics are evaluated across the protected `race` axis on $N = 10,954$ valid
 | **ResNet-34** (21.3M) | 96.2% | $0.192$ $[0.155, 0.222]^*$ | $0.713$ $[0.677, 0.761]^*$ | **$0.053$** $[0.035, 0.069]^*$ | **$0.053$** $[0.035, 0.069]^*$ | **PASS (Error Parity)**: Equalized odds disparity $\le 0.10$ |
 | **ResNet-50** (25.6M) | 91.0% | $0.184$ $[0.143, 0.209]^*$ | $0.725$ $[0.694, 0.778]^*$ | $0.112$ $[0.085, 0.133]^*$ | $0.102$ $[0.075, 0.131]^*$ | **WARN**: Disparity exceeds 0.10 tolerance |
 | **ViT-B/16 gc-1** (85.8M) | 80.2% | **$0.112$** $[0.082, 0.137]^*$ | **$0.851$** $[0.819, 0.889]^*$ | $0.232$ $[0.183, 0.269]^*$ | **$0.037$** $[0.023, 0.050]^*$ | **PASS (Selection Parity)**: Satisfies EEOC 4/5ths Rule ($\text{DIR} \ge 0.80$) |
-| **ViT-B/16 gc-2** (85.8M) | 82.8% | $0.277$ $[0.236, 0.308]^*$ | $0.527$ $[0.493, 0.582]^*$ | $0.276$ $[0.233, 0.307]^*$ | $0.276$ $[0.233, 0.307]^*$ | **FAIL**: Severe error disparity ($\text{EOD} > 0.15$) |
+| **ViT-B/16 gc-2** (85.8M) | 82.7% | $0.277$ $[0.236, 0.308]^*$ | $0.527$ $[0.493, 0.582]^*$ | $0.276$ $[0.233, 0.307]^*$ | $0.276$ $[0.233, 0.307]^*$ | **FAIL**: Severe error disparity ($\text{EOD} > 0.15$) |
 | **SigLIP** (92.9M) | 85.3% | $0.283$ $[0.248, 0.321]^*$ | $0.557$ $[0.512, 0.597]^*$ | $0.246$ $[0.208, 0.275]^*$ | $0.246$ $[0.205, 0.275]^*$ | **FAIL**: Severe error disparity ($\text{EOD} > 0.15$) |
 
 ---
@@ -43,7 +43,7 @@ All metrics are evaluated across the protected `race` axis on $N = 10,954$ valid
 ## Diagnostic Insights & Mathematical Trade-Offs
 
 1. **The Inherent Trade-Off Between Fairness Criteria**:
-   - As established by Kleinberg et al. (2016) and Chouldechova (2017), when base rates of the target condition differ across demographic groups, demographic parity ($\text{DPD} = 0, \text{DIR} = 1.0$) and equalized odds ($\text{EOD} = 0$) cannot simultaneously hold for an imperfect classifier.
+   - When base rates of the target condition differ across demographic groups, demographic parity ($\text{DPD} = 0, \text{DIR} = 1.0$) and equalized odds ($\text{EOD} = 0$) cannot both hold exactly unless the classifier's true- and false-positive rates are equal. This does not rule out meeting the $\text{DIR} \ge 0.80$ and $\text{EOD} \le 0.10$ cutoffs together; none of these five models did. Kleinberg et al. (2016) and Chouldechova (2017) prove related conflicts between calibration or predictive parity and error balance.
    - In the FairFace validation cohort, ground-truth annotated male proportions differ across racial groups, yielding an intrinsic base rate disparity of $\text{DPD} = 0.1839$. Consequently, a classifier exhibiting low error disparity (such as ResNet-34 with $\text{EOD} = 0.053$) naturally reflects underlying dataset base rates in its demographic parity metrics ($\text{DIR} = 0.713$).
 
 2. **Error Parity vs. Selection Parity Winners**:

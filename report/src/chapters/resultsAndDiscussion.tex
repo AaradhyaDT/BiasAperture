@@ -35,7 +35,7 @@ All models were evaluated on the binary perceived gender classification task ($\
 \textbf{ResNet-34} & 21.3M & 96.2\% & 0.192 $[0.155, 0.222]$ & 0.713 $[0.677, 0.761]$ & \textbf{0.053} $[0.035, 0.069]$ & \textcolor{ParityGreen}{\textbf{PASS (Error)}} \\
 \textbf{ResNet-50} & 25.6M & 91.0\% & 0.184 $[0.143, 0.209]$ & 0.725 $[0.694, 0.778]$ & 0.112 $[0.085, 0.133]$ & \textcolor{AlertAmber}{\textbf{WARN}} \\
 \textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} $[0.082, 0.137]$ & \textbf{0.851} $[0.819, 0.889]$ & 0.232 $[0.183, 0.269]$ & \textcolor{ParityGreen}{\textbf{PASS (Select)}} \\
-\textbf{ViT-B/16 gc-2} & 85.8M & 82.8\% & 0.277 $[0.236, 0.308]$ & 0.527 $[0.493, 0.582]$ & 0.276 $[0.233, 0.307]$ & \textcolor{AlertCrimson}{\textbf{FAIL}} \\
+\textbf{ViT-B/16 gc-2} & 85.8M & 82.7\% & 0.277 $[0.236, 0.308]$ & 0.527 $[0.493, 0.582]$ & 0.276 $[0.233, 0.307]$ & \textcolor{AlertCrimson}{\textbf{FAIL}} \\
 \textbf{SigLIP} & 92.9M & 85.3\% & 0.283 $[0.248, 0.321]$ & 0.557 $[0.512, 0.597]$ & 0.246 $[0.208, 0.275]$ & \textcolor{AlertCrimson}{\textbf{FAIL}} \\
 \bottomrule
 \end{tabular}
@@ -44,14 +44,20 @@ All models were evaluated on the binary perceived gender classification task ($\
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{src/images/benchmark_pareto_comparison.png}
-    \caption{Empirical evaluation of the five computer vision models on FairFace validation images ($N = 10{,}954$, Race Axis). (a) Disparity metrics with 95\% BCa bootstrap confidence interval error bars and regulatory thresholds (EEOC 80\% selection rule and 0.10 error parity tolerance). (b) The Kleinberg--Chouldechova Pareto trade-off between Selection Parity (DIR) and Error Parity (EOD), highlighting that the dual compliance zone is empty under unequal demographic base rates.}
+    \caption{Empirical evaluation of the five computer vision models on FairFace validation images ($N = 10{,}954$, Race Axis). (a) Disparity metrics with 95\% BCa bootstrap confidence interval error bars and regulatory thresholds (EEOC 80\% selection rule and 0.10 error parity tolerance). (b) The observed trade-off between Selection Parity (DIR) and Error Parity (EOD). None of the five models falls in the dual compliance zone.}
     \label{fig:benchmark_pareto}
 \end{figure}
 
-\section{The Kleinberg--Chouldechova Impossibility in Practice}
+\section{Selection Parity and Error Parity in Practice}
 \label{sec:results_impossibility}
 
-A central empirical insight from our audit is the practical manifestation of the Kleinberg--Chouldechova impossibility theorem \cite{kleinberg2016inherent,chouldechova2017fair}. The theorem establishes that whenever the base rate of positive labels $P(Y=1 \mid A=a)$ varies across demographic groups $A$, an algorithm cannot simultaneously satisfy Demographic Parity (equal selection rates) and Equalized Odds (equal false positive and false negative error rates), except in the trivial cases of perfect prediction or equalized base rates.
+A central empirical finding of our audit is a tension between Demographic Parity (equal selection rates) and Equalized Odds (equal true and false positive rates). If Equalized Odds holds exactly, every group shares the same rates $\text{TPR}$ and $\text{FPR}$, and the selection rate of group $a$ is
+\begin{equation}
+    \text{SR}_a = \text{FPR} + (\text{TPR} - \text{FPR})\,\pi_a, \qquad \pi_a = P(Y=1 \mid A=a).
+\end{equation}
+When the base rates $\pi_a$ differ, selection rates can therefore be equal only if $\text{TPR} = \text{FPR}$, meaning the predictions carry no information about the label. Perfect prediction is not an exception: it reproduces the unequal base rates. Kleinberg et al.\ and Chouldechova prove related conflicts between calibration or predictive parity and error balance \cite{kleinberg2016inherent,chouldechova2017fair}.
+
+This result concerns exact parity. It does not prevent a model from meeting the tolerances used here ($\text{DIR} \ge 0.80$ and $\text{EOD} \le 0.10$). That none of the five models met both is an empirical finding about these checkpoints on this cohort.
 
 In the FairFace validation cohort, natural demographic base rates for perceived gender exhibit substantial variation across racial cohorts (overall $P(\text{Male}) = 52.9\%$, ranging from $48.9\%$ in Latino/Hispanic to $67.3\%$ in Middle Eastern; base-rate $\text{DPD} = 0.184$). As illustrated in \Cref{fig:benchmark_pareto} and detailed in \Cref{tab:canonical_comparison}:
 \begin{itemize}
@@ -67,7 +73,7 @@ This quantitative tension illustrates why automated compliance tools must comput
 A critical finding emerges from the comparative audit between \textbf{ViT-B/16 gc-1} and \textbf{ViT-B/16 gc-2}. Both models share an identical backbone architecture (the 85.8-million-parameter Vision Transformer \texttt{google/vit-base-patch16-224-in21k} with 12 transformer encoder blocks and 768 hidden dimensions). However, their fine-tuning histories differ:
 \begin{itemize}
     \item \textbf{ViT-B/16 gc-1} achieves relatively balanced demographic selection ($\text{DIR} = 0.851$, $\text{DPD} = 0.112$), but lower aggregate accuracy ($80.2\%$).
-    \item \textbf{ViT-B/16 gc-2} achieves higher aggregate accuracy ($82.8\%$), but collapses catastrophically across all fairness dimensions: its Disparate Impact Ratio plunges to $\text{DIR} = 0.527$ and its error disparity escalates to $\text{EOD} = 0.276$.
+    \item \textbf{ViT-B/16 gc-2} achieves higher aggregate accuracy ($82.7\%$), but collapses catastrophically across all fairness dimensions: its Disparate Impact Ratio plunges to $\text{DIR} = 0.527$ and its error disparity escalates to $\text{EOD} = 0.276$.
 \end{itemize}
 
 This comparison confirms Claim R-023 in our research ledger: \textit{model architecture and parameter capacity alone do not govern demographic fairness}. Disparity is heavily modulated by fine-tuning loss objectives, batch composition, data augmentations, and early-stopping criteria. Consequently, organizations cannot certify model fairness based on base architecture or foundation weights; every downstream fine-tuned checkpoint requires an independent, rigorous diagnostic audit.
