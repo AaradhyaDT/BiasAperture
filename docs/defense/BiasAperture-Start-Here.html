@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiasAperture · Start here</title><style>
+*{box-sizing:border-box}body{font:17px/1.55 system-ui;color:#173740;background:#e7efed;margin:0}section{max-width:810px;padding:clamp(17px,5vw,46px);background:white;margin:22px auto;border-top:6px solid #097369}small{color:#056859;font-weight:700;letter-spacing:.07em}h1{font-size:2.15em;line-height:1.1;letter-spacing:-.04em;margin:14px 0}h2{font-size:1.16em;margin:22px 0 6px}p{margin:8px 0 13px}aside,details{padding:14px 18px;background:#e9f6f2;border-left:4px solid #087567;margin:16px 0}details{background:#fff5df;border-color:#dd9133}summary{cursor:pointer;font-weight:650}table{width:100%;border-collapse:collapse;font-size:.94em}td,th{padding:8px;text-align:left;border-bottom:1px solid #ccd9d7}th{background:#edf2f3}a{color:#006660;font-weight:650}footer{border-top:1px solid #bdd1cb;padding-top:12px;margin-top:20px}footer a{display:inline-block;padding:4px 7px}li{margin:6px 0}nav{margin:18px 0}nav a{margin-right:12px}@page{size:A4;margin:15mm}@media print{body{background:white;font:11pt/1.42 Arial}section{margin:0;padding:6mm 0;break-after:page}section:last-of-type{break-after:auto}nav{display:none}a{color:inherit;text-decoration:none}aside,details{padding:10px;margin:10px 0}h2{margin-top:15px}footer a{padding:2px 4px}*{print-color-adjust:exact}}</style>
+<section id="s1"><small>BIASAPERTURE &nbsp; / &nbsp; 01 OF 06 &nbsp; / &nbsp; 10 MIN</small>
+<h1>What did we actually build?</h1>
+<p>Imagine a spreadsheet with one row for each photo. Cover every column except these four.</p>
+<table><tr><th>Photo</th><th>Reference group</th><th>Dataset label</th><th>Model guessed</th></tr><tr><td>Example 1</td><td>A</td><td>Female</td><td>Male</td></tr></table>
+<p>The last two columns disagree. You have found <b>one mistake</b>. Now suppose you have thousands of photos. Does the model make this kind of mistake more often for some groups? How large is the difference? How much evidence do you have?</p>
+<aside><b>BiasAperture is the auditor.</b> A facial-analysis model makes the prediction. Our software checks patterns in those predictions, estimates uncertainty and produces a report.</aside>
+<h2>Four words you need today</h2>
+<p><b>FairFace</b> is the collection of photos and labels we used. A <b>checkpoint</b> is a saved version of a trained model. A <b>cohort</b> is a group of examples examined together. A <b>metric</b> is a number that answers a specific question.</p>
+<h2>Your actual experiment</h2>
+<p>Five saved models. The same 10,954 validation images for each. Seven groups based on FairFace’s race annotations. The prediction being scored was the dataset’s binary <b>perceived gender</b> label. Race was the grouping column. We did not use the benchmark to identify people or establish anyone’s self-identified gender.</p>
+<h2>Say this out loud</h2>
+<p>“We built a tool that checks whether facial-analysis models make different kinds of mistakes across groups. We tested five models on the same photos so we could compare their behavior.”</p>
+<details><summary>Cover the page. What went wrong in Example 1?</summary><p>The reference said Female and the model predicted Male. We count the mismatch in group A. One row alone tells us nothing about a group difference.</p></details>
+<p><b>Stop here today if you want.</b> If you can explain who predicts, who audits and what the groups mean, you have the foundation.</p>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q11">Q11</a> <a href="BiasAperture-Viva.html#q17">Q17</a> <a href="BiasAperture-Viva.html#q12">Q12</a></footer></section>
+<section id="s2"><small>02 OF 06 &nbsp; / &nbsp; 15 MIN &nbsp; / &nbsp; SLIDES 7–8, 16</small>
+<h1>Count first. Learn the names second.</h1>
+<p>For the next two pages use eight made-up photos from the project’s arithmetic test, with the groups renamed A and B. We code Male as <b>positive</b>. Here positive just means the label we chose to count.</p>
+<table><tr><th>Reference → guess</th><th>Plain English</th><th>A</th><th>B</th></tr>
+<tr><td>Male → Male</td><td>Correct positive (TP)</td><td>2</td><td>1</td></tr>
+<tr><td>Female → Male</td><td>False positive (FP)</td><td>1</td><td>0</td></tr>
+<tr><td>Male → Female</td><td>Missed positive (FN)</td><td>0</td><td>1</td></tr>
+<tr><td>Female → Female</td><td>Correct negative (TN)</td><td>1</td><td>2</td></tr></table>
+<p>This count of correct and incorrect guesses is called a <b>confusion matrix</b> when laid out as a grid of actual versus predicted labels.</p>
+<h2>Both groups got 3 of 4 correct. Are they alike?</h2>
+<p>Accuracy is 75% in each. A’s only error is a false positive. B’s only error is a missed positive. The accuracy score hides that difference.</p>
+<aside><b>Always ask “out of which photos?”</b> The number on the bottom of a fraction is the denominator. Most of the viva mathematics comes down to choosing it correctly.</aside>
+<table><tr><th>Question</th><th>A</th><th>B</th></tr>
+<tr><td>Out of all photos, how many guesses were Male? <b>Selection rate</b></td><td>3/4</td><td>1/4</td></tr>
+<tr><td>Out of reference Male photos, how many were caught? <b>True positive rate (TPR)</b></td><td>2/2</td><td>1/2</td></tr>
+<tr><td>Out of reference Female photos, how many were called Male? <b>False positive rate (FPR)</b></td><td>1/2</td><td>0/2</td></tr></table>
+<details><summary>Why is A’s false positive rate ½ instead of ¼?</summary><p>Only two reference negatives could become false positives. One did. Dividing by four answers a different question.</p></details>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q18">Q18</a> <a href="BiasAperture-Viva.html#q8">Q08</a></footer></section>
+<section id="s3"><small>03 OF 06 &nbsp; / &nbsp; 20 MIN &nbsp; / &nbsp; SLIDES 8–9</small>
+<h1>Four ways to compare groups</h1>
+<p>Keep the same eight photos. Selection rates are 75% and 25%. TPRs are 100% and 50%. FPRs are 50% and 0%.</p>
+<h2>1 &nbsp; How far apart are the guesses?</h2>
+<p><b>Demographic parity difference (DPD).</b> Subtract the smaller selection rate from the larger. 75% − 25% = <b>50 percentage points</b>, written 0.50. Equal rates give zero.</p>
+<h2>2 &nbsp; How large is one rate relative to the other?</h2>
+<p><b>Disparate impact ratio (DIR).</b> Divide the smaller selection rate by the larger. 25% ÷ 75% = <b>⅓</b>. Equal nonzero rates give 1. This ratio has no units.</p>
+<h2>3 &nbsp; Are both groups’ positives caught equally often?</h2>
+<p><b>Equal opportunity difference (EOP).</b> Subtract the TPRs. 100% − 50% = <b>50 points</b>. This measure ignores false positives.</p>
+<h2>4 &nbsp; What is the larger conditional gap?</h2>
+<p><b>Equalized odds difference (EOD).</b> Compare the TPR gap of 50 points with the FPR gap of 50 points. Take the larger. Here they tie, so EOD is <b>0.50</b>. For seven groups, find the highest and lowest rate separately for each gap.</p>
+<aside><b>Memory trick.</b> DPD and DIR use everybody. EOP looks at reference positives. EOD checks both reference classes. Three gaps aim for zero. The ratio aims for one.</aside>
+<details><summary>New example. TPR gap 4 points, FPR gap 23 points. What are EOP and EOD?</summary><p>EOP = 0.04. EOD = 0.23. That is almost exactly what happened with one of our real models on the next page.</p></details>
+<p><b>Slide 9 trap.</b> Two software libraries can agree on the biggest gap while also offering other ways to summarize it. Our test confirms both libraries’ equalized-odds functions agree. Average odds asks a different question.</p>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q21">Q21</a> <a href="BiasAperture-Viva.html#q22">Q22</a> <a href="BiasAperture-Viva.html#q24">Q24</a> <a href="BiasAperture-Viva.html#q1">Q01</a></footer></section><section id="s4"><small>04 OF 06 &nbsp; / &nbsp; 15 MIN &nbsp; / &nbsp; SLIDES 12–13</small>
+<h1>Read your results like a story</h1>
+<p>Start with two models. Read one column at a time. Accuracy is a percentage. The gaps and ratio are decimals.</p>
+<table><tr><th>Model</th><th>Accuracy</th><th>DPD</th><th>DIR</th><th>EOP</th><th>EOD</th></tr>
+<tr><td>ResNet-34</td><td>96.2%</td><td>0.192</td><td>0.713</td><td>0.053</td><td>0.053</td></tr>
+<tr><td>ViT gc-1</td><td>80.2%</td><td>0.112</td><td>0.851</td><td>0.037</td><td>0.232</td></tr></table>
+<h2>Which got more photos right?</h2><p>ResNet-34. It also had the smaller worst conditional gap, 5.3 points. But its selection ratio was only 0.713. Our project uses 0.80 as a comparison threshold for that ratio.</p>
+<h2>Why did ViT gc-1 look good on one measure?</h2>
+<p>It caught reference positives at broadly similar rates across groups. The difference between the highest and lowest was only 3.68 points. But look at what happened among reference negatives.</p>
+<table><tr><th>FairFace group label</th><th>False positives / negatives in reference</th><th>FPR</th></tr><tr><td>Black</td><td>390 / 757</td><td>51.52%</td></tr><tr><td>Middle Eastern</td><td>112 / 396</td><td>28.28%</td></tr></table>
+<p>Subtract those percentages. The gap is <b>23.24 points</b>. That is why EOD is 0.232 even though EOP is just 0.037.</p>
+<aside><b>Your slide 13 sentence.</b> “Which model looks better depends on which mistakes we care about. None of our five met both the 0.80 minimum ratio and the 0.10 maximum equalized-odds gap.”</aside>
+<details><summary>Did we prove that passing both is impossible?</summary><p>No. We observed five checkpoints. Other models could meet both thresholds. If challenged, Q02 gives a worked counterexample.</p></details>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q3">Q03</a> <a href="BiasAperture-Viva.html#q29">Q29</a> <a href="BiasAperture-Viva.html#q9">Q09</a> <a href="BiasAperture-Viva.html#q2">Q02</a></footer></section>
+<section id="s5"><small>05 OF 06 &nbsp; / &nbsp; 20 MIN &nbsp; / &nbsp; SLIDE 10</small>
+<h1>How much should I trust a gap?</h1>
+<p>Imagine a group with just two reference positives. Missing one changes its catch rate by 50 points. This is why the tool asks how much information went into each number.</p>
+<h2>Do we have enough examples to show it?</h2>
+<p>The project generally needs at least 30 examples per group. EOP also requires five reference positives. EOD requires five positives and five negatives. These rules screen very small samples. They cannot guarantee a stable result.</p>
+<h2>Would the estimate move if the sample changed?</h2>
+<p><b>Bootstrap</b> means repeatedly drawing from the observed rows, allowing repeats. We keep each group’s size fixed and recalculate the gap 1,000 times. A <b>confidence interval</b> describes uncertainty using that variation. BCa is the adjustment used to choose its endpoints. Learn its equation later.</p>
+<p>ResNet-50’s EOD was 0.112. Its reported 95% interval ran from 0.085 to 0.133. The 0.10 screen falls inside that interval, so be cautious about declaring the gap definitely above it.</p>
+<h2>Could chance explain the pattern?</h2>
+<p>A <b>p-value</b> asks how unusual a result at least this extreme would be if the tested equality held, under the test’s assumptions. It does not give the probability that a model is biased.</p>
+<p><b>Chi-square</b> compares observed counts with counts expected under independence. The code uses <b>Fisher’s exact test</b> for sparse two-by-two tables. <b>Holm</b> makes it harder to raise a false alarm when testing many related claims in a family.</p>
+<aside><b>Keep three questions separate.</b> How big is the gap? How uncertain is that estimate? Does it cross our chosen tolerance?</aside>
+<details><summary>How can a gap be statistically significant and still pass?</summary><p>We may have strong evidence that a gap differs from zero even though it is smaller than our chosen tolerance. ResNet-34’s EOD of 0.053 is one example.</p></details>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q26">Q26</a> <a href="BiasAperture-Viva.html#q35">Q35</a> <a href="BiasAperture-Viva.html#q6">Q06</a> <a href="BiasAperture-Viva.html#q5">Q05</a> <a href="BiasAperture-Viva.html#q39">Q39</a></footer></section>
+<section id="s6"><small>06 OF 06 &nbsp; / &nbsp; 20 MIN &nbsp; / &nbsp; SLIDES 6, 11, 15–18</small>
+<h1>Walk the panel through the tool</h1>
+<ol><li><b>Read the file.</b> In the demo, predictions already exist in a spreadsheet-like CSV file. Say which columns hold the reference label, prediction and group.</li>
+<li><b>Validate and group.</b> Check the labels and count usable examples. Keep missing evidence visible.</li>
+<li><b>Calculate and cross-check.</b> Fairlearn and AIF360 are existing software libraries. In default dual mode Fairlearn supplies the main result, and AIF360 provides a comparison. Both share parts of our code.</li>
+<li><b>Measure uncertainty.</b> Apply the checks on page 5. Show which conclusions the data support.</li>
+<li><b>Explain cautiously.</b> A simpler model called a surrogate looks for associations between demographic fields and saved predictions. It uses the supplied records together. It cannot tell us which pixels caused a mistake.</li>
+<li><b>Report.</b> Give the reader the groups, gaps, uncertainty and limitations. The report does not certify fairness or fix the model.</li></ol>
+<aside><b>Why build it if the libraries already exist?</b> “Our contribution is a repeatable way to connect facial-analysis predictions, consistent metric definitions, sample checks and report evidence. We tested that workflow across five checkpoints.”</aside>
+<h2>Your three-pass reading order</h2>
+<p><b>Pass 1.</b> Read pages 1–3 and draw the eight-photo example from memory. <br><b>Pass 2.</b> Read pages 4–6 and explain one real result without looking. <br><b>Pass 3.</b> Open the viva bank. Try Q11, Q21, Q03, Q06, Q41 and Q10. Only then attempt the opening ten in order.</p>
+<details><summary>What did I personally contribute?</summary><p>Start with a change you remember making. Your commit history includes statistical checks and backend integrity. Q10 links the team’s commits. Open one and explain the problem, your change and how you checked it.</p></details>
+<footer>Practice in the viva bank · <a href="BiasAperture-Viva.html#q41">Q41</a> <a href="BiasAperture-Viva.html#q13">Q13</a> <a href="BiasAperture-Viva.html#q10">Q10</a> <a href="BiasAperture-Viva.html#q50">Q50</a></footer></section>
+<script>let closed=[];onbeforeprint=()=>{closed=[...document.querySelectorAll('details:not([open])')];closed.forEach(x=>x.open=true)};onafterprint=()=>closed.forEach(x=>x.open=false)</script></html>
