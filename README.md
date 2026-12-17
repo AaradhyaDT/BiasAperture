@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo_emblem_dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo_emblem.png" />
-    <img src="docs/assets/logo_emblem.png" alt="BiasAperture Brand Emblem" width="160" />
-  </picture>
+  <img src="docs/assets/logo_animated.svg" alt="BiasAperture Brand Emblem" width="160" />
 </p>
 
 # BiasAperture
