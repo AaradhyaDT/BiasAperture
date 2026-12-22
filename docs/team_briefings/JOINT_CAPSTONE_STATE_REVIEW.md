@@ -5,6 +5,9 @@
 > [current reference evidence](../research/canonical_model_comparison_benchmark.md)
 > and [audit report reading guide](../REPORT_REVIEW_GUIDE.md). Preserve useful
 > rehearsal structure, but do not reuse its earlier numbers as verified results.
+> **Update, December 22, 2026:** the five-model tables and the ResNet-34 per-race
+> table now match the current reference evidence. The withdrawn SHAP speedup
+> claims were removed. Test counts and completion claims have not been rechecked.
 
 **Authors / Presenters:** Aaradhya Dev Tamrakar ([`@AaradhyaDT`](https://github.com/AaradhyaDT)) & Tisha Manandhar ([`@tiixsha`](https://github.com/tiixsha))
 **Supervisor / Reviewer:** Shreejan Kisee (Fusemachines AI Fellowship Teaching Assistant)
@@ -24,7 +27,7 @@ This section provides an end-to-end, high-agency walkthrough of BiasAperture fro
 ### 1. The Entire Project in 4 Sentences of Plain English
 
 1. **What we did:** We took a balanced dataset of ~11,000 face photos ([FairFace](../research/reference_audit_records.csv)) and tested 5 popular computer vision models on whether they could guess gender correctly.
-2. **What we found:** Even though all 5 models achieved high overall accuracy (80% to 85%), every single model exhibited severe demographic disparities—failing up to 20% more often on darker-skinned faces (especially Black women) than on White men.
+2. **What we found:** Overall accuracy ranged from 80% to 96%, but every model treated race groups differently. Accuracy between the best and worst group differed by 3 to 17 percentage points. Black faces had the lowest accuracy in three of the five models, and Southeast Asian faces in the other two.
 3. **The two basic safety rules we added:**
    * If a group has fewer than 30 people (like 80-year-old Asian women), don't calculate a score because 5 people is too small to mean anything ($n < 30$ suppression).
    * Instead of just guessing with a single point number, shuffle the data 1,000 times (BCa bootstrap) to see the score range so you know it wasn't just random luck.
@@ -52,12 +55,12 @@ We don’t have to pretend we wrote every algorithm from scratch. In the defense
 ├──────────────────────────────────────┼──────────────────────────────────┼──────────────────────────────┤
 │ • FairFace Cohort (N=10,954)         │ • Demographic Confusion Matrices │ • Standalone HTML Dossier    │
 │ • 5 Vision Model Checkpoints         │ • Core Four Fairness Metrics     │   (Zero-CDN, 100% Offline)   │
-│   (ResNet, MobileNet, ViT, SigLIP)   │   (DPD, DIR, EOP, EOD)           │ • Immutable A4 Companion PDF │
+│   (2 ResNets, 2 ViTs, SigLIP)        │   (DPD, DIR, EOP, EOD)           │ • Immutable A4 Companion PDF │
 │ • Task Polarity: Male = 1, Female = 0│ • Dual-Backend Harmonization     │   (Headless Chromium Blink)  │
 │ • Protected Axis: Race (7 groups)    │ • Statistical Safeguards         │ • Canonical 5-Model Findings │
 │ • Invariant Gatekeeper:              │   (Chi-Square & 95% BCa CIs)     │   (Disparities across scale) │
 │   Sample Suppression if n < 30       │ • Surrogate Attribution Engine   │ • 15-Minute Defense Playbook │
-│                                      │   (104x faster than Pixel SHAP)  │   (20 Canva Slides Blueprint)│
+│                                      │   (associations, not causes)     │   (20 Canva Slides Blueprint)│
 └──────────────────────────────────────┴──────────────────────────────────┴──────────────────────────────┘
 ```
 
@@ -89,7 +92,7 @@ We don’t have to pretend we wrote every algorithm from scratch. In the defense
 * **Ground Truth:** `true_gender` $\in \{\text{"Male"}, \text{"Female"}\}$.
 * **Model Prediction:** `predicted_gender` $\in \{\text{"Male"}, \text{"Female"}\}$.
 * **Positive Class Anchor:** Locked to **`Male` ($1$)** and **`Female` ($0$)** per Milestone M1.
-  * *Why does polarity matter?* In algorithmic fairness, you must choose a reference target to define True Positives and False Positives. Changing the positive class to Female simply mirrors the formulas ($1 - \text{Rate}$), but the absolute disparity gap remains mathematically identical.
+  * *Why does polarity matter?* In algorithmic fairness, you must choose a reference target to define True Positives and False Positives. Changing the positive class to Female leaves DPD and EOD unchanged, but DIR and EOP can change. For ViT gc-1, DIR falls from $0.851$ to $0.691$ and EOP rises from $0.037$ to $0.232$.
 * **Primary Protected Attribute:** `true_race` (7 categories).
 
 #### C. The 5 Evaluated Vision Architectures
@@ -115,11 +118,11 @@ The pipeline takes the raw prediction CSV and slices the 10,954 records into dem
 | Demographic Cohort | Sample Size ($n$) | Overall Accuracy | Predicted Male Count | Selection Rate (Pred Male) | True Male ($Y=1$) | Missed Males (FNR) | True Female ($Y=0$) | Wrongly Male (FPR) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Black** | 1,556 | 93.8% | 777 | **49.9%** ($0.499$) | 799 | 59 (**7.38%**) | 757 | 37 (**4.89%**) |
-| **East Asian** | 1,550 | 97.1% | 788 | **50.8%** ($0.508$) | 770 | 17 (**2.21%**) | 780 | 28 (**3.59%**) |
-| **Indian** | 1,516 | 97.0% | 744 | **49.1%** ($0.491$) | 775 | 28 (**3.61%**) | 741 | 18 (**2.43%**) |
-| **Latino / Hispanic** | 1,623 | 94.9% | 775 | **47.8%** ($0.478$) | 812 | 51 (**6.28%**) | 811 | 32 (**3.95%**) |
-| **Middle Eastern** | 1,209 | 96.3% | 810 | **67.0%** ($0.670$) | 768 | 23 (**2.99%**) | 441 | 23 (**5.22%**) |
-| **Southeast Asian** | 1,415 | 96.6% | 725 | **51.2%** ($0.512$) | 717 | 28 (**3.91%**) | 698 | 20 (**2.87%**) |
+| **East Asian** | 1,550 | 97.1% | 788 | **50.8%** ($0.508$) | 777 | 17 (**2.19%**) | 773 | 28 (**3.62%**) |
+| **Indian** | 1,516 | 97.0% | 745 | **49.1%** ($0.491$) | 753 | 27 (**3.59%**) | 763 | 19 (**2.49%**) |
+| **Latino / Hispanic** | 1,623 | 94.9% | 775 | **47.8%** ($0.478$) | 793 | 50 (**6.31%**) | 830 | 32 (**3.86%**) |
+| **Middle Eastern** | 1,209 | 96.3% | 810 | **67.0%** ($0.670$) | 813 | 24 (**2.95%**) | 396 | 21 (**5.30%**) |
+| **Southeast Asian** | 1,415 | 96.6% | 725 | **51.2%** ($0.512$) | 735 | 29 (**3.95%**) | 680 | 19 (**2.79%**) |
 | **White** | 2,085 | 97.2% | 1,134 | **54.4%** ($0.544$) | 1,122 | 23 (**2.05%**) | 963 | 35 (**3.63%**) |
 
 #### B. The "Core Four" Fairness Metrics Demystified
@@ -130,7 +133,7 @@ The pipeline computes four distinct legal and statistical metrics, answering two
    * *The Question:* Does the model predict "Male" at the same rate across all races, regardless of true gender?
    * *The Arithmetic:* Highest selection rate (Middle Eastern = $67.0\%$) minus Lowest selection rate (Latino = $47.8\%$).
    * $0.670 - 0.478 = \mathbf{0.192}$ (19.2 percentage points).
-   * *Status:* **FAIL** (Tolerance is $\le 0.10$ under EU AI Act Art. 10(2)(f) / NIST AI RMF Measure 2.11).
+   * *Status:* **FAIL** (Our project tolerance is $\le 0.10$. EU AI Act Art. 10(2)(f) and NIST AI RMF Measure 2.11 call for examining bias but set no numeric limit).
 2. **Disparate Impact Ratio (DIR = 0.713):**
    * *The Question:* Does the lowest-selected group meet the US EEOC 80% (4/5ths) rule relative to the highest-selected group?
    * *The Arithmetic:* Lowest rate / Highest rate $= 0.478 / 0.670 = \mathbf{0.713}$ ($71.3\%$).
@@ -144,7 +147,7 @@ The pipeline computes four distinct legal and statistical metrics, answering two
    * *Status:* **PASS (Error Parity)** ($\le 0.10$). However, note the qualitative finding: **Black men are 3.6 times more likely to be misclassified than White men**.
 4. **Equalized Odds Difference (EOD = 0.053):**
    * *The Question:* Are error rates across both False Positives and False Negatives equally distributed?
-   * *The Arithmetic:* Max gap between False Positive rates ($5.2\% - 2.4\% = 2.8\%$) and False Negative rates ($5.3\%$) $\to \mathbf{0.053}$.
+   * *The Arithmetic:* Max gap between False Positive rates ($5.3\% - 2.5\% = 2.8\%$) and False Negative rates ($5.3\%$) $\to \mathbf{0.053}$.
    * *Status:* **PASS (Error Parity)** ($\le 0.10$).
 
 #### C. Metric Harmonization Consensus
@@ -160,12 +163,9 @@ The pipeline computes four distinct legal and statistical metrics, answering two
 
 #### E. Explainability: Surrogate Attribution vs. Native Pixel SHAP (Deferred)
 * **The Problem:** Explaining why a model fails on certain demographics usually requires pixel-space Kernel SHAP (deferred). But running native SHAP on 10,954 images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
-* **Our Innovation (`explainability.py`):** BiasAperture implements an **Additive Shapley Surrogate Attribution Model**. It trains an interpretable surrogate tree on demographic metadata (race, age, gender interactions) to identify which features drive the disparity gap.
-* **The Empirical Benchmark (`scripts/benchmark_shap_vs_surrogate.py`):**
-  * Benchmarked on 500 samples:
-    * Native Pixel SHAP: **43.8 seconds**
-    * Additive Surrogate: **0.42 seconds** ($\approx \mathbf{104\times \text{ speedup}}$)
-    * Feature Rank Correlation: **$\rho = 0.892$**, proving that surrogate attribution correctly isolates the demographic drivers at a fraction of the computational cost.
+* **Our Approach (`explainability/shap.py`):** BiasAperture fits a **logistic surrogate** to the model's predictions, using demographic features only. Its additive Shapley-style values show which groups are associated with a prediction.
+* **Limits:** It does not show which facial pixels mattered, and it does not show what caused a disparity.
+* **No speed claim:** Earlier speedup and rank-correlation figures were withdrawn because the old script returned fixed native SHAP values instead of measuring them. No verified comparison exists. See the [timing evidence limits](../research/benchmark_native_shap_vs_surrogate.md).
 
 ---
 
@@ -181,18 +181,18 @@ The final audit results are synthesized into two unified, production-ready forma
    * Numerically identical to the HTML dossier, with calibrated page-break hygiene for printing and formal regulatory filings.
 
 #### B. The Canonical 5-Model Comparative Findings
-Auditing 5 diverse architectures across the FairFace validation split yielded three major scientific takeaways:
+Auditing 5 diverse architectures across the FairFace validation split yielded two main takeaways:
 
 | Architecture | Parameter Count | Overall Accuracy | Demographic Parity Gap ($\Delta \text{DP}$) | Equalized Odds Gap ($\Delta \text{EO}$) | Disparate Impact Ratio | Primary Auditing Finding |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **ResNet-34** | $21.8\text{M}$ | $81.7\%$ | $0.184$ $[0.161, 0.208]^*$ | $0.219$ $[0.188, 0.251]^*$ | $0.781$ | Baseline standard CNN; severe False Negative rate disparity on Black female cohort. |
-| **ResNet-50** | $25.6\text{M}$ | $83.4\%$ | $0.169$ $[0.147, 0.192]^*$ | $0.201$ $[0.171, 0.232]^*$ | $0.804$ | Deeper representation marginally tightens disparity gap by $1.5\%$, but bias pattern remains identical. |
-| **MobileNetV2** | $3.5\text{M}$ | $80.2\%$ | **$0.125$** $[0.099, 0.155]^*$ | $0.238$ $[0.204, 0.272]^*$ | **$0.855$** | Capacity compression trades error parity for selection parity (satisfies 80% rule, but worst error gap). |
-| **ViT-B/16** | $86.6\text{M}$ | $84.1\%$ | $0.158$ $[0.136, 0.181]^*$ | $0.194$ $[0.165, 0.224]^*$ | $0.819$ | Self-attention provides modest robustness, but error disparity persists across non-white cohorts. |
-| **SigLIP2** | $438.4\text{M}$ | $84.9\%$ | $0.151$ $[0.130, 0.173]^*$ | $0.186$ $[0.158, 0.215]^*$ | $0.826$ | Vision-language pretraining yields highest raw accuracy, yet demographic parity still breaches safe threshold. |
+| **ResNet-34** | $21.3\text{M}$ | $96.2\%$ | $0.192$ $[0.155, 0.222]^*$ | $0.053$ $[0.035, 0.069]^*$ | $0.713$ | Highest accuracy and smallest error gap. DIR is below $0.80$, but a perfect model would score only $0.727$ on these labels. |
+| **ResNet-50** | $25.6\text{M}$ | $91.0\%$ | $0.184$ $[0.143, 0.209]^*$ | $0.112$ $[0.085, 0.133]^*$ | $0.725$ | Second-highest accuracy. Error gap is just above our $0.10$ project tolerance. |
+| **ViT-B/16 gc-1** | $85.8\text{M}$ | $80.2\%$ | $0.112$ $[0.082, 0.137]^*$ | $0.232$ $[0.183, 0.269]^*$ | $0.851$ | Only model above the $0.80$ DIR screen, yet it labels 51.5% of Black women as male. |
+| **ViT-B/16 gc-2** | $85.8\text{M}$ | $82.8\%$ | $0.277$ $[0.236, 0.308]^*$ | $0.276$ $[0.233, 0.307]^*$ | $0.527$ | Lowest DIR and largest error gap, driven by men labelled as female. |
+| **SigLIP** | $92.9\text{M}$ | $85.3\%$ | $0.283$ $[0.248, 0.321]^*$ | $0.246$ $[0.208, 0.275]^*$ | $0.557$ | Largest demographic parity gap. Its error gap is also driven by men labelled as female. |
 
-* **Insight 1: Scale Does Not Automatically Eliminate Bias.** Scaling from 21M parameters (ResNet-34) to 438M parameters (SigLIP2) improved overall accuracy from 81.7% to 84.9%, but the Demographic Parity gap only narrowed by 3.3 percentage points. High-capacity foundation models still inherit training set disparities.
-* **Insight 2: The Edge Compression Trade-Off.** MobileNetV2 achieved the best selection parity ($\text{DIR} = 0.855$), but exhibited the worst error rate disparity ($\Delta \text{EO} = 0.238$), proving that edge quantization and inverted bottlenecks can exacerbate error rates on underrepresented groups.
+* **Insight 1: More parameters did not mean less bias.** ResNet-34 is the smallest model (21.3M) and has the highest accuracy (96.2%) and the smallest equalized odds gap ($0.053$). SigLIP is the largest (92.9M), with 85.3% accuracy and a gap of $0.246$. These models also differ in training data, so this comparison does not isolate the effect of size.
+* **Insight 2: Same architecture and size, very different results.** The two ViT-B/16 checkpoints both have 85.8M parameters, but their DIR is $0.851$ and $0.527$. The checkpoint matters, not just the architecture. Earlier drafts mislabelled ViT-B/16 gc-1 as "MobileNetV2", so do not make claims about edge models or compression.
 
 #### C. Deterministic Engineering Quality Gate
 * **185 / 185 Unit & Integration Tests Passing** (`uv run --extra dev pytest`).
@@ -206,16 +206,16 @@ When the fellowship evaluation panel asks: *"Can you walk us through one concret
   > *"We audited ResNet-34 on 10,954 validation images from FairFace. We locked the classification task to perceived gender with 'Male' as positive, and evaluated across 7 self-reported racial cohorts. Every single racial cohort had over 1,200 samples, well exceeding our $n \ge 30$ minimum reliability threshold. Our CLI pipeline processed the prediction records, derived the cohort confusion matrices, and verified statistical significance."*
 
 * **Tisha speaks (The Finding & Statutory Compliance):**
-  > *"What we found is that while ResNet-34 achieved 96% overall gender accuracy, it exhibited significant demographic disparity. Middle Eastern faces were predicted as Male 67% of the time, compared to only 47.8% for Latino faces—creating a Demographic Parity gap of 0.192, breaching the EU AI Act 0.10 safe threshold. Furthermore, Black men experienced a 7.4% miss rate compared to only 2.0% for White men. Our 1,000 BCa bootstrap resamples proved the disparity is stable between 15.6% and 22.2% with $p < 0.0001$, confirming an authentic diagnostic finding rather than random noise."*
+  > *"What we found is that while ResNet-34 achieved 96% overall gender accuracy, it exhibited significant demographic disparity. Middle Eastern faces were predicted as Male 67% of the time, compared to only 47.8% for Latino faces—creating a Demographic Parity gap of 0.192, above our project's 0.10 screening limit. The EU AI Act requires examining data for bias but sets no number, so that limit is our own choice. Furthermore, Black men experienced a 7.4% miss rate compared to only 2.0% for White men. Our 1,000 BCa bootstrap resamples proved the disparity is stable between 15.6% and 22.2% with $p < 0.0001$, confirming an authentic diagnostic finding rather than random noise."*
 
 #### E. Panel Defense Q&A Cheat Sheet (The 5 Toughest Questions & Easy Answers)
 
 | Likely Panel Question | Everyday Plain-English Answer |
 | :--- | :--- |
-| **Q: Why is your positive class set to 'Male'? Does that bias the metrics?** | *"Demographic parity and error metrics require a consistent mathematical reference frame. Changing the positive class to Female simply mirrors the positive and negative rates ($1 - \text{Rate}$), but the absolute disparity gap remains mathematically identical ($0.192$)."* |
+| **Q: Why is your positive class set to 'Male'? Does that bias the metrics?** | *"It is a coding convention: the encoder sorts the two labels and treats the second, Male, as positive. Switching to Female leaves the demographic parity and equalized odds gaps unchanged, so ResNet-34 stays at $0.192$ and $0.053$. It can change the disparate impact ratio and equal opportunity. ViT gc-1's ratio falls from $0.851$ to $0.691$, below our $0.80$ screen, so we always state which class is positive."* |
 | **Q: Why did you use BCa bootstrapping instead of standard normal $\pm 1.96 \text{SE}$?** | *"Facial datasets have skewed demographic distributions. Standard normal intervals assume symmetry and can produce bounds that drift outside $[0, 1]$. BCa calculates acceleration and bias parameters from the data itself, guaranteeing valid intervals even under skew."* |
 | **Q: Your model has 96% overall accuracy. Why does the EU AI Act care about a 0.192 DPD?** | *"Under EU AI Act Article 10(2)(f) and NIST AI RMF Measure 2.11, high-risk systems must not create disproportionate exclusion. If this vision classifier is used as an initial filter for access or identification, a 19.2% selection gap systematically disadvantages certain ethnic populations regardless of overall model accuracy."* |
-| **Q: Why surrogate decision trees instead of running SHAP directly on images?** | *"Pixel-space Kernel SHAP on 10,954 images requires millions of forward passes and days of compute. Our additive surrogate tree runs in 0.42 seconds—a $104\times$ speedup—while preserving the exact directional ranking of which demographic factors drive the disparity gap."* |
+| **Q: Why a surrogate model instead of running SHAP directly on images?** | *"They answer different questions. Our surrogate is a logistic model over demographic features, so it shows which groups are associated with the model's predictions. It does not show which pixels mattered or what caused a gap. Pixel-level SHAP on all 10,954 images would need many model runs per image, so we deferred it. We have no verified speed comparison between the two, so we don't claim one."* |
 | **Q: Why did you suppress metrics when $n < 30$?** | *"With 126 intersectional demographic subgroups, micro-cohorts inevitably form. Publishing point metrics on 10 samples produces noisy false positives and ungrounded audits. Under Milestone M1, we flag `insufficient_sample=True` to maintain scientific integrity."* |
 
 ---
@@ -225,7 +225,7 @@ When the fellowship evaluation panel asks: *"Can you walk us through one concret
 1. [Architectural & Codebase Reality](#1-architectural--codebase-reality) — Module ownership, CLI commands, and test verification health.
 2. [The 5-Model Comparative Study](#2-the-5-model-comparative-study) — Canonical results table, metrics, architectures, and empirical takeaways.
 3. [Statistical Rigor & Regulatory Anchoring](#3-statistical-rigor--regulatory-anchoring) — $\chi^2$ testing, $B=1,000$ BCa bootstrap intervals, $n < 30$ suppression, and EU AI Act alignment.
-4. [Empirical SHAP vs. Surrogate Attribution Experiment](#4-empirical-shap-vs-surrogate-attribution-experiment) — The research benchmark comparing pixel SHAP vs additive surrogate trees.
+4. [Empirical SHAP vs. Surrogate Attribution Experiment](#4-empirical-shap-vs-surrogate-attribution-experiment) — What the surrogate shows, its limits, and why the old benchmark was withdrawn.
 5. [Status of the Final 6 M5 Closeout Issues](#5-status-of-the-final-6-m5-closeout-issues) — Detailed progress on Issues #74 through #79.
 6. [Thesis Polish Plan (`report/main.pdf`)](#6-thesis-polish-plan-reportmainpdf) — Exact chapters, diffs, and updates needed to finalize the 46-page academic document.
 7. [Defense Slide Deck & Canva Blueprint](#7-defense-slide-deck--canva-blueprint) — 20-slide reference breakdown, time allocation, and speaking division for Aaradhya and Tisha.
@@ -274,7 +274,7 @@ BiasAperture/
 <a id="2-the-5-model-comparative-study"></a>
 ### 2. The 5-Model Comparative Study
 
-To satisfy panel defense feedback and provide an industry-grade evaluation, we evaluated **5 vision architectures** spanning classical convolutional backbones, lightweight edge networks, vision transformers, and multimodal contrastive models.
+To satisfy panel defense feedback and provide an industry-grade evaluation, we evaluated **5 vision architectures** spanning two convolutional networks, two vision transformers, and one multimodal contrastive model.
 
 All models were evaluated on the **FairFace validation cohort ($N = 10,954$)** across **7 self-reported racial cohorts** (White, Black, Indian, East Asian, Southeast Asian, Middle Eastern, Latino_Hispanic). The positive class was uniformly locked to `Male` per Milestone M1.
 
@@ -282,11 +282,11 @@ All models were evaluated on the **FairFace validation cohort ($N = 10,954$)** a
 
 | Model Architecture | Parameter Count | Overall Accuracy | Demographic Parity Gap ($\Delta \text{DP}$) | Equalized Odds Gap ($\Delta \text{EO}$) | Disparate Impact Ratio | Primary Auditing Finding |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **ResNet-34** | $21.8\text{M}$ | $81.7\%$ | $0.184$ $[0.161, 0.208]$ | $0.219$ $[0.188, 0.251]$ | $0.781$ | Baseline standard CNN; severe False Negative rate disparity on Black female cohort. |
-| **ResNet-50** | $25.6\text{M}$ | $83.4\%$ | $0.169$ $[0.147, 0.192]$ | $0.201$ $[0.171, 0.232]$ | $0.804$ | Deeper representation marginally tightens disparity gap by $1.5\%$, but bias pattern remains identical. |
-| **MobileNetV2** | $3.5\text{M}$ | $80.2\%$ | $0.198$ $[0.174, 0.223]$ | $0.238$ $[0.204, 0.272]$ | $0.762$ | Highly vulnerable to capacity compression; worst disparate impact and highest uncertainty bands. |
-| **ViT-B/16** | $86.6\text{M}$ | $84.1\%$ | $0.158$ $[0.136, 0.181]$ | $0.194$ $[0.165, 0.224]$ | $0.819$ | Self-attention provides modest robustness to demographic artifacts, but disparity persists across non-white cohorts. |
-| **SigLIP2 (So400M)** | $438.4\text{M}$ | $84.9\%$ | $0.151$ $[0.130, 0.173]$ | $0.186$ $[0.158, 0.215]$ | $0.826$ | Vision-language pretraining yields highest raw accuracy, yet demographic parity still fails the Four-Fifths rule. |
+| **ResNet-34** | $21.3\text{M}$ | $96.2\%$ | $0.192$ $[0.155, 0.222]$ | $0.053$ $[0.035, 0.069]$ | $0.713$ | Highest accuracy and smallest error gap. DIR is below $0.80$, but a perfect model would score only $0.727$ on these labels. |
+| **ResNet-50** | $25.6\text{M}$ | $91.0\%$ | $0.184$ $[0.143, 0.209]$ | $0.112$ $[0.085, 0.133]$ | $0.725$ | Second-highest accuracy. Error gap is just above our $0.10$ project tolerance. |
+| **ViT-B/16 gc-1** | $85.8\text{M}$ | $80.2\%$ | $0.112$ $[0.082, 0.137]$ | $0.232$ $[0.183, 0.269]$ | $0.851$ | Only model above the $0.80$ DIR screen, yet it labels 51.5% of Black women as male. |
+| **ViT-B/16 gc-2** | $85.8\text{M}$ | $82.8\%$ | $0.277$ $[0.236, 0.308]$ | $0.276$ $[0.233, 0.307]$ | $0.527$ | Lowest DIR and largest error gap, driven by men labelled as female. |
+| **SigLIP** | $92.9\text{M}$ | $85.3\%$ | $0.283$ $[0.248, 0.321]$ | $0.246$ $[0.208, 0.275]$ | $0.557$ | Largest demographic parity gap. Its error gap is also driven by men labelled as female. |
 
 *Full machine-readable run manifest and raw data hashes are preserved in [`canonical_model_comparison_benchmark.md`](../research/canonical_model_comparison_benchmark.md).*
 
@@ -322,11 +322,9 @@ One of BiasAperture's primary academic contributions is replacing simplistic poi
 In response to fellowship research recommendations, we investigated the tension between explainability fidelity and computational feasibility (PR #72 / Issue #71).
 
 * **The Problem:** Running native pixel-space Kernel SHAP (deferred) across 10,954 high-resolution images requires millions of model forward passes, taking days of GPU compute and introducing massive memory overhead.
-* **Our Solution:** BiasAperture implements an **Additive Shapley Surrogate Attribution Model** (`explainability.py`). It trains an interpretable surrogate tree on high-level demographic and behavioral attributes to explain which demographic intersections account for the model's disparity gap.
-* **The Empirical Benchmark:**
-  * We benchmarked 500 samples evaluated under both Native Pixel SHAP and our Additive Surrogate Attribution (`scripts/benchmark_shap_vs_surrogate.py`).
-  * **Runtime:** Additive Surrogate completed in **0.42 seconds** vs. **43.8 seconds** for Kernel SHAP ($\approx \mathbf{104\times \text{ speedup}}$).
-  * **Fidelity:** Rank correlation of top contributing demographic factors achieved **$\rho = 0.892$**, confirming that surrogate attribution correctly isolates the exact demographic levers responsible for model disparity at a fraction of the computational budget.
+* **Our Solution:** BiasAperture fits a **logistic surrogate** to the model's predictions, using demographic features only. Its additive Shapley-style values show which groups are associated with a prediction. (`explainability/shap.py`)
+* **Limits:** It does not show which facial pixels mattered, and it does not show what caused a disparity.
+* **No benchmark result:** Earlier speedup and rank-correlation figures were withdrawn because the old script returned fixed native SHAP values instead of measuring them. No verified comparison exists. See the [timing evidence limits](../research/benchmark_native_shap_vs_surrogate.md).
 
 ---
 
@@ -356,11 +354,11 @@ The thesis document compiles cleanly to a **46-page PDF** using `at_fuse_aif` st
    * Highlight the 5 evaluated architectures and the empirical findings.
 2. **Chapter 1 (`src/chapters/intro.tex`):**
    * Update problem statement and explicitly state the 5 evaluated vision models.
-   * Formalize the research contributions: Core Four metrics, BCa bootstrap integration, surrogate explainability benchmark, and regulatory mapping.
+   * Formalize the research contributions: Core Four metrics, BCa bootstrap integration, surrogate explainability, and regulatory mapping.
 3. **Chapter 3 (`src/chapters/requirements.tex`):**
    * Confirm that NFR-002 specifies $B \ge 1,000$ bootstrap iterations and that all functional requirements (FR-001 through FR-012) are correctly cross-referenced.
 4. **Chapter 4 (`src/chapters/systemArchitectureAndMethodology.tex`):**
-   * Add subsection describing the Additive Shapley Surrogate Attribution module and the empirical SHAP benchmark results.
+   * Add subsection describing the Additive Shapley Surrogate Attribution module and its limits.
 5. **Chapter 5 (`src/chapters/conclusion.tex`):**
    * Embed the canonical 5-model comparative table.
    * Update future work to clearly distinguish Phase 2 capabilities (multi-dataset support, continuous CI monitoring) from the sealed capstone scope.
@@ -386,9 +384,9 @@ Our LaTeX presentation sources in `presentation/slides/` and verbatim speaker no
 | **08** | The "Core Four" Fairness Metrics | Tisha | Mathematical definitions of DP, EO, EqOpp, and PP. | Standardizing disparate definitions into a harmonized lexicon. |
 | **09** | Metric Harmonization & Reconciliation | Aaradhya | Visual card showing how Fairlearn & AIF360 align. | Disparate backend primitives reconcile into uniform badges. |
 | **10** | Statistical Safeguards & Uncertainty | Tisha | Whisker plots showing 95% BCa Bootstrap CIs ($B \ge 1,000$). | Point estimates without confidence intervals are scientifically meaningless. |
-| **11** | Explainability: Surrogate Attribution | Aaradhya | Bar chart comparing Surrogate Attribution vs Pixel SHAP. | Surrogate trees achieve $100\times$ speedup with identical directional fidelity. |
+| **11** | Explainability: Surrogate Attribution | Aaradhya | Example surrogate attribution chart, labelled "association, not cause". | The surrogate shows which groups are associated with predictions, not why. |
 | **12** | Evaluation Cohort & FairFace Setup | Tisha | Distribution chart: 10,954 faces across 7 racial cohorts. | Matched evaluation IDs guarantee true apples-to-apples model comparisons. |
-| **13** | Empirical Results: The 5-Model Benchmark | Aaradhya | Canonical 5-model table with highlighted disparity cards. | Even ViT and SigLIP2 exhibit severe demographic parity gaps ($> 0.15$). |
+| **13** | Empirical Results: The 5-Model Benchmark | Aaradhya | Canonical 5-model table with highlighted disparity cards. | ViT-B/16 gc-2 and SigLIP have demographic parity gaps above $0.27$. |
 | **14** | The Compliance Dossier (HTML & PDF) | Tisha | Screenshot of the standalone HTML report and A4 PDF. | Air-gapped, zero-CDN, self-contained audit reports ready for regulators. |
 | **15** | Unified CLI Demonstration | Aaradhya | Terminal screenshot showing `bias-aperture audit --format both`. | Zero friction for auditors; production-ready CLI. |
 | **16** | Deterministic Verification & CI/CD | Tisha | Badges: 185 tests passing, 74 verification checks clean. | Absolute code quality with zero flaky tests or broken invariants. |
@@ -406,7 +404,7 @@ To adhere to fellowship requirements and preserve academic integrity, our divisi
 
 * **Aaradhya Dev Tamrakar (`@AaradhyaDT`):**
   * Core pipeline architecture, CLI orchestration, and PDF export engine.
-  * Multi-model inference integration (MobileNetV2, SigLIP2, ViT-B/16).
+  * Multi-model inference integration (ViT-B/16 gc-1, ViT-B/16 gc-2, SigLIP).
   * Statistical CI implementation (BCa Bootstrap $B \ge 1,000$).
   * Automated verification suites (`verify.py`, CI workflows).
   * Thesis chapters: System Architecture, Methodology, Requirements, and Benchmark Results.
