@@ -207,6 +207,174 @@ try {
         assert "installed cleanly" in proc.stdout
 
 
+def _find_bash() -> str | None:
+    bash_bin = shutil.which("bash")
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    if bash_bin and "system32\\bash.exe" in bash_bin.lower() and git_bash.is_file():
+        bash_bin = str(git_bash)
+    # Windows Store app-execution aliases (WindowsApps) cannot be spawned from
+    # non-GUI subprocesses and raise WinError 1920; treat them as unavailable.
+    if bash_bin and "windowsapps" in bash_bin.lower():
+        bash_bin = None
+    return bash_bin
+
+
+@pytest.mark.parametrize(
+    ("installed", "mode", "expected"),
+    [
+        (None, None, "fairness"),
+        ("all", None, "all"),
+        ("direct", None, "all"),
+        ("fairness", None, "fairness"),
+        ("all", "core", "fairness"),
+    ],
+)
+@pytest.mark.parametrize("shell", ["ps1", "sh"])
+def test_reinstall_keeps_direct_extras_unless_core_is_asked_for(
+    tmp_path: Path,
+    shell: str,
+    installed: str | None,
+    mode: str | None,
+    expected: str,
+) -> None:
+    """`uv tool install --force` replaces the environment, so extras must carry."""
+    if installed:
+        receipt = tmp_path / "tools [1]" / "bias-aperture" / "uv-receipt.toml"
+        receipt.parent.mkdir(parents=True)
+        receipt.write_text(
+            '[tool]\nrequirements = [{ name = "bias-aperture", '
+            f'extras = ["{installed}"], url = "https://example.invalid/a.zip" }}]\n',
+            encoding="utf-8",
+        )
+    env = os.environ.copy()
+    env.pop("USERPROFILE", None)
+    env.pop("BIAS_APERTURE_MODE", None)
+    env["HOME"] = str(tmp_path)
+    env["MOCK_TOOL_DIR"] = (tmp_path / "tools [1]").as_posix()
+    if mode:
+        env["BIAS_APERTURE_MODE"] = mode
+
+    if shell == "ps1":
+        binary = shutil.which("pwsh") or shutil.which("powershell")
+        script = tmp_path / "mock_install.ps1"
+        script.write_text(
+            """
+param([string]$Installer)
+function uv {
+    $global:LASTEXITCODE = 0
+    # Like uv under FORCE_COLOR: coloured unless --color never is passed.
+    if ($args[0] -eq 'tool' -and $args[1] -eq 'dir') {
+        if ($args -contains 'never') { $env:MOCK_TOOL_DIR }
+        else { "$([char]27)[36m$env:MOCK_TOOL_DIR" }
+    }
+    if ($args[0] -eq 'tool' -and $args[1] -eq 'install') { "mock spec $($args[-1])" }
+}
+function bias-aperture { $global:LASTEXITCODE = 0 }
+& $Installer -Ref refs/heads/main
+""",
+            encoding="utf-8",
+        )
+        installer = str(SITE_DIR / "install.ps1")
+        command = [binary, "-NoProfile", "-File", str(script), installer]
+    else:
+        binary = _find_bash()
+        # install.sh puts $HOME/.local/bin first on PATH, so stubs there win.
+        stubs = tmp_path / ".local" / "bin"
+        stubs.mkdir(parents=True)
+        uv_stub = (
+            "#!/usr/bin/env bash\n"
+            # Like uv under FORCE_COLOR: coloured unless --color never is passed.
+            '[[ "$*" == *"--color never"* ]] || c="\\033[36m"\n'
+            'if [[ "$1 $2" == "tool dir" ]]; then\n'
+            '  printf "${c:-}%s" "$MOCK_TOOL_DIR"\n'
+            "fi\n"
+            'if [[ "$1 $2" == "tool install" ]]; then echo "mock spec ${@: -1}"; fi\n'
+        )
+        for name, body in (("uv", uv_stub), ("bias-aperture", "#!/bin/sh\n")):
+            (stubs / name).write_bytes(body.encode())
+            (stubs / name).chmod(0o755)
+        script_path = (SITE_DIR / "install.sh").as_posix()
+        command = [binary, script_path, "--ref", "refs/heads/main"]
+    if not binary:
+        pytest.skip(f"No shell available for install.{shell}")
+
+    proc = subprocess.run(
+        command, capture_output=True, text=True, env=env, timeout=30, check=False
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert f"mock spec bias_aperture[{expected}] @ " in proc.stdout
+
+
+def test_windows_installer_rejects_unknown_mode_from_environment(
+    tmp_path: Path,
+) -> None:
+    """A bad env mode must stop, not fall through to a core (stripping) install."""
+    pwsh = shutil.which("pwsh") or shutil.which("powershell")
+    if not pwsh:
+        pytest.skip("PowerShell is unavailable")
+    script = tmp_path / "mock_install.ps1"
+    script.write_text(
+        """
+param([string]$Installer)
+function uv { $global:LASTEXITCODE = 0; "mock uv $args" }
+function bias-aperture { $global:LASTEXITCODE = 0 }
+& $Installer -Ref refs/heads/main
+""",
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["BIAS_APERTURE_MODE"] = "all"
+    proc = subprocess.run(
+        [pwsh, "-NoProfile", "-File", str(script), str(SITE_DIR / "install.ps1")],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "Invalid mode" in proc.stderr
+    assert "mock uv" not in proc.stdout
+
+
+@pytest.mark.parametrize("script", ["install.sh", "launch_studio.sh"])
+@pytest.mark.parametrize(
+    ("flags", "inexact"),
+    [([], True), (["--direct"], True), (["--core"], False)],
+)
+def test_local_scripts_remove_extras_only_for_explicit_core(
+    tmp_path: Path, script: str, flags: list[str], inexact: bool
+) -> None:
+    """Plain `uv sync` removes unselected extras; the launcher must not ask for it."""
+    bash_bin = _find_bash()
+    if not bash_bin:
+        pytest.skip("bash is unavailable")
+    # A copy has no .venv, so the launcher always goes through install.sh.
+    for name in ("install.sh", "launch_studio.sh"):
+        text = (REPO_ROOT / name).read_text(encoding="utf-8")
+        (tmp_path / name).write_bytes(text.encode())
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    (stubs / "uv").write_bytes(b'#!/usr/bin/env bash\necho "mock uv $*"\n')
+    (stubs / "uv").chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{stubs}{os.pathsep}{env['PATH']}"
+
+    proc = subprocess.run(
+        [bash_bin, (tmp_path / script).as_posix(), *flags],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    sync = next(
+        line for line in proc.stdout.splitlines() if line.startswith("mock uv sync")
+    )
+    assert ("--inexact" in sync) is inexact
+
+
 def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     """Validate install.ps1 AST (on Windows) and install.sh LF + bash syntax."""
     ps1_path = SITE_DIR / "install.ps1"
@@ -243,15 +411,7 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     assert "| bash" in sh_text
     assert "was not found as a branch or tag" in sh_text
 
-    bash_bin = shutil.which("bash")
-    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
-    if bash_bin and "system32\\bash.exe" in bash_bin.lower() and git_bash.is_file():
-        bash_bin = str(git_bash)
-    # Windows Store app-execution aliases (WindowsApps) cannot be spawned from
-    # non-GUI subprocesses and raise WinError 1920; treat them as unavailable.
-    if bash_bin and "windowsapps" in bash_bin.lower():
-        bash_bin = None
-
+    bash_bin = _find_bash()
     if bash_bin:
         proc = subprocess.run(
             [bash_bin, "-n", str(sh_path)],

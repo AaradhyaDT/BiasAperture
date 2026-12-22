@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODE="${BIAS_APERTURE_MODE:-core}"
+MODE="${BIAS_APERTURE_MODE:-}"
 REF="${BIAS_APERTURE_REF:-main}"
 REPO_URL="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
 
@@ -37,6 +37,8 @@ Options:
   --direct      Core + Fairness + PyTorch/Transformers/Visual XAI
   --ref <ref>   Git branch or ref name (default: main)
   -h, --help    Show this help message
+
+With no mode given, an existing Direct Model install stays Direct Model.
 EOF
       exit 0
       ;;
@@ -48,7 +50,7 @@ EOF
 done
 
 MODE="$(printf '%s' "$MODE" | tr '[:upper:]' '[:lower:]')"
-if [[ "$MODE" != "core" && "$MODE" != "direct" ]]; then
+if [[ -n "$MODE" && "$MODE" != "core" && "$MODE" != "direct" ]]; then
   echo "[ERROR] Invalid mode '$MODE'. Expected 'core' or 'direct'." >&2
   exit 2
 fi
@@ -73,7 +75,7 @@ else
 fi
 
 echo "=================================================================="
-echo " BiasAperture Remote Installer ($(uname -s)) - Mode: ${MODE} (Ref: ${REF})"
+echo " BiasAperture Remote Installer ($(uname -s)) - Mode: ${MODE:-auto} (Ref: ${REF})"
 echo "=================================================================="
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
@@ -88,6 +90,17 @@ if ! command -v uv >/dev/null 2>&1; then
   fi
 else
   echo "[*] Found uv: $(command -v uv)"
+fi
+
+# uv replaces the whole tool environment, so carry an existing install's extras forward.
+# shortcut: reads uv's receipt, not a public API; if its format changes we fall back to core.
+if [[ -z "$MODE" ]]; then
+  MODE="core"
+  if grep -qE 'name = "bias-aperture", extras = \[[^]]*"(all|direct)"' \
+    "$(uv tool dir --color never)/bias-aperture/uv-receipt.toml" 2>/dev/null; then
+    MODE="direct"
+    echo "[*] Keeping the Direct Model extras you already have. To remove them, re-run as: ... | BIAS_APERTURE_MODE=core bash"
+  fi
 fi
 
 install_with_extras() {

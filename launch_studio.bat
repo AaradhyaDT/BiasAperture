@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-set "INSTALL_FLAG=--core"
+set "INSTALL_FLAG="
 set "EXPLICIT_MODE=0"
 :parse_mode
 if /i "%~1"=="--core" (set "INSTALL_FLAG=--core" & set "EXPLICIT_MODE=1" & shift & goto parse_mode)
@@ -19,11 +19,11 @@ goto collect_args
 :done_args
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [*] First-time setup detected. Installing BiasAperture ^(%INSTALL_FLAG%^)...
+    echo [*] First-time setup detected. Installing BiasAperture %INSTALL_FLAG%...
     call "%~dp0install.bat" %INSTALL_FLAG%
     if errorlevel 1 exit /b 1
 ) else if "%EXPLICIT_MODE%"=="1" (
-    echo [*] Updating BiasAperture environment ^(%INSTALL_FLAG%^)...
+    echo [*] Updating BiasAperture environment %INSTALL_FLAG%...
     call "%~dp0install.bat" %INSTALL_FLAG%
     if errorlevel 1 exit /b 1
 )
