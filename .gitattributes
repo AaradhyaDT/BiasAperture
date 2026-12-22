@@ -10,3 +10,6 @@ report/historical/*.html -text
 report/historical/*.pdf -text
 *.sh text eol=lf
 *.command text eol=lf
+
+# Generated audit reports: keep them out of the language bar and collapse their diffs.
+report/**/*.html linguist-generated
