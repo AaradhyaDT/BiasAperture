@@ -3510,7 +3510,7 @@
                     if (!worstMetricLabel) {
                         statWorstSub.textContent = "Within tolerance";
                     } else if (worstMetricLabel === "DIR") {
-                        statWorstSub.textContent = "EEOC 4/5ths breached (DIR < 0.80)";
+                        statWorstSub.textContent = "Project tolerance breached (DIR < 0.80)";
                     } else {
                         statWorstSub.textContent = `Tolerance threshold exceeded (${worstMetricLabel} > 0.10)`;
                     }
@@ -4162,7 +4162,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dir.ratio >= 0.80 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DIR ≥ 0.80; modeled on the 4/5ths selection-rate benchmark, not a legal safe harbor).' : '<span class="badge badge-fail">FAIL</span> Below project diagnostic tolerance (DIR &lt; 0.80); indicates disparate selection.'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dir.ratio >= 0.80 ? '<strong>Within limit.</strong> Within project diagnostic tolerance (DIR ≥ 0.80; modeled on the 4/5ths selection-rate benchmark, not a legal safe harbor).' : '<strong>Outside limit.</strong> Below project diagnostic tolerance (DIR &lt; 0.80).'}</p>
 
                     `;
 
@@ -4184,7 +4184,7 @@
 
                         </div>
 
-                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dpd.gap <= 0.10 ? '<span class="badge badge-pass">PASS</span> Within project diagnostic tolerance (DPD ≤ 0.10).' : '<span class="badge badge-fail">FAIL</span> Exceeds project diagnostic tolerance (DPD &gt; 0.10).'}</p>
+                        <p style="margin-top: 8px; font-size: 0.80rem;"><strong>Diagnostic Tolerance:</strong> ${dpd.gap <= 0.10 ? '<strong>Within limit.</strong> Within project diagnostic tolerance (DPD ≤ 0.10).' : '<strong>Outside limit.</strong> Exceeds project diagnostic tolerance (DPD &gt; 0.10).'}</p>
 
                     `;
 
@@ -5393,7 +5393,7 @@
                     id: "surrogate",
                     sel: "#tab-surrogate",
                     title: "Additive Surrogate SHAP Attribution",
-                    body: "Quantifies which demographic attributes (race, age, intersectional strata) drive model error disparities via an additive logistic surrogate.",
+                    body: "Shows which demographic groups (race, gender, age) are associated with the model's predictions, using an additive logistic surrogate. It does not show what causes errors.",
                     durationMs: 5000,
                     action: () => activateEvidenceTab("tab-surrogate"),
                 },

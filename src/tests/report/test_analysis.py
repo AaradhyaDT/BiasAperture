@@ -4,10 +4,17 @@
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
+
+import pytest
+
 from bias_aperture.report.analysis import (
     _build_executive_summary,
     _build_subgroup_matrix,
     is_threshold_breach,
+    metric_status,
 )
 from bias_aperture.schema import MetricResult
 
@@ -137,3 +144,43 @@ def test_worst_group_resolution_resolves_to_actual_subgroup() -> None:
     assert exec_summary["headline_metric_label"] == "DIR"
     assert exec_summary["headline_metric_value"] == 0.713
     assert exec_summary["worst_is_overall"] is True
+
+
+_ROOT = Path(__file__).resolve().parents[3]
+_TABLE_KEYS = (
+    "demographic_parity_difference",
+    "disparate_impact_ratio",
+    "equalized_odds_difference",
+    "equal_opportunity_difference",
+)
+
+
+@pytest.mark.parametrize(
+    ("path", "metric_count"),
+    [
+        ("docs/research/canonical_model_comparison_benchmark.md", 4),
+        ("report/src/chapters/resultsAndDiscussion.tex", 3),
+        ("presentation/slides/13_empirical_results.tex", 3),
+    ],
+)
+def test_published_status_matches_report_rule(path: str, metric_count: int) -> None:
+    """Published benchmark tables must use the status rule the reports use."""
+    results = json.loads(
+        (_ROOT / "docs/research/canonical_model_comparison_results.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    lines = (_ROOT / path).read_text(encoding="utf-8").splitlines()
+    for result in results:
+        expected = [
+            metric_status(MetricResult(**result["metrics"][key]))
+            for key in _TABLE_KEYS[:metric_count]
+        ]
+        name = result["model_name"]
+        rows = [
+            found
+            for line in lines
+            if line.strip().startswith((f"| **{name}**", f"\\textbf{{{name}}}"))
+            and (found := re.findall(r"\b(?:PASS|WARN|FAIL|GUARD)\b", line))
+        ]
+        assert rows == [expected], f"{path}: {name}"

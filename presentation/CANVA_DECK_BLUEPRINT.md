@@ -120,7 +120,7 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Canva Layout:** 2 × 2 grid of metric formulation cards.
 - **Visual Elements:**
   - Card 1: **Demographic Parity Difference (DPD)** — $\max_{a,b} |P(\hat{Y}=1|A=a) - P(\hat{Y}=1|A=b)|$. Selection parity.
-  - Card 2: **Disparate Impact Ratio (DIR)** — $\min_{a} P(\hat{Y}=1|A=a) / \max_{b} P(\hat{Y}=1|A=b) \in [0, 1]$. EEOC 4/5ths (0.80) threshold.
+  - Card 2: **Disparate Impact Ratio (DIR)** — $\min_{a} P(\hat{Y}=1|A=a) / \max_{b} P(\hat{Y}=1|A=b) \in [0, 1]$. Project limit 0.80, modelled on the EEOC 4/5ths rule.
   - Card 3: **Equal Opportunity Difference (EOD)** — True Positive Rate parity conditioned on $Y=1$.
   - Card 4: **Equalized Odds Difference (EOpt / EODd)** — Worst-case max gap between TPR and FPR differences.
 - **Key Takeaway:** Mathematically formal definitions covering both selection independence and ground-truth-conditioned error rates.
@@ -176,11 +176,12 @@ The deck adheres to the strict **60-30-10 rule** matching the LaTeX Beamer theme
 - **Canva Layout:** Comparison table + Pareto trade-off highlight.
 - **Visual Elements:**
   - Benchmark Table comparing 5 models:
-    - **ResNet-34 (21.3M)**: Acc 96.2%, DPD 0.192, EOD 0.053 (PASS Error), DIR 0.713 (FAIL 4/5ths).
-    - **ResNet-50 (25.6M)**: Acc 91.0%, DPD 0.184, EOD 0.112 (WARN), DIR 0.725 (FAIL 4/5ths).
-    - **ViT-B/16 (gc-1, 85.8M)**: Acc 80.2%, DPD 0.112, EOD 0.232 (FAIL), DIR 0.851 (PASS 4/5ths).
-    - **ViT-B/16 (gc-2, 85.8M)**: Acc 82.7%, DPD 0.277, EOD 0.276 (FAIL), DIR 0.527 (FAIL 4/5ths).
-    - **SigLIP (92.9M)**: Acc 85.3%, DPD 0.283, EOD 0.246 (FAIL), DIR 0.557 (FAIL 4/5ths).
+    - **ResNet-34 (21.3M)**: Acc 96.2%, DPD 0.192 (FAIL), EOD 0.053 (WARN), DIR 0.713 (FAIL).
+    - **ResNet-50 (25.6M)**: Acc 91.0%, DPD 0.184 (FAIL), EOD 0.112 (FAIL), DIR 0.725 (FAIL).
+    - **ViT-B/16 (gc-1, 85.8M)**: Acc 80.2%, DPD 0.112 (FAIL), EOD 0.232 (FAIL), DIR 0.851 (WARN).
+    - **ViT-B/16 (gc-2, 85.8M)**: Acc 82.7%, DPD 0.277 (FAIL), EOD 0.276 (FAIL), DIR 0.527 (FAIL).
+    - **SigLIP (92.9M)**: Acc 85.3%, DPD 0.283 (FAIL), EOD 0.246 (FAIL), DIR 0.557 (FAIL).
+    - FAIL = significant and outside our project tolerance. WARN = significant but within it.
   - Key Insights: none of the five models met both the DIR and EOD cutoffs; checkpoint lineage dominates architecture; scale does not guarantee fairness.
 - **Key Takeaway:** Hard empirical proof of accuracy vs fairness trade-offs and lineage sensitivity across contemporary CV models.
 

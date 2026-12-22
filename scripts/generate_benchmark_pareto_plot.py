@@ -107,7 +107,7 @@ def main():
         linestyle="--",
         linewidth=1.1,
         alpha=0.8,
-        label=r"EEOC 4/5ths Rule (DIR $\geq$ 0.80)",
+        label=r"Project Limit (DIR $\geq$ 0.80)",
     )
     ax1.axhline(
         0.10,
@@ -115,7 +115,7 @@ def main():
         linestyle=":",
         linewidth=1.1,
         alpha=0.8,
-        label=r"Parity Tolerance (EOD $\leq$ 0.10)",
+        label=r"Project Limit (EOD $\leq$ 0.10)",
     )
 
     ax1.set_ylabel("Disparity Metric Value")
@@ -148,16 +148,16 @@ def main():
             label=f"{models[i]}",
         )
 
-    # Dual compliance zone (DIR >= 0.80 AND EOD <= 0.10)
+    # Within both project limits (DIR >= 0.80 AND EOD <= 0.10)
     ax2.axvspan(0.80, 0.96, 0.0, 0.10 / 0.40, color="#22C55E", alpha=0.15)
     ax2.axvline(0.80, color="#0F766E", linestyle="--", linewidth=1.1, alpha=0.7)
     ax2.axhline(0.10, color="#E11D48", linestyle=":", linewidth=1.1, alpha=0.7)
 
-    # Text directly inside the Dual Compliance Zone
+    # Text directly inside that zone
     ax2.text(
         0.88,
         0.05,
-        "Dual Compliance Zone\n(None of the 5 models)",
+        "Within Both Limits\n(None of the 5 models)",
         ha="center",
         va="center",
         fontsize=6.8,
@@ -174,7 +174,7 @@ def main():
 
     # Annotate Pareto Frontier with calibrated non-overlapping coordinates
     ax2.annotate(
-        "ResNet-34\n(Passes Error Parity,\nBreaches DIR)",
+        "ResNet-34\n(Within EOD Limit,\nOutside DIR Limit)",
         xy=(dir_vals[0], eod_vals[0]),
         xytext=(0.58, 0.15),
         arrowprops={"arrowstyle": "->", "lw": 1.0, "color": "#166534"},
@@ -190,7 +190,7 @@ def main():
     )
 
     ax2.annotate(
-        "ViT-B/16 gc-1\n(Passes Selection Parity,\nElevated EOD)",
+        "ViT-B/16 gc-1\n(Within DIR Limit,\nOutside EOD Limit)",
         xy=(dir_vals[2], eod_vals[2]),
         xytext=(0.75, 0.33),
         arrowprops={"arrowstyle": "->", "lw": 1.0, "color": "#0F766E"},

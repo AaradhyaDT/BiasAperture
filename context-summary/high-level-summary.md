@@ -12,7 +12,7 @@ The system is meant to answer a practical question:
 
 > Does the model produce unequal outcomes for different demographic subgroups?
 
-To answer this, the project ingests benchmark data, connects to a model or prediction stream, computes fairness metrics across subgroups, tests the statistical significance of observed disparities, explains the likely drivers of those disparities, and packages the findings into a compliance-oriented report.
+To answer this, the project ingests benchmark data, connects to a model or prediction stream, computes fairness metrics across subgroups, tests the statistical significance of observed disparities, shows which features are associated with those disparities, and packages the findings into a compliance-oriented report.
 
 ## Main goals
 
@@ -119,4 +119,4 @@ This project sits at the intersection of fairness auditing, statistical testing,
 
 ## Short summary
 
-BiasAperture is a fairness diagnostic platform for facial analysis systems that measures subgroup disparities, validates them statistically, explains their drivers, and presents findings in a compliance-oriented report without modifying the model itself.
+BiasAperture is a fairness diagnostic platform for facial analysis systems that measures subgroup disparities, validates them statistically, shows which features are associated with them, and presents findings in a compliance-oriented report without modifying the model itself.

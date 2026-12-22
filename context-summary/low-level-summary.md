@@ -502,7 +502,7 @@ Metric Result Row ──► [Is Disparity Flagged?] ──► NO ──► Skip 
 
 **Dual-Signal Analysis**:
 
-1. **Spatial Attribution Shift (SHAP deferred; surrogate implemented)**: Which facial regions drive the disparity?
+1. **Spatial Attribution Shift (SHAP deferred; surrogate implemented)**: Which facial regions are associated with the disparity?
    - Eye regions? Mouth? Skin texture?
    - Indicates what proxy features model relies on
 

@@ -42,6 +42,8 @@ from bias_aperture.fairness import CrossValidationOrchestrator  # noqa: E402
 from bias_aperture.fairness.statistics import (  # noqa: E402
     compute_metric_specific_test,
 )
+from bias_aperture.report.analysis import metric_status  # noqa: E402
+from bias_aperture.schema import MetricResult  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
@@ -197,7 +199,10 @@ def main() -> int:
     print("\n" + "=" * 80)
     print("CANONICAL 5-MODEL FAIRNESS RESULTS MATRIX")
     print("=" * 80)
-    print("| Architecture | Accuracy | DPD | DIR | EOD | EOP | Verdict |")
+    print(
+        "| Architecture | Accuracy | DPD | DIR | EOD | EOP |"
+        " Status (DPD / DIR / EOD / EOP) |"
+    )
     print("|:---|:---:|:---:|:---:|:---:|:---:|:---|")
 
     for r in all_results:
@@ -256,19 +261,11 @@ def main() -> int:
             eop_p < 0.05,
         )
 
-        # Rule-based diagnostic verdict
-        eod_val = eod_m.get("metric_value", 1.0) or 1.0
-        dir_val = dir_m.get("metric_value", 0.0) or 0.0
-        if eod_val <= 0.10:
-            verdict = "**PASS (Error Parity)**: Equalized odds disparity <= 0.10"
-        elif dir_val >= 0.80:
-            verdict = (
-                "**PASS (Selection Parity)**: Satisfies EEOC 4/5ths Rule (DIR >= 0.80)"
-            )
-        elif eod_val <= 0.15:
-            verdict = "**WARN**: Disparity exceeds 0.10 tolerance"
-        else:
-            verdict = f"**FAIL**: Severe error disparity (EOD = {eod_val:.3f} > 0.15)"
+        # Same status rule as the audit reports, one per metric.
+        verdict = " / ".join(
+            metric_status(MetricResult(**r["metrics"][key]))
+            for key in CORE_METRIC_KEYS
+        )
 
         print(
             f"| **{m_name}** | {acc_str} | {dpd_s} | {dir_s} | {eod_s} | {eop_s} |"

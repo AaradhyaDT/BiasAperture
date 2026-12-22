@@ -126,7 +126,7 @@ The pipeline takes the raw prediction CSV and slices the 10,954 records into dem
 | **White** | 2,085 | 97.2% | 1,134 | **54.4%** ($0.544$) | 1,122 | 23 (**2.05%**) | 963 | 35 (**3.63%**) |
 
 #### B. The "Core Four" Fairness Metrics Demystified
-The pipeline computes four distinct legal and statistical metrics, answering two fundamental questions:
+The pipeline computes four distinct statistical metrics, answering two fundamental questions:
 
 ##### Family 1: Selection Parity (Who gets selected?)
 1. **Demographic Parity Difference (DPD = 0.192):**
@@ -137,18 +137,18 @@ The pipeline computes four distinct legal and statistical metrics, answering two
 2. **Disparate Impact Ratio (DIR = 0.713):**
    * *The Question:* Does the lowest-selected group meet the US EEOC 80% (4/5ths) rule relative to the highest-selected group?
    * *The Arithmetic:* Lowest rate / Highest rate $= 0.478 / 0.670 = \mathbf{0.713}$ ($71.3\%$).
-   * *Status:* **FAIL** ($71.3\% < 80\%$, indicating adverse impact).
+   * *Status:* **FAIL** ($71.3\%$ is below our $80\%$ project limit, and the gap is statistically significant).
 
 ##### Family 2: Error Parity (Who gets wronged?)
 3. **Equal Opportunity Difference (EOP = 0.053):**
    * *The Question:* Are actual men equally likely to be correctly recognized as men across all races?
    * *The Arithmetic:* White men miss rate is $2.05\%$; Black men miss rate is $7.38\%$.
    * $0.0738 - 0.0205 = \mathbf{0.0533} \approx \mathbf{0.053}$ (5.3 percentage point error gap).
-   * *Status:* **PASS (Error Parity)** ($\le 0.10$). However, note the qualitative finding: **Black men are 3.6 times more likely to be misclassified than White men**.
+   * *Status:* **WARN** (within our $0.10$ tolerance, but the gap is statistically significant). Note the qualitative finding: **Black men are 3.6 times more likely to be misclassified than White men**.
 4. **Equalized Odds Difference (EOD = 0.053):**
    * *The Question:* Are error rates across both False Positives and False Negatives equally distributed?
    * *The Arithmetic:* Max gap between False Positive rates ($5.3\% - 2.5\% = 2.8\%$) and False Negative rates ($5.3\%$) $\to \mathbf{0.053}$.
-   * *Status:* **PASS (Error Parity)** ($\le 0.10$).
+   * *Status:* **WARN** (within our $0.10$ tolerance, but the gap is statistically significant).
 
 #### C. Metric Harmonization Consensus
 * Industry libraries disagree on terminology: `Fairlearn` computes group selection rates, while `AIF360` computes privileged vs unprivileged classification metrics.

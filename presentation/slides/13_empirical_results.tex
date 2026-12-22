@@ -11,17 +11,17 @@
         \renewcommand{\arraystretch}{1.1}
         \begin{tabular}{lcccccc}
           \toprule
-          \textbf{Model} & \textbf{Params} & \textbf{Acc} & \textbf{DPD} & \textbf{DIR} & \textbf{EOD} & \textbf{Verdict} \\
+          \textbf{Model} & \textbf{Params} & \textbf{Acc} & \textbf{DPD} & \textbf{DIR} & \textbf{EOD} & \textbf{Status} \\
           \midrule
-          \textbf{ResNet-34}   & 21.3M & 96.2\% & 0.192 & 0.713 & \textbf{0.053} & \hlteal{\textbf{PASS (Error)}} \\
-          \textbf{ResNet-50}   & 25.6M & 91.0\% & 0.184 & 0.725 & 0.112 & \hlamber{\textbf{WARN}} \\
-          \textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} & \textbf{0.851} & 0.232 & \hlteal{\textbf{PASS (Select)}} \\
-          \textbf{ViT-B/16 gc-2} & 85.8M & 82.7\% & 0.277 & 0.527 & 0.276 & \hlcoral{\textbf{FAIL}} \\
-          \textbf{SigLIP}      & 92.9M & 85.3\% & 0.283 & 0.557 & 0.246 & \hlcoral{\textbf{FAIL}} \\
+          \textbf{ResNet-34}   & 21.3M & 96.2\% & 0.192 & 0.713 & \textbf{0.053} & \hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}}/\hlamber{\textbf{WARN}} \\
+          \textbf{ResNet-50}   & 25.6M & 91.0\% & 0.184 & 0.725 & 0.112 & \hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}} \\
+          \textbf{ViT-B/16 gc-1} & 85.8M & 80.2\% & \textbf{0.112} & \textbf{0.851} & 0.232 & \hlcoral{\textbf{FAIL}}/\hlamber{\textbf{WARN}}/\hlcoral{\textbf{FAIL}} \\
+          \textbf{ViT-B/16 gc-2} & 85.8M & 82.7\% & 0.277 & 0.527 & 0.276 & \hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}} \\
+          \textbf{SigLIP}      & 92.9M & 85.3\% & 0.283 & 0.557 & 0.246 & \hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}}/\hlcoral{\textbf{FAIL}} \\
           \bottomrule
         \end{tabular}
         \\[2pt]
-        \fontsize{4.5pt}{5.5pt}\selectfont *Tabulated disparities (DPD, DIR, EOD) significant at Holm--Bonferroni adjusted $p < 0.001$ (Pearson's $\chi^2$; full Core Four incl. EOP adjusted $p \le 0.007$). $B=1{,}000$ BCa draws.
+        \fontsize{4.5pt}{5.5pt}\selectfont *Tabulated disparities (DPD, DIR, EOD) significant at Holm--Bonferroni adjusted $p < 0.001$ (Pearson's $\chi^2$; full Core Four incl. EOP adjusted $p \le 0.007$). $B=1{,}000$ BCa draws. Status order: DPD/DIR/EOD. FAIL: significant and outside project tolerance (DIR $\ge 0.80$; DPD, EOD $\le 0.10$). WARN: significant, within tolerance.
       \end{card}
 
       \vspace{0.05cm}
@@ -29,7 +29,7 @@
         \fontsize{5.5pt}{7pt}\selectfont
         \begin{itemize}\tiny
           \item \textbf{Error Parity (ResNet-34):} Low error disparity ($\text{EOD}=0.053 \le 0.10$), but inherits base rate skew ($\text{DIR}=0.713$).
-          \item \textbf{Selection Parity (ViT gc-1):} Satisfies EEOC 4/5ths rule ($\text{DIR}=0.851 \ge 0.80$), but inflates error disparity ($\text{EOD}=0.232$).
+          \item \textbf{Selection Parity (ViT gc-1):} Within our DIR limit ($\text{DIR}=0.851 \ge 0.80$), but inflates error disparity ($\text{EOD}=0.232$).
           \item \textbf{Observed Trade-Off:} None of these five models met both cutoffs. With unequal base rates, \emph{exact} parity on both requires $\text{TPR}=\text{FPR}$.
         \end{itemize}
       \end{statcard}
@@ -51,7 +51,7 @@
         \begin{itemize}\tiny
           \item \textbf{EU AI Act:} Art. 10(2)(f) bias auditing
           \item \textbf{NIST AI RMF:} Measure 2.11 disparity metrics
-          \item \textbf{EEOC Guidelines:} 80\% (4/5ths) selection rule
+          \item \textbf{EEOC Guidelines:} 4/5ths rule, model for our 0.80 limit
         \end{itemize}
       \end{successcard}
     \end{column}

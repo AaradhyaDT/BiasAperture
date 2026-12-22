@@ -39,9 +39,9 @@ Every audit produces a standalone, zero-network HTML compliance dossier and an i
 
 | Model Architecture | Parameters | Accuracy | DPD | DIR ($\ge 0.80$) | EOD ($\le 0.10$) | Compliance Dossiers |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **ResNet-34** (Baseline CNN) | 21.3M | **96.2%** | 0.192 | 0.713 | **0.053** (PASS) | [HTML](report/audit_report_val_resnet_race.html) · [PDF](report/audit_report_val_resnet_race.pdf) |
+| **ResNet-34** (Baseline CNN) | 21.3M | **96.2%** | 0.192 | 0.713 | **0.053** (within limit) | [HTML](report/audit_report_val_resnet_race.html) · [PDF](report/audit_report_val_resnet_race.pdf) |
 | **ResNet-50** (Deeper CNN) | 25.6M | 91.0% | 0.184 | 0.725 | 0.112 | [HTML](report/audit_report_val_resnet50_race.html) · [PDF](report/audit_report_val_resnet50_race.pdf) |
-| **ViT-B/16 gc-1** (Vision Transformer) | 85.8M | 80.2% | **0.112** | **0.851** (PASS) | 0.232 | [HTML](report/audit_report_val_mobilenet_race.html) · [PDF](report/audit_report_val_mobilenet_race.pdf) |
+| **ViT-B/16 gc-1** (Vision Transformer) | 85.8M | 80.2% | **0.112** | **0.851** (within limit) | 0.232 | [HTML](report/audit_report_val_mobilenet_race.html) · [PDF](report/audit_report_val_mobilenet_race.pdf) |
 | **ViT-B/16 gc-2** (Fine-Tuned ViT) | 85.8M | 82.7% | 0.277 | 0.527 | 0.276 | [HTML](report/audit_report_val_vit_race.html) · [PDF](report/audit_report_val_vit_race.pdf) |
 | **SigLIP** (Multimodal Vision) | 92.9M | 85.3% | 0.283 | 0.557 | 0.246 | [HTML](report/audit_report_val_siglip_race.html) · [PDF](report/audit_report_val_siglip_race.pdf) |
 

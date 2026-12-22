@@ -30,13 +30,15 @@ Historical documentation informally referenced five models but lacked unified in
 
 All metrics are evaluated across the protected `race` axis on $N = 10,954$ validation samples. Brackets denote $95\%$ stratified BCa bootstrap confidence intervals ($B = 1,000$). Asterisks ($^*$) indicate statistical significance at $\alpha = 0.05$ under Pearson's $\chi^2$ tests of independence with Holm-Bonferroni correction.
 
-| Architecture | Accuracy | DPD $[95\%\text{ CI}]$ | DIR $[95\%\text{ CI}]$ | EOD $[95\%\text{ CI}]$ | EOP $[95\%\text{ CI}]$ | Diagnostic Verdict |
+The status column applies the same rule as the audit reports to each metric. **FAIL** means the gap is statistically significant and outside our project tolerance ($\text{DIR} \ge 0.80$; DPD, EOD and EOP $\le 0.10$). **WARN** means only one of those is true. Here, every WARN is a significant gap within the tolerance. **PASS** means neither is true. These tolerances are project screening limits, not legal or regulatory ones. The status uses the point estimate, so read it with the interval: the intervals for ResNet-50 EOD and EOP and for ViT-B/16 gc-1 DPD cross $0.10$.
+
+| Architecture | Accuracy | DPD $[95\%\text{ CI}]$ | DIR $[95\%\text{ CI}]$ | EOD $[95\%\text{ CI}]$ | EOP $[95\%\text{ CI}]$ | Status (DPD / DIR / EOD / EOP) |
 |:---|:---:|:---:|:---:|:---:|:---:|:---|
-| **ResNet-34** (21.3M) | 96.2% | $0.192$ $[0.155, 0.222]^*$ | $0.713$ $[0.677, 0.761]^*$ | **$0.053$** $[0.035, 0.069]^*$ | **$0.053$** $[0.035, 0.069]^*$ | **PASS (Error Parity)**: Equalized odds disparity $\le 0.10$ |
-| **ResNet-50** (25.6M) | 91.0% | $0.184$ $[0.143, 0.209]^*$ | $0.725$ $[0.694, 0.778]^*$ | $0.112$ $[0.085, 0.133]^*$ | $0.102$ $[0.075, 0.131]^*$ | **WARN**: Disparity exceeds 0.10 tolerance |
-| **ViT-B/16 gc-1** (85.8M) | 80.2% | **$0.112$** $[0.082, 0.137]^*$ | **$0.851$** $[0.819, 0.889]^*$ | $0.232$ $[0.183, 0.269]^*$ | **$0.037$** $[0.023, 0.050]^*$ | **PASS (Selection Parity)**: Satisfies EEOC 4/5ths Rule ($\text{DIR} \ge 0.80$) |
-| **ViT-B/16 gc-2** (85.8M) | 82.7% | $0.277$ $[0.236, 0.308]^*$ | $0.527$ $[0.493, 0.582]^*$ | $0.276$ $[0.233, 0.307]^*$ | $0.276$ $[0.233, 0.307]^*$ | **FAIL**: Severe error disparity ($\text{EOD} > 0.15$) |
-| **SigLIP** (92.9M) | 85.3% | $0.283$ $[0.248, 0.321]^*$ | $0.557$ $[0.512, 0.597]^*$ | $0.246$ $[0.208, 0.275]^*$ | $0.246$ $[0.205, 0.275]^*$ | **FAIL**: Severe error disparity ($\text{EOD} > 0.15$) |
+| **ResNet-34** (21.3M) | 96.2% | $0.192$ $[0.155, 0.222]^*$ | $0.713$ $[0.677, 0.761]^*$ | **$0.053$** $[0.035, 0.069]^*$ | **$0.053$** $[0.035, 0.069]^*$ | FAIL / FAIL / WARN / WARN |
+| **ResNet-50** (25.6M) | 91.0% | $0.184$ $[0.143, 0.209]^*$ | $0.725$ $[0.694, 0.778]^*$ | $0.112$ $[0.085, 0.133]^*$ | $0.102$ $[0.075, 0.131]^*$ | FAIL / FAIL / FAIL / FAIL |
+| **ViT-B/16 gc-1** (85.8M) | 80.2% | **$0.112$** $[0.082, 0.137]^*$ | **$0.851$** $[0.819, 0.889]^*$ | $0.232$ $[0.183, 0.269]^*$ | **$0.037$** $[0.023, 0.050]^*$ | FAIL / WARN / FAIL / WARN |
+| **ViT-B/16 gc-2** (85.8M) | 82.7% | $0.277$ $[0.236, 0.308]^*$ | $0.527$ $[0.493, 0.582]^*$ | $0.276$ $[0.233, 0.307]^*$ | $0.276$ $[0.233, 0.307]^*$ | FAIL / FAIL / FAIL / FAIL |
+| **SigLIP** (92.9M) | 85.3% | $0.283$ $[0.248, 0.321]^*$ | $0.557$ $[0.512, 0.597]^*$ | $0.246$ $[0.208, 0.275]^*$ | $0.246$ $[0.205, 0.275]^*$ | FAIL / FAIL / FAIL / FAIL |
 
 ---
 
@@ -47,11 +49,11 @@ All metrics are evaluated across the protected `race` axis on $N = 10,954$ valid
    - In the FairFace validation cohort, ground-truth annotated male proportions differ across racial groups, yielding an intrinsic base rate disparity of $\text{DPD} = 0.1839$. Consequently, a classifier exhibiting low error disparity (such as ResNet-34 with $\text{EOD} = 0.053$) naturally reflects underlying dataset base rates in its demographic parity metrics ($\text{DIR} = 0.713$).
 
 2. **Error Parity vs. Selection Parity Winners**:
-   - **ResNet-34** achieves the highest classification accuracy ($96.2\%$) and satisfies strict error parity ($\text{EOD} = 0.053 \le 0.10$), making it the superior diagnostic candidate where false positive and false negative equity is paramount.
-   - **ViT-B/16 gc-1** is the only model satisfying the US EEOC 4/5ths rule for selection parity ($\text{DIR} = 0.851 \ge 0.80$), but exhibits significant conditional error disparity ($\text{EOD} = 0.232$). Crucially, its True Positive Rate gap is minimal ($\text{EOP} = 0.037$), revealing that its error disparity stems predominantly from disparate False Positive Rates across demographic groups.
+   - **ResNet-34** achieves the highest classification accuracy ($96.2\%$) and is within the $0.10$ project tolerance for error parity ($\text{EOD} = 0.053$), making it the superior diagnostic candidate where false positive and false negative equity is paramount.
+   - **ViT-B/16 gc-1** is the only model above the $0.80$ selection parity limit, which is modelled on the US EEOC 4/5ths rule ($\text{DIR} = 0.851$), but exhibits significant conditional error disparity ($\text{EOD} = 0.232$). Crucially, its True Positive Rate gap is minimal ($\text{EOP} = 0.037$), revealing that its error disparity stems predominantly from disparate False Positive Rates across demographic groups.
 
 3. **Generalization & Fine-Tuning Vulnerability**:
-   - The contrast between **ViT-B/16 gc-1** and **ViT-B/16 gc-2** (both $85.8\text{M}$ parameter Vision Transformers derived from `google/vit-base-patch16-224-in21k`) illustrates the decisive impact of fine-tuning dynamics: gc-2 demonstrates severe disparities across both selection ($\text{DIR} = 0.527$) and error rates ($\text{EOD} = 0.276$), failing diagnostic compliance.
+   - The contrast between **ViT-B/16 gc-1** and **ViT-B/16 gc-2** (both $85.8\text{M}$ parameter Vision Transformers derived from `google/vit-base-patch16-224-in21k`) illustrates the decisive impact of fine-tuning dynamics: gc-2 demonstrates severe disparities across both selection ($\text{DIR} = 0.527$) and error rates ($\text{EOD} = 0.276$), outside the project tolerance on all four metrics.
    - **SigLIP** ($92.9\text{M}$), despite modern multimodal pretraining, exhibits substantial demographic error disparity ($\text{EOD} = 0.246$) on facial demographic classification, underscoring that scale alone does not mitigate subgroup performance gaps.
 
 ---

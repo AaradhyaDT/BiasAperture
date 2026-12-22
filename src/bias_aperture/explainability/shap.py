@@ -107,7 +107,7 @@ class ShapExplainerEngine:
         """Compute exact additive Shapley attributions over demographic proxy axes.
 
         Uses the additive property: phi_i = w_i * (x_i - E[x_i]) for linear surrogate
-        models, quantifying how protected and proxy axes drive predictions.
+        models, showing how each axis is associated with predictions (not causes).
         """
         try:
             import pandas as pd
