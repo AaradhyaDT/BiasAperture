@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from bias_aperture.explainability import ExplanationResult
 from bias_aperture.report.generator import HTMLReportGenerator, ReportContext
 from bias_aperture.report.narrative import synthesize_plain_language_narrative
 from bias_aperture.report.pdf import convert_html_to_pdf
@@ -63,6 +64,39 @@ def test_evidence_round_trip_preserves_stats_backend_and_chart_counts(tmp_path):
     assert '<title id="cohort-rate-title">' in html
     assert "Text equivalent of the cohort composition chart" in html
     assert "</script>" not in html.split('"note": ')[1].split('"positive_label"')[0]
+
+
+def test_exported_html_never_embeds_visual_xai_images_or_subject_metadata(tmp_path):
+    """Heatmaps are blended face photos: they stay in Audit Studio, not in exports."""
+    face = "data:image/png;base64,RkFDRQ=="
+    svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>'
+    context = ReportContext(
+        metrics=[metric()],
+        explanations=[
+            ExplanationResult("ALL", "gradcam", base64_visualizations=[face]),
+            ExplanationResult(
+                "ALL",
+                "demographic_parity_difference",
+                feature_attributions={"race_Black": 0.3},
+                base64_visualizations=[svg],
+            ),
+        ],
+        visual_explainability_paths=[face],
+        visual_explainability_metadata=[{"image_id": "face_0001.jpg"}],
+    )
+    output = HTMLReportGenerator().save(context, tmp_path / "report.html")
+    html = output.read_text(encoding="utf-8")
+
+    assert "RkFDRQ" not in html
+    assert "face_0001" not in html
+    # Studio renders from this same object, so stripping must not mutate it.
+    assert context.visual_explainability_paths == [face]
+    assert context.explanations[0].base64_visualizations == [face]
+    # Displayed evidence survives, and re-rendering it is drift-free.
+    recovered = extract_metrics_and_context_from_html(output)
+    assert recovered is not None
+    assert recovered.explanations[1].base64_visualizations == [svg]
+    assert HTMLReportGenerator().generate(recovered) == html
 
 
 def test_threshold_breach_without_significance_is_warn_not_confirmed():

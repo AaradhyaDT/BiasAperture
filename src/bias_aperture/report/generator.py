@@ -167,6 +167,24 @@ class ReportContext:
         }
 
 
+def _exportable_context(context: ReportContext) -> dict[str, Any]:
+    """Serialize a context without visual XAI face images or subject metadata.
+
+    Overlays are blended onto real face photos, so they stay in Audit Studio.
+    Inline SVGs are kept because the report displays them.
+    """
+    data = asdict(context)
+    data["visual_explainability_paths"] = []
+    data["visual_explainability_metadata"] = []
+    for explanation in (*data["explanations"], *data["attributions"]):
+        explanation["base64_visualizations"] = [
+            visualization
+            for visualization in explanation["base64_visualizations"]
+            if visualization.lstrip().startswith("<svg")
+        ]
+    return data
+
+
 _FORBIDDEN_SVG_TAGS = frozenset(
     {"script", "foreignobject", "iframe", "object", "embed"}
 )
@@ -360,7 +378,7 @@ class HTMLReportGenerator:
             "attributions": resolved_attributions,
             "global_explanation": global_explanation,
             "dataset_limitations": context.dataset_limitations,
-            "report_evidence": {"version": 1, "context": asdict(context)},
+            "report_evidence": {"version": 1, "context": _exportable_context(context)},
             "cohort_chart": cohort_chart,
             "worked_example": build_worked_example(cohort_chart, summary_metrics),
             "headline_evidence": headline_evidence,
