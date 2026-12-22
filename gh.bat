@@ -6,7 +6,9 @@ REM Dispatches to github-workflow skill engine (gh.ps1) with UTF-8 hardening,
 REM automated --body-file interception, task toggling, and branch governance.
 REM ============================================================================
 
-set "GLOBAL_PS1=%USERPROFILE%\.gemini\config\skills\github-workflow\scripts\gh.ps1"
+set "GLOBAL_PS1=%USERPROFILE%\.gemini\config\plugins\github\skills\github-workflow\scripts\gh.ps1"
+REM Older installs keep the skill outside the plugin folder.
+if not exist "%GLOBAL_PS1%" set "GLOBAL_PS1=%USERPROFILE%\.gemini\config\skills\github-workflow\scripts\gh.ps1"
 set "TARGET_PS1=%GLOBAL_PS1%"
 
 if exist "%~dp0scripts\gh.ps1" (
