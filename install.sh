@@ -5,9 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 MODE="core"
+KEEP="--inexact"  # only an explicit --core removes installed extras
 for arg in "$@"; do
   case "$arg" in
-    --core) MODE="core" ;;
+    --core) MODE="core"; KEEP="" ;;
     --direct|--all) MODE="direct" ;;
     --dev) MODE="dev" ;;
     -h|--help)
@@ -15,7 +16,8 @@ for arg in "$@"; do
 BiasAperture Installer (Linux / macOS)
 
 Usage: ./install.sh [--core | --direct | --dev]
-  --core    Lightweight core + fairness backends (CSV audit & Audit Studio)
+  --core    Lightweight core + fairness backends (CSV audit & Audit Studio);
+            passing it removes other extras (uv only)
   --direct  Core + fairness + PyTorch/Transformers/Visual XAI (1-click HF runs)
   --dev     Full development environment (direct + pytest + ruff)
 EOF
@@ -35,9 +37,9 @@ echo "=================================================================="
 if command -v uv >/dev/null 2>&1; then
   echo "[*] Found uv package manager."
   case "$MODE" in
-    dev) uv sync --extra dev ;;
-    direct) uv sync --extra fairness --extra direct ;;
-    *) uv sync --extra fairness ;;
+    dev) uv sync $KEEP --extra dev ;;
+    direct) uv sync $KEEP --extra fairness --extra direct ;;
+    *) uv sync $KEEP --extra fairness ;;
   esac
   echo "[*] Verifying CLI entrypoint..."
   uv run --no-sync bias-aperture --help >/dev/null

@@ -3,9 +3,11 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 set "MODE=core"
+rem only an explicit --core removes installed extras
+set "KEEP=--inexact"
 :parse_args
 if "%~1"=="" goto done_args
-if /i "%~1"=="--core" (set "MODE=core" & shift & goto parse_args)
+if /i "%~1"=="--core" (set "MODE=core" & set "KEEP=" & shift & goto parse_args)
 if /i "%~1"=="--direct" (set "MODE=direct" & shift & goto parse_args)
 if /i "%~1"=="--all" (set "MODE=direct" & shift & goto parse_args)
 if /i "%~1"=="--dev" (set "MODE=dev" & shift & goto parse_args)
@@ -18,7 +20,8 @@ exit /b 2
 echo BiasAperture Windows Installer
 echo.
 echo Usage: install.bat [--core ^| --direct ^| --dev]
-echo   --core    Lightweight core + fairness backends (CSV audit ^& Audit Studio)
+echo   --core    Lightweight core + fairness backends (CSV audit ^& Audit Studio);
+echo             passing it removes other extras (uv only)
 echo   --direct  Core + fairness + PyTorch/Transformers/Visual XAI (1-click HF runs)
 echo   --dev     Full development environment (direct + pytest + ruff)
 exit /b 0
@@ -32,11 +35,11 @@ where uv >nul 2>&1
 if %ERRORLEVEL%==0 (
     echo [*] Found uv package manager.
     if "%MODE%"=="dev" (
-        uv sync --extra dev
+        uv sync %KEEP% --extra dev
     ) else if "%MODE%"=="direct" (
-        uv sync --extra fairness --extra direct
+        uv sync %KEEP% --extra fairness --extra direct
     ) else (
-        uv sync --extra fairness
+        uv sync %KEEP% --extra fairness
     )
     if errorlevel 1 exit /b 1
     echo [*] Verifying CLI entrypoint...

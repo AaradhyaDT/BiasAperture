@@ -7,6 +7,7 @@ Bootstraps uv if missing and installs BiasAperture globally via `uv tool install
 from the GitHub HTTPS archive (no git or pre-installed Python required).
 Supports both `irm <url>/install.ps1 | iex` (configured via env vars) and
 direct invocation with `-Mode core|direct -Ref <branch-or-tag>`.
+With no mode given, an existing Direct Model install stays Direct Model.
 #>
 param(
     [ValidateSet("core", "direct")]
@@ -15,6 +16,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$ModeChosen = $PSBoundParameters.ContainsKey("Mode") -or [bool]$env:BIAS_APERTURE_MODE
+# ValidateSet does not check a default taken from the environment under -File.
+if ($Mode -notin "core", "direct") { throw "Invalid mode '$Mode'. Expected 'core' or 'direct'." }
 
 $RepoUrl = "https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
 if ($Ref -match "^refs/") {
@@ -68,6 +72,24 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     }
 } else {
     Write-Host "[*] Found uv: $((Get-Command uv).Source)" -ForegroundColor Green
+}
+
+# uv replaces the whole tool environment, so carry an existing install's extras forward.
+# shortcut: reads uv's receipt, not a public API; if its format changes we fall back to core.
+if (-not $ModeChosen) {
+    # A coloured or wrongly decoded path (FORCE_COLOR, non-ASCII user name) misses the receipt.
+    $prevEncoding = [Console]::OutputEncoding
+    try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+    $toolDir = & uv tool dir --color never
+    try { [Console]::OutputEncoding = $prevEncoding } catch {}
+    if ($toolDir) {
+        $receipt = Join-Path (Join-Path "$toolDir" "bias-aperture") "uv-receipt.toml"
+        $pattern = 'name = "bias-aperture", extras = \[[^\]]*"(all|direct)"'
+        if ((Test-Path -LiteralPath $receipt) -and (Select-String -LiteralPath $receipt -Pattern $pattern -Quiet)) {
+            $Mode = "direct"
+            Write-Host "[*] Keeping the Direct Model extras you already have. To remove them, set `$env:BIAS_APERTURE_MODE='core' and re-run." -ForegroundColor Yellow
+        }
+    }
 }
 
 function Invoke-BiasApertureToolInstall {

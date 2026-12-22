@@ -177,6 +177,10 @@ Once deployed via GitHub Pages (`.github/workflows/pages.yml` on the public mirr
   curl -LsSf https://aaradhyadt.github.io/BiasAperture/install.sh | bash
   ```
 
+Re-running either command updates the install and keeps the Direct Model extras if you already have them. To remove them, ask for Core explicitly: `$env:BIAS_APERTURE_MODE='core'; irm https://aaradhyadt.github.io/BiasAperture/install.ps1 | iex` (PowerShell) or `curl -LsSf https://aaradhyadt.github.io/BiasAperture/install.sh | BIAS_APERTURE_MODE=core bash` (Bash).
+
+The cloned-checkout scripts also keep installed extras unless you pass `--core` (with `uv`), but they only update them when you pass `--direct` or `--dev` again. Pass that flag too if `uv` has to rebuild `.venv` for a different Python.
+
 ### One-Click Direct Dataset → Inference → Audit (CLI)
 
 Fetch FairFace validation images (no sign-in), run batched Hugging Face inference with disk caching, audit fairness + Surrogate SHAP, and generate architecture-aware visual XAI overlays in one command:

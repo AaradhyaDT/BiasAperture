@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-INSTALL_FLAG="--core"
+INSTALL_FLAG=""
 EXPLICIT_MODE=0
 UI_ARGS=()
 for arg in "$@"; do
@@ -28,8 +28,8 @@ for arg in "$@"; do
 done
 
 if [[ ! -x ".venv/bin/python" || "$EXPLICIT_MODE" -eq 1 ]]; then
-  echo "[*] Ensuring BiasAperture environment ($INSTALL_FLAG)..."
-  bash "$SCRIPT_DIR/install.sh" "$INSTALL_FLAG"
+  echo "[*] Ensuring BiasAperture environment $INSTALL_FLAG..."
+  bash "$SCRIPT_DIR/install.sh" $INSTALL_FLAG
 fi
 
 if command -v uv >/dev/null 2>&1; then
