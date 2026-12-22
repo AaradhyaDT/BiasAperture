@@ -168,7 +168,7 @@ flowchart TD
 
 The reporting engine translates technical metrics and governance metadata into a self-contained compliance dossier.
 
-- **Standalone HTML Design**: Outputs a single `.html` document with embedded CSS, inline SVG / base64-encoded Surrogate SHAP and Visual XAI plots, and zero external CDN/JS dependencies.
+- **Standalone HTML Design**: Outputs a single `.html` document with embedded CSS, inline SVG Surrogate SHAP plots, and zero external CDN/JS dependencies. Visual XAI heatmaps are neither displayed nor embedded; they stay in Audit Studio.
 - **Mitchell et al. (2019) Model Card**: Auto-populates all 9 core sections:
   1. *Model Details*: Metadata, version, architecture.
   2. *Intended Use*: Scoped applications and out-of-scope boundaries.
