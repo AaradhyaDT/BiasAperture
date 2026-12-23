@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hosted Studio now says that Direct Model and custom audits need the local app (#203).
 - One-line installers download from the public mirror instead of the private repository (#252).
 - Audit Studio shows "No audit yet" and hides model buttons without data in installed copies, and the `6` shortcut works again (#254).
+- Installed copies of Audit Studio find the FairFace images they downloaded, and the dataset panel updates after an audit (#256).
 
 ### Security (since the 5 November candidate)
 
