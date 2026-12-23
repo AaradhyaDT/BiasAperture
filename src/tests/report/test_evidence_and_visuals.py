@@ -283,24 +283,29 @@ def test_successful_export_replaces_pdf_and_binds_exact_html(tmp_path, monkeypat
     assert identity["pdf_sha256"] == hashlib.sha256(fresh).hexdigest()
 
 
+POSITIVE = {"positive_n": 100, "negative_n": 0}
+NEGATIVE = {"positive_n": 0, "negative_n": 100}
+MIXED = {"positive_n": 99, "negative_n": 1}
+
+
 @pytest.mark.parametrize(
-    ("female", "male", "same_split"),
+    ("groups", "badge", "note"),
     [
-        ({"positive_n": 0, "negative_n": 100}, {"positive_n": 100}, True),
-        ({"positive_n": 1, "negative_n": 99}, {"positive_n": 100}, False),
-        ({"positive_n": 100}, {"positive_n": 100}, False),
+        ([NEGATIVE, POSITIVE], "GUARD", "Comparison Not Meaningful"),
+        # Race and gender: gaps between groups sharing a label are real evidence.
+        ([NEGATIVE, POSITIVE] * 2, "FAIL", "groups that share a label"),
+        ([NEGATIVE, MIXED], "FAIL", None),
+        ([POSITIVE, POSITIVE], "FAIL", None),
+        ([], "FAIL", None),
     ],
 )
-def test_group_matching_the_label_is_not_reported_as_disparity(
-    female, male, same_split
-):
+def test_groups_that_follow_the_label_are_explained(groups, badge, note):
     context = ReportContext(
         metrics=[metric(value=0.79, p=0.001)],
-        protected_axis="gender",
-        subgroup_support={"Female": female, "Male": male},
+        subgroup_support={f"group {i}": group for i, group in enumerate(groups)},
     )
     html = HTMLReportGenerator().generate(context)
     summary = synthesize_plain_language_narrative(context, {})
-    assert summary.verdict_badge == ("GUARD" if same_split else "FAIL")
-    assert ("Comparison Not Meaningful" in html) is same_split
-    assert ("a perfect classifier would score worst" in html) is same_split
+    assert summary.verdict_badge == badge
+    for text in ("Comparison Not Meaningful", "groups that share a label"):
+        assert (text in html) is (text == note)

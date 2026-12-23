@@ -197,7 +197,7 @@ bias-aperture direct-audit \
 
 Using standard `make` (Windows: `make.bat`):
 ```bash
-make test        # Run pytest test suite (360 tests)
+make test        # Run pytest test suite (394 tests)
 make lint        # Check Ruff linting
 make format      # Format codebase
 make verify      # Deterministic verification suite (133/133 passing checks)
