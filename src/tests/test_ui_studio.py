@@ -1396,6 +1396,19 @@ def test_exported_static_studio_has_demo_tour_and_no_external_urls() -> None:
     assert '<link rel="stylesheet" href="http' not in content.lower()
 
 
+def test_studio_without_presets_shows_no_verdict_or_dead_buttons() -> None:
+    """Installed copies have no benchmark reports, so Studio must open empty."""
+    with patch(
+        "bias_aperture.ui.server.load_canonical_presets",
+        return_value={"presets": {}, "pareto_points": []},
+    ):
+        html = build_standalone_studio_html()
+    assert ">No audit yet</span>" in html
+    assert 'presetsData[p.getAttribute("data-preset")] ? "" : "none"' in html
+    assert 'Object.keys(presetsData).length ? "" : "none"' in html
+    assert 'step.id !== "presets" || presetsData["vitb16_gc1"]' in html
+
+
 def test_studio_inline_javascript_parses_cleanly(tmp_path: Path) -> None:
     """Validate all non-JSON inline script blocks pass JS syntax checking."""
     html = build_standalone_studio_html()

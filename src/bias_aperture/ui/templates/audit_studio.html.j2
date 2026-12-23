@@ -2789,7 +2789,7 @@
 
                     </div>
 
-                    <span class="badge badge-warn" id="overall-verdict-badge">WARN</span>
+                    <span class="badge badge-guard" id="overall-verdict-badge" style="white-space: nowrap;">No audit yet</span>
 
                 </div>
 
@@ -3413,6 +3413,12 @@
 
             function renderModelData() {
 
+                // Installed copies ship without the benchmark reports behind these buttons.
+                document.querySelectorAll(".preset-pill").forEach(p => {
+                    p.style.display = presetsData[p.getAttribute("data-preset")] ? "" : "none";
+                });
+                presetStrip.style.display = Object.keys(presetsData).length ? "" : "none";
+
                 if (!currentModelData) {
                     modelDisplayName.textContent = "Custom CSV / Direct Audit Ready";
                     modelDisplayMeta.textContent = "No pre-compiled canonical presets detected in this directory — upload a predictions CSV or run a Direct HF Audit.";
@@ -3425,10 +3431,6 @@
                 document.getElementById("overview-summary").textContent =
                     currentModelData.narrative?.verdict_narrative || "Review the results below for this model and dataset.";
 
-                const customPill = document.getElementById("custom-pill");
-                if (customPill && presetsData["custom"]) {
-                    customPill.style.display = "inline-block";
-                }
                 document.querySelectorAll(".preset-pill").forEach(p => {
                     p.classList.toggle("active", p.getAttribute("data-preset") === currentModelKey);
                 });
@@ -5439,7 +5441,7 @@
                         switchInputMode("model");
                     },
                 },
-            ];
+            ].filter(step => step.id !== "presets" || presetsData["vitb16_gc1"]);
 
             let tourActive = false;
             let tourIndex = 0;
@@ -6129,7 +6131,7 @@
                     }
                     if (!evt.shiftKey && PRESET_BY_KEY[evt.key]) {
                         const presetKey = PRESET_BY_KEY[evt.key];
-                        if (presetKey !== "custom" || (customPill && customPill.style.display !== "none")) {
+                        if (presetsData[presetKey]) {
                             evt.preventDefault();
                             selectModelPreset(presetKey);
                             return;
