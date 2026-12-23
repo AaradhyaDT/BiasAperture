@@ -5,13 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Fixed
-
-- Reports and Audit Studio say the comparison is not meaningful when the protected group and the predicted label are the same split, such as a gender classifier audited by gender (#258).
-- Audit Studio no longer prints a traceback when the browser closes a connection early (#258).
-
 ## [1.0.0] - 2026-12-23
 
 ### Added (since the 5 November candidate)
@@ -38,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One-line installers download from the public mirror instead of the private repository (#252).
 - Audit Studio shows "No audit yet" and hides model buttons without data in installed copies, and the `6` shortcut works again (#254).
 - Installed copies of Audit Studio find the FairFace images they downloaded, and the dataset panel updates after an audit (#256).
+- Reports and Audit Studio say the comparison is not meaningful when each group is exactly one predicted label, such as a gender classifier audited by gender, and explain the inflated overall gaps in race and gender audits (#258, #260).
+- Audit Studio no longer reports an early browser disconnect as an error (#258, #260), and rejected uploads show their error message instead of a dropped connection (#260).
+- Quieter logs: no duplicate lines, no notices about unused AIF360 features, and no missing-report warnings in installed copies (#260).
 
 ### Security (since the 5 November candidate)
 
