@@ -33,7 +33,7 @@ direct = [
     "torch>=2.0.0",
     "torchvision>=0.15.0",
     "pillow>=13.0.0",
-    "transformers>=5.19.0",
+    "transformers>=5.25.0",
     "tqdm>=4.65.0",
     "torchcam>=0.4.0",
 ]
@@ -44,7 +44,7 @@ all = [
     "torch>=2.0.0",
     "torchvision>=0.15.0",
     "pillow>=13.0.0",
-    "transformers>=5.19.0",
+    "transformers>=5.25.0",
     "tqdm>=4.65.0",
     "torchcam>=0.4.0",
 ]
@@ -55,7 +55,7 @@ dev = [
     "torch>=2.0.0",
     "torchvision>=0.15.0",
     "pillow>=13.0.0",
-    "transformers>=5.19.0",
+    "transformers>=5.25.0",
     "tqdm>=4.65.0",
     "fairlearn>=0.10.0",
     "aif360>=0.6.0",
