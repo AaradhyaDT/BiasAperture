@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Reports and Audit Studio say the comparison is not meaningful when the protected group and the predicted label are the same split, such as a gender classifier audited by gender (#258).
+- Audit Studio no longer prints a traceback when the browser closes a connection early (#258).
+
 ## [1.0.0] - 2026-12-23
 
 ### Added (since the 5 November candidate)
