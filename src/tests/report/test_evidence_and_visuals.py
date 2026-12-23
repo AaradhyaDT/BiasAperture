@@ -281,3 +281,26 @@ def test_successful_export_replaces_pdf_and_binds_exact_html(tmp_path, monkeypat
     )
     assert identity["html_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
     assert identity["pdf_sha256"] == hashlib.sha256(fresh).hexdigest()
+
+
+@pytest.mark.parametrize(
+    ("female", "male", "same_split"),
+    [
+        ({"positive_n": 0, "negative_n": 100}, {"positive_n": 100}, True),
+        ({"positive_n": 1, "negative_n": 99}, {"positive_n": 100}, False),
+        ({"positive_n": 100}, {"positive_n": 100}, False),
+    ],
+)
+def test_group_matching_the_label_is_not_reported_as_disparity(
+    female, male, same_split
+):
+    context = ReportContext(
+        metrics=[metric(value=0.79, p=0.001)],
+        protected_axis="gender",
+        subgroup_support={"Female": female, "Male": male},
+    )
+    html = HTMLReportGenerator().generate(context)
+    summary = synthesize_plain_language_narrative(context, {})
+    assert summary.verdict_badge == ("GUARD" if same_split else "FAIL")
+    assert ("Comparison Not Meaningful" in html) is same_split
+    assert ("a perfect classifier would score worst" in html) is same_split
