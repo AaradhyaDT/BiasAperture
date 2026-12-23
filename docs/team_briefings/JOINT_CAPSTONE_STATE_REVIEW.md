@@ -411,7 +411,7 @@ To adhere to fellowship requirements and preserve academic integrity, our divisi
 * **Tisha Manandhar (`@tiixsha`):**
   * FairFace dataset profiling, ingestion contracts, and demographic validation.
   * Core Four fairness metrics adaptation (Fairlearn & AIF360 backend bridges).
-  * Native SHAP vs Additive Surrogate benchmark evaluation (PR #72).
+  * SHAP vs surrogate attribution study (PR #72; benchmark figures withdrawn).
   * Regulatory framework alignment (EU AI Act Regulation (EU) 2026/1744 & NIST).
   * Thesis chapters: Literature Review, Regulatory Background, and Cohort Analysis.
 * **Reciprocal Review Gate:**
