@@ -101,7 +101,8 @@ def scan_local_fairface(
     ----------
     repo_root : Path | None
         Repository root directory used to resolve default ``data/`` candidates.
-        Defaults to the project root inferred from this module's path.
+        Defaults to the project root inferred from this module's path, then
+        the working directory, where direct audits save downloaded images.
     custom_root : Path | None
         Optional explicit directory to inspect instead of default candidates.
 
@@ -125,6 +126,11 @@ def scan_local_fairface(
             candidates.append(Path(env_root).expanduser().resolve())
         for rel in DEFAULT_FAIRFACE_CANDIDATES:
             candidates.append((resolved_root / rel).resolve())
+        if repo_root is None:
+            # An installed package has no data/ beside it; downloads go to the cwd.
+            candidates.extend(
+                Path(rel).resolve() for rel in DEFAULT_FAIRFACE_CANDIDATES
+            )
 
     for root_dir in candidates:
         if not root_dir.is_dir():
@@ -153,6 +159,8 @@ def scan_local_fairface(
         label_count = _count_csv_rows(labels_csv)
         image_count = _count_images(images_dir)
         if label_count > 0 and image_count > 0:
+            if repo_root is None and not root_dir.is_relative_to(resolved_root):
+                resolved_root = Path.cwd()
             display_root = _display_path(root_dir, resolved_root)
             return {
                 "available": True,

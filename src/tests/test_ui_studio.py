@@ -1245,6 +1245,31 @@ def test_dataset_scanner_detects_valid_fairface(tmp_path: Path) -> None:
     assert "FAIRFACE_IMAGES_SETUP.md" in result["setup_guide"]
 
 
+def test_dataset_scanner_finds_images_downloaded_to_working_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installed copies save FairFace under the cwd, not beside the package."""
+    from bias_aperture.ui import dataset_scanner
+
+    package_file = tmp_path / "env" / "Lib" / "site-packages" / "pkg" / "ui" / "m.py"
+    monkeypatch.setattr(dataset_scanner, "__file__", str(package_file))
+    monkeypatch.delenv("BIAS_APERTURE_FAIRFACE_ROOT", raising=False)
+    work = tmp_path / "work"
+    images = work / "data" / "raw" / "fairface" / "faces" / "val"
+    images.mkdir(parents=True)
+    (images / "1.jpg").write_bytes(b"\xff\xd8\xff")
+    (images.parents[1] / "fairface_label_val.csv").write_text(
+        "file,age,gender,race,service_test\nval/1.jpg,20-29,Male,White,True\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(work)
+
+    result = dataset_scanner.scan_local_fairface()
+    assert result["available"] is True
+    assert result["image_count"] == 1
+    assert result["dataset_root"] == "data/raw/fairface"
+
+
 def test_dataset_scanner_reports_missing_fairface(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
