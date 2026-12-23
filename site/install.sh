@@ -3,7 +3,8 @@ set -euo pipefail
 
 MODE="${BIAS_APERTURE_MODE:-}"
 REF="${BIAS_APERTURE_REF:-main}"
-REPO_URL="https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
+# Public mirror: the installer does not sign in, so a private repository returns 404.
+REPO_URL="https://github.com/AaradhyaDT/BiasAperture"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -66,7 +67,7 @@ else
     elif curl -fsSIL "${TAG_URL}" >/dev/null 2>&1; then
       ARCHIVE_URL="${TAG_URL}"
     else
-      echo "[ERROR] Ref '${REF}' was not found as a branch or tag in ${REPO_URL}." >&2
+      echo "[ERROR] Could not download branch or tag '${REF}' from ${REPO_URL}. Check the name and your internet connection." >&2
       exit 1
     fi
   else

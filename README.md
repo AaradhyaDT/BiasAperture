@@ -152,8 +152,8 @@ Choose the setup tier that matches what you need:
      ```
 3. **Developer Setup (`uv`)**:
    ```bash
-   git clone https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models.git
-   cd BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models
+   git clone https://github.com/AaradhyaDT/BiasAperture.git
+   cd BiasAperture
 
    uv sync --extra dev      # Full dev environment (core + fairness + direct + pytest/ruff)
    ```

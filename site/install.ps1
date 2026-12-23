@@ -20,7 +20,8 @@ $ModeChosen = $PSBoundParameters.ContainsKey("Mode") -or [bool]$env:BIAS_APERTUR
 # ValidateSet does not check a default taken from the environment under -File.
 if ($Mode -notin "core", "direct") { throw "Invalid mode '$Mode'. Expected 'core' or 'direct'." }
 
-$RepoUrl = "https://github.com/fuseai-fellowship/BiasAperture-A-Diagnostic-Framework-for-Demographic-Bias-Auditing-in-Facial-Analysis-Models"
+# Public mirror: the installer does not sign in, so a private repository returns 404.
+$RepoUrl = "https://github.com/AaradhyaDT/BiasAperture"
 if ($Ref -match "^refs/") {
     $ArchiveUrl = "$RepoUrl/archive/$Ref.zip"
 } else {
@@ -34,7 +35,7 @@ if ($Ref -match "^refs/") {
             Invoke-WebRequest -Uri $TagUrl -Method Head -UseBasicParsing -ErrorAction Stop | Out-Null
             $ArchiveUrl = $TagUrl
         } catch {
-            throw "Ref '$Ref' was not found as a branch or tag in $RepoUrl."
+            throw "Could not download branch or tag '$Ref' from $RepoUrl. Check the name and your internet connection."
         }
     }
 }
