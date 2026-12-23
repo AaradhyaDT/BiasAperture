@@ -15,6 +15,8 @@ from scripts.build_site import CANONICAL_SAMPLE_CSV_FILES, build_site
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SITE_DIR = REPO_ROOT / "site"
+# The fellowship repository is private, so installers must use the mirror.
+PUBLIC_REPO_URL = "https://github.com/AaradhyaDT/BiasAperture"
 
 
 class _InlineScriptExtractor(HTMLParser):
@@ -381,7 +383,8 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     ps1_text = ps1_path.read_text(encoding="utf-8")
     assert "uv tool install" in ps1_text
     assert "bias-aperture --help" in ps1_text
-    assert "was not found as a branch or tag" in ps1_text
+    assert "Could not download branch or tag" in ps1_text
+    assert f'$RepoUrl = "{PUBLIC_REPO_URL}"' in ps1_text
 
     pwsh_bin = shutil.which("powershell") or shutil.which("pwsh")
     if pwsh_bin:
@@ -409,7 +412,8 @@ def test_remote_bootstrappers_syntax_and_line_endings() -> None:
     assert "uv tool install" in sh_text
     assert "bias-aperture --help" in sh_text
     assert "| bash" in sh_text
-    assert "was not found as a branch or tag" in sh_text
+    assert "Could not download branch or tag" in sh_text
+    assert f'REPO_URL="{PUBLIC_REPO_URL}"' in sh_text
 
     bash_bin = _find_bash()
     if bash_bin:
