@@ -78,6 +78,28 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
 }
 
 
+GROUP_IS_LABEL_NOTE = (
+    "Every group in this audit contains only one true label, so the protected "
+    "group and the predicted label are the same split (for example, a gender "
+    "classifier audited by gender). Rate gaps here show the model telling the "
+    "groups apart, not bias: a perfect classifier would score worst. Audit by a "
+    "different group, such as race or age."
+)
+
+
+def _group_determines_label(context: ReportContext) -> bool:
+    """Whether each cohort holds one true label and both labels occur."""
+    support = [
+        (bool(s.get("positive_n")), bool(s.get("negative_n")))
+        for s in context.subgroup_support.values()
+    ]
+    return (
+        (True, False) in support
+        and (False, True) in support
+        and ((True, True) not in support)
+    )
+
+
 def build_reader_findings(
     context: ReportContext, headline_evidence: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -125,6 +147,8 @@ def build_reader_findings(
             "evidence and resolve missing estimates, intervals or tests before "
             "drawing an overall conclusion."
         )
+    if _group_determines_label(context):
+        summary = f"{GROUP_IS_LABEL_NOTE} {summary}"
     labels = {
         "DPD": "Positive-prediction rate gap",
         "EOD": "Conditional error-rate gap",
@@ -213,7 +237,11 @@ def synthesize_plain_language_narrative(
     breached = sum(
         is_threshold_breach(m.metric_name, m.metric_value) for m in context.metrics
     )
-    if "FAIL" in statuses:
+    if _group_determines_label(context):
+        verdict = "GUARD"
+        title = "Comparison Not Meaningful: Groups Match the Predicted Label"
+        description = GROUP_IS_LABEL_NOTE
+    elif "FAIL" in statuses:
         verdict = "FAIL"
         title = "Demographic Disparity Flagged: Diagnostic Review Required"
         description = (

@@ -1814,3 +1814,21 @@ assert.strictEqual(document.activeElement, els["shortcuts-open-btn"]);
         check=False,
     )
     assert proc.returncode == 0, f"Portal keymap runtime test failed:\n{proc.stderr}"
+
+
+def test_server_ignores_dropped_connections_but_reports_real_errors(capsys) -> None:
+    """A browser closing early is routine; other failures still print a traceback."""
+    from bias_aperture.ui.server import StudioHTTPServer
+
+    server = StudioHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    try:
+        for error in (ConnectionAbortedError(), ValueError("real failure")):
+            try:
+                raise error
+            except type(error):
+                server.handle_error(None, ("127.0.0.1", 1))
+    finally:
+        server.server_close()
+    stderr = capsys.readouterr().err
+    assert "ConnectionAbortedError" not in stderr
+    assert "real failure" in stderr

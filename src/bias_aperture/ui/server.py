@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -49,6 +50,17 @@ _DIRECT_JOB_MANAGER = DirectAuditJobManager()
 _VISUAL_XAI_ROOT = Path("report/visual_explainability")
 _BUNDLED_FAIRFACE_CSV = "docs/research/reference_audit_records.csv"
 _LEGACY_FAIRFACE_CSV = "data/processed/fairface_predictions_val.csv"
+
+
+class StudioHTTPServer(ThreadingHTTPServer):
+    """Threaded server that treats a browser hanging up as routine."""
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            logger.debug("Client %s closed the connection early.", client_address)
+            return
+        super().handle_error(request, client_address)
+
 
 CANONICAL_SAMPLE_CSVS: dict[str, dict[str, str]] = {
     "resnet34": {
@@ -1119,7 +1131,7 @@ def run_ui_server(
 
     for p in range(target_port, target_port + 10):
         try:
-            server = ThreadingHTTPServer((host, p), StudioHTTPRequestHandler)
+            server = StudioHTTPServer((host, p), StudioHTTPRequestHandler)
 
             target_port = p
 
