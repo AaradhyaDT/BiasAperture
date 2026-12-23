@@ -578,6 +578,13 @@ def load_canonical_presets(repo_root: Path | None = None) -> dict[str, Any]:
         },
     ]
 
+    # Installed copies ship without these reports; only a partial set is a fault.
+    missing_level = (
+        logging.WARNING
+        if any((report_dir / spec["file"]).is_file() for spec in manifest_specs)
+        else logging.DEBUG
+    )
+
     presets: dict[str, Any] = {}
 
     pareto_points: list[dict[str, Any]] = []
@@ -586,7 +593,8 @@ def load_canonical_presets(repo_root: Path | None = None) -> dict[str, Any]:
         report_path = report_dir / spec["file"]
 
         if not report_path.is_file():
-            logger.warning(
+            logger.log(
+                missing_level,
                 "Canonical report not found at %s; skipping preset %s.",
                 report_path,
                 spec["id"],

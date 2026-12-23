@@ -125,7 +125,7 @@ def test_hf_runner_inference_cache_and_cancel(tmp_path: Path) -> None:
         runner.run(dataset_root, sample_size=14, force_rerun=True, cancel_event=cancel)
 
 
-def test_processor_fallback_when_hf_preprocessor_missing() -> None:
+def test_processor_fallback_when_hf_preprocessor_missing(caplog) -> None:
     tiny_model = _TinyGenderNet()
     runner = HuggingFaceGenderRunner("crangana/trained-gender", device="cpu")
 
@@ -146,7 +146,9 @@ def test_processor_fallback_when_hf_preprocessor_missing() -> None:
         ),
         patch(
             "transformers.AutoFeatureExtractor.from_pretrained",
-            side_effect=ValueError("Unrecognized image processor"),
+            side_effect=ValueError(
+                "Unrecognized image processor. Should be one of: " + "model, " * 200
+            ),
             create=True,
         ),
     ):
@@ -158,6 +160,8 @@ def test_processor_fallback_when_hf_preprocessor_missing() -> None:
     assert device == "cpu"
     assert label_map == {0: "Female", 1: "Male"}
     assert isinstance(processor, _TorchvisionFallbackProcessor)
+    assert "(Unrecognized image processor); falling back" in caplog.text
+    assert "Should be one of" not in caplog.text
 
     imgs = [Image.new("RGB", (64, 48), color=(10, 20, 30)) for _ in range(2)]
     encoded = processor(images=imgs, return_tensors="pt")

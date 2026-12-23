@@ -79,25 +79,30 @@ METRIC_GLOSSARY: dict[str, dict[str, str]] = {
 
 
 GROUP_IS_LABEL_NOTE = (
-    "Every group in this audit contains only one true label, so the protected "
-    "group and the predicted label are the same split (for example, a gender "
-    "classifier audited by gender). Rate gaps here show the model telling the "
-    "groups apart, not bias: a perfect classifier would score worst. Audit by a "
-    "different group, such as race or age."
+    "Each group in this audit is exactly one of the two labels the model predicts "
+    "(for example, a gender classifier audited by gender). The rate gaps show the "
+    "model telling the groups apart, not bias: a perfect classifier would have the "
+    "largest gaps. GUARD here means the comparison is not meaningful, not that "
+    "evidence is missing. Audit by a group the model does not predict."
+)
+GROUP_WITHIN_LABEL_NOTE = (
+    "Each group in this audit contains only one true label (for example, a gender "
+    "classifier audited by race and gender). The overall DPD and DIR therefore "
+    "include the model telling the labels apart, so a perfect classifier would "
+    "also exceed their tolerances. Compare error rates between groups that share "
+    "a label instead."
 )
 
 
-def _group_determines_label(context: ReportContext) -> bool:
-    """Whether each cohort holds one true label and both labels occur."""
+def _group_label_note(context: ReportContext) -> str | None:
+    """Explain rate gaps that exist only because groups follow the true label."""
     support = [
         (bool(s.get("positive_n")), bool(s.get("negative_n")))
         for s in context.subgroup_support.values()
     ]
-    return (
-        (True, False) in support
-        and (False, True) in support
-        and ((True, True) not in support)
-    )
+    if set(support) != {(True, False), (False, True)}:
+        return None
+    return GROUP_IS_LABEL_NOTE if len(support) == 2 else GROUP_WITHIN_LABEL_NOTE
 
 
 def build_reader_findings(
@@ -147,8 +152,8 @@ def build_reader_findings(
             "evidence and resolve missing estimates, intervals or tests before "
             "drawing an overall conclusion."
         )
-    if _group_determines_label(context):
-        summary = f"{GROUP_IS_LABEL_NOTE} {summary}"
+    if note := _group_label_note(context):
+        summary = f"{note} {summary}"
     labels = {
         "DPD": "Positive-prediction rate gap",
         "EOD": "Conditional error-rate gap",
@@ -237,7 +242,8 @@ def synthesize_plain_language_narrative(
     breached = sum(
         is_threshold_breach(m.metric_name, m.metric_value) for m in context.metrics
     )
-    if _group_determines_label(context):
+    label_note = _group_label_note(context)
+    if label_note == GROUP_IS_LABEL_NOTE:
         verdict = "GUARD"
         title = "Comparison Not Meaningful: Groups Match the Predicted Label"
         description = GROUP_IS_LABEL_NOTE
@@ -271,6 +277,8 @@ def synthesize_plain_language_narrative(
             "statistically significant demographic performance disparities under "
             "their reported tests. This is not proof of fairness or legal compliance."
         )
+    if label_note == GROUP_WITHIN_LABEL_NOTE:
+        description += f" {label_note}"
     narrative = (
         f"For {context.model_name} (N={context.total_subjects}), "
         f"{complete} metric results have a point estimate, interval and test; "

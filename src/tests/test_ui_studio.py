@@ -16,8 +16,10 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -1832,3 +1834,53 @@ def test_server_ignores_dropped_connections_but_reports_real_errors(capsys) -> N
     stderr = capsys.readouterr().err
     assert "ConnectionAbortedError" not in stderr
     assert "real failure" in stderr
+
+
+def test_missing_presets_warn_only_when_the_set_is_partial(tmp_path, caplog) -> None:
+    """Installed copies have no benchmark reports, which is not a fault."""
+    report_dir = tmp_path / "report"
+    report_dir.mkdir()
+    with caplog.at_level("WARNING"):
+        assert load_canonical_presets(tmp_path)["presets"] == {}
+        assert not caplog.records
+        (report_dir / "audit_report_val_siglip_race.html").write_text("<html></html>")
+        load_canonical_presets(tmp_path)
+    assert caplog.text.count("Canonical report not found") == 4
+
+
+@pytest.mark.parametrize(
+    ("length", "status"), [("notanint", b"400"), (str(65 * 1024 * 1024), b"413")]
+)
+def test_rejected_upload_still_receives_the_error_message(length, status) -> None:
+    """Closing with unread data resets the connection and loses the response."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StudioHTTPRequestHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(server.server_address, timeout=10) as client:
+            client.sendall(
+                b"POST /api/audit HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: " + length.encode() + b"\r\n\r\n"
+            )
+            time.sleep(0.2)
+            client.sendall(b"x" * 500_000)
+            time.sleep(0.2)
+            assert status in client.recv(200).split(b"\r\n")[0]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_disconnect_during_a_reply_is_not_logged_as_a_failed_audit(caplog) -> None:
+    class _ClosedSocket:
+        def write(self, _data: bytes) -> None:
+            raise ConnectionResetError
+
+    handler = StudioHTTPRequestHandler.__new__(StudioHTTPRequestHandler)
+    handler.client_address = ("127.0.0.1", 1)
+    handler.request_version = "HTTP/1.0"
+    handler.requestline = "POST /api/audit HTTP/1.0"
+    handler.wfile = _ClosedSocket()
+    handler._send_json({"ok": True})
+    assert handler.close_connection is True
+    assert not caplog.records

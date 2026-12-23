@@ -10,6 +10,8 @@ This module executes both libraries and verifies canonical adapter definitions:
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import replace
 
 import numpy as np
@@ -159,3 +161,22 @@ def test_disparate_impact_ratio_zero_denominator_contract() -> None:
 
     # Case 3: Standard ratio
     assert compute_dir(0.25, 0.75) == pytest.approx(1.0 / 3.0, abs=1e-4)
+
+
+def test_aif360_backend_leaves_logging_alone():
+    """AIF360 must not add a root handler, which would print every line twice."""
+    code = (
+        "import logging, sys\n"
+        "from bias_aperture.fairness.backends import AIF360Backend\n"
+        "from bias_aperture.schema import SubjectRecord\n"
+        "rows = [SubjectRecord(f'{g}{i}', 'White', g, '20-29', str(i % 2), '1')\n"
+        "        for g in ('Male', 'Female') for i in range(40)]\n"
+        "AIF360Backend().evaluate(rows, 'gender', n_bootstrap_resamples=1000)\n"
+        "assert 'aif360.metrics' in sys.modules\n"
+        "assert logging.getLogger().handlers == []\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=120
+    )
+    assert result.returncode == 0, result.stderr
+    assert "will be unavailable" not in result.stderr

@@ -16,7 +16,9 @@ Helper decomposition (R1 modularity):
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+import warnings
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 
 import numpy as np
 
@@ -44,6 +46,26 @@ from bias_aperture.schema import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _quiet_aif360_import() -> Iterator[None]:
+    """Hide AIF360's notices about optional features this project never uses.
+
+    AIF360 calls ``logging.warning`` on import. With no root handler, that installs
+    one permanently and every later log line prints twice.
+    """
+    root = logging.getLogger()
+    placeholder = None if root.handlers else logging.NullHandler()
+    if placeholder:
+        root.addHandler(placeholder)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            yield
+    finally:
+        if placeholder:
+            root.removeHandler(placeholder)
 
 
 # ── MetricResult Factory Helpers ──────────────────────────────────────
@@ -608,8 +630,10 @@ class AIF360Backend(FairnessBackend):
 
         try:
             import pandas as pd
-            from aif360.datasets import BinaryLabelDataset
-            from aif360.metrics import ClassificationMetric
+
+            with _quiet_aif360_import():
+                from aif360.datasets import BinaryLabelDataset
+                from aif360.metrics import ClassificationMetric
 
             # Encode sensitive attributes to numeric codes for AIF360
             unique_groups, group_indices = np.unique(sensitive, return_inverse=True)

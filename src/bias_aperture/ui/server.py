@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -188,6 +189,9 @@ def build_standalone_studio_html(output_path: Path | str | None = None) -> str:
 
     canonical_data = load_canonical_presets()
 
+    if not canonical_data.get("presets"):
+        logger.warning("No benchmark reports found; the exported Studio has no models.")
+
     # Pre-render initial state with default preset
 
     default_id = canonical_data.get("default_preset", "resnet34")
@@ -241,19 +245,41 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
 
         body = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
 
-        self.send_response(status)
+        try:
+            self.send_response(status)
 
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", "application/json; charset=utf-8")
 
-        self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(body)))
 
-        self.end_headers()
+            self.end_headers()
 
-        self.wfile.write(body)
+            self.wfile.write(body)
+        except ConnectionError:
+            # Caught here so that request handlers do not log it as a failed audit.
+            logger.debug("Client %s closed the connection early.", self.client_address)
+            self.close_connection = True
 
     def _send_error_json(self, message: str, status: int = 400) -> None:
 
         self._send_json({"error": message, "status": status}, status=status)
+
+    def _reject_unread_body(self, message: str, status: int) -> None:
+        """Send an error before the body is read, so that the client receives it.
+
+        Closing a socket that holds unread data resets it, and the browser then
+        shows a network failure instead of the message.
+        """
+        self._send_error_json(message, status)
+        self.close_connection = True
+        deadline = time.monotonic() + 2
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(1)
+            while time.monotonic() < deadline and self.connection.recv(65536):
+                pass
+        except OSError:
+            pass
 
     def do_GET(self) -> None:
 
@@ -350,10 +376,10 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
 
         if not self._same_origin():
-            self._send_error_json("Cross-origin requests are not permitted.", 403)
+            self._reject_unread_body("Cross-origin requests are not permitted.", 403)
             return
         if self.headers.get_content_type() != "application/json":
-            self._send_error_json("Content-Type must be application/json.", 415)
+            self._reject_unread_body("Content-Type must be application/json.", 415)
             return
 
         parsed = urlparse(self.path)
@@ -364,13 +390,15 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
         try:
             content_length = int(raw_len)
         except (TypeError, ValueError):
-            self._send_error_json("Invalid Content-Length header.", status=400)
+            self._reject_unread_body("Invalid Content-Length header.", status=400)
             return
         if content_length < 0:
-            self._send_error_json("Invalid Content-Length header.", status=400)
+            self._reject_unread_body("Invalid Content-Length header.", status=400)
             return
         if content_length > 64 * 1024 * 1024:
-            self._send_error_json("Request payload exceeds 64 MiB limit.", status=413)
+            self._reject_unread_body(
+                "Request payload exceeds 64 MiB limit.", status=413
+            )
             return
 
         raw_body = self.rfile.read(content_length)
@@ -933,6 +961,9 @@ class StudioHTTPRequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
 
                 self.wfile.write(body)
+
+        except ConnectionError:
+            raise  # The browser left; StudioHTTPServer.handle_error covers it.
 
         except Exception as exc:
             logger.exception("Export failed: %s", exc)

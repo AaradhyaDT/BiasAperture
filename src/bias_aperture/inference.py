@@ -244,12 +244,15 @@ class HuggingFaceGenderRunner:
                         trust_remote_code=False,
                     )
                 except Exception as exc:
+                    # Transformers lists every known model type in this message.
+                    reason = str(exc).partition("\n")[0].partition(". ")[0]
                     logger.warning(
                         "No Hugging Face image processor for '%s' (%s); "
                         "falling back to standard 224x224 ImageNet transforms.",
                         self.model_id,
-                        exc,
+                        reason,
                     )
+                    logger.debug("Image processor lookup failed.", exc_info=exc)
                     processor = _TorchvisionFallbackProcessor()
         return model, processor, label_map, device
 

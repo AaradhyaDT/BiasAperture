@@ -48,7 +48,7 @@ BiasAperture/
 │   │   ├── fairness/              # WP4 — backend adapters, orchestration, metrics, statistics
 │   │   ├── report/                # Report context, analysis, narrative, rendering, PDF, reconciliation
 │   │   └── ui/                    # Audit Studio server, job manager, dataset scanner, serializer & templates
-│   └── tests/                     # Pytest suite organized by subsystem (360 tests)
+│   └── tests/                     # Pytest suite organized by subsystem (394 tests)
 ├── docs/                          # Meta-documentation, research benchmarks, and team briefings
 │   ├── research/                  # Canonical benchmarks, reference traces, and claim ledgers
 │   └── team_briefings/            # Plain-language 0-100% guide & defense playbook

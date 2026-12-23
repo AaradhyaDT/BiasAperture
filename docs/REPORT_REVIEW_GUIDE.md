@@ -60,7 +60,9 @@ disparity metrics retain their own bootstrap intervals and tests.
 Technical review should check each estimate's sample size, conditional support,
 interval, raw p-value, reported adjusted p-value and hypothesis family.
 GUARD means suppressed or incomplete evidence, not a zero estimate or proof of
-parity. The attribution section describes demographic associations with
+parity. It also appears when each group is one of the labels the model predicts,
+such as a gender classifier audited by gender, because that comparison cannot
+show bias. The report then says "Comparison Not Meaningful". The attribution section describes demographic associations with
 prediction log-odds. Gender being associated with predicted gender is expected
 for this task; it does not establish why race-related errors differ. The
 surrogate does not identify image features or establish causes.
